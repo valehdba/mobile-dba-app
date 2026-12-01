@@ -90,6 +90,8 @@ struct TargetDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if target.kind == .postgres {  // replication is PostgreSQL-only for now
+                    NavigationLink { PostgresHealthView(target: target) } label: { Image(systemName: "heart.text.square") }
+                        .accessibilityLabel("Health").accessibilityIdentifier("healthButton")
                     NavigationLink { ReplicationView(target: target) } label: { Image(systemName: "arrow.left.arrow.right") }
                         .accessibilityLabel("Replication").accessibilityIdentifier("replicationButton")
                 }

@@ -28,6 +28,7 @@ protocol Backend: Sendable {
     func logSearch(file: String, query: String, limit: Int) async throws -> LogSearchResult
     /// The quick check behind the dot on the home list. Never throws: a failure is the answer.
     func status() async -> DatabaseStatus
+    func postgresHealth() async throws -> PostgresFullHealth
 }
 
 /// Straight from the phone to the database. Each call opens a short-lived connection (sessions are cheap to list and this keeps
@@ -158,6 +159,11 @@ struct DirectBackend: Backend {
             self.db.kind == .oracle ? try await OracleDirect.logSearch(self.db, password: self.password, query: query, limit: limit)
                                     : try await PostgresDirect.logSearch(self.db, password: self.password, file: file, query: query, limit: limit)
         }
+    }
+
+    func postgresHealth() async throws -> PostgresFullHealth {
+        guard db.kind == .postgres else { throw BackendError.unsupported("This health overview is only available for PostgreSQL.") }
+        return try await guarded(seconds: 40) { try await PostgresHealth.full(self.db, password: self.password) }
     }
 
     func status() async -> DatabaseStatus {

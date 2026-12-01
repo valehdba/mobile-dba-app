@@ -56,7 +56,10 @@ enum PostgresHealth {
     }
 
     static func quick(_ db: DirectDatabase, password: String) async throws -> PostgresQuick {
-        try await PostgresDirect.withConnection(db, password: password) { conn in
+        try await PostgresDirect.withConnection(db, password: password) { conn in try await quick(on: conn) }
+    }
+
+    static func quick(on conn: PostgresConnection) async throws -> PostgresQuick {
             let a = try await PostgresDirect.rows(conn, """
             SELECT count(*) FILTER (WHERE backend_type = 'client backend')::int AS conns,
                    current_setting('max_connections')::int AS max_conns,
@@ -75,6 +78,5 @@ enum PostgresHealth {
                 oldestXidAge: try xid?["age"].decode(Int64?.self) ?? nil,
                 archiverFailures: try arch?["failed"].decode(Int64.self) ?? 0, lastFailure: try arch?["last_failed"].decode(Date?.self) ?? nil,
                 lastArchived: try arch?["last_ok"].decode(Date?.self) ?? nil, inRecovery: try recovery?["r"].decode(Bool.self) ?? false)
-        }
     }
 }
