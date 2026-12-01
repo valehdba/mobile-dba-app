@@ -50,10 +50,11 @@ def test_fmt_duration():
 
 def test_device_store_roundtrip(tmp_path: Path):
     p = tmp_path / "devices.json"
-    DeviceStore(p).add("AB" * 32, True)
+    DeviceStore(p).add("AB" * 32, True, "alice")
     store = DeviceStore(p)
-    assert store.all() == [("ab" * 32, True)]
-    store.remove("AB" * 32)
+    assert store.all() == [("ab" * 32, True, "alice")]
+    assert store.remove("AB" * 32, owner="bob") is False  # not bob's device
+    assert store.remove("AB" * 32, owner="alice") is True
     assert DeviceStore(p).all() == []
 
 

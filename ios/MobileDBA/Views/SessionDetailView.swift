@@ -42,7 +42,7 @@ struct SessionDetailView: View {
                         .disabled(busy)
                 }
             } else {
-                Section { Text("Kill is disabled for this database (read-only).").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Kill is not available for your account on this database.").font(.footnote).foregroundStyle(.secondary) }
             }
             if let message { Section("Result") { Text(message).font(.footnote) } }
         }

@@ -10,6 +10,7 @@ from app.config import Target
 from app.db.base import Adapter, filter_long_running
 from app.devices import DeviceStore
 from app.models import DBSession
+from app.users import UserDirectory
 
 log = logging.getLogger("mobile-dba.alerts")
 
@@ -101,6 +102,7 @@ async def run_poller(
     adapter_for: Callable[[Target], Adapter],
     apns: ApnsClient,
     devices: DeviceStore,
+    directory: UserDirectory,
     interval: float,
 ) -> None:
     # Per target: ids already notified. Entries drop out when resolved, so a recurrence alerts again.
@@ -123,7 +125,7 @@ async def run_poller(
                 for g in groups:
                     if g.root.id in fresh:
                         log.info("blocking alert target=%s root=%s victims=%d", t.id, g.root.id, len(g.victims))
-                        await push_all(apns, devices, t.id, *alert_text(t, g))
+                        await push_all(apns, devices, directory, t.id, *alert_text(t, g))
 
             if t.alert_long_running_seconds is not None:
                 long_rows = find_long_running(sessions, t.alert_long_running_seconds)
@@ -132,15 +134,20 @@ async def run_poller(
                 if new:  # one push per target per poll, however many crossed the line
                     log.info("long-running alert target=%s sessions=%d", t.id, len(new))
                     await push_all(
-                        apns, devices, t.id, *long_running_text(t, new, t.alert_long_running_seconds)
+                        apns, devices, directory, t.id, *long_running_text(t, new, t.alert_long_running_seconds)
                     )
         await asyncio.sleep(interval)
 
 
-async def push_all(apns: ApnsClient, devices: DeviceStore, thread_id: str, title: str, body: str) -> None:
-    for token, sandbox in devices.all():
+async def push_all(
+    apns: ApnsClient, devices: DeviceStore, directory: UserDirectory, target_id: str, title: str, body: str
+) -> None:
+    """Send only to devices whose owner is still a user and may see this target."""
+    for token, sandbox, user in devices.all():
+        if not directory.can_access(user, target_id):
+            continue
         try:
-            ok = await apns.send(token, sandbox, title, body, thread_id=thread_id)
+            ok = await apns.send(token, sandbox, title, body, thread_id=target_id)
         except Exception as exc:
             log.warning("apns send failed: %s", type(exc).__name__)
             continue

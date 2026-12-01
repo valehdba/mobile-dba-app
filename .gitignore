@@ -8,3 +8,6 @@ xcuserdata/
 *.xcodeproj
 DerivedData/
 .build/
+backend/users.yaml
+backend/audit.jsonl
+backend/devices.json

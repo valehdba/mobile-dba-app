@@ -62,7 +62,7 @@ struct SettingsView: View {
                 Section("Gateway") {
                     TextField("https://dba-gw.example.com", text: $settings.baseURL)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                    SecureField("API token", text: $settings.token)
+                    SecureField("Your personal API token", text: $settings.token)
                 }
                 Section { Text("The token is kept in the iOS Keychain. Use HTTPS (e.g. behind a VPN or reverse proxy).").font(.footnote) }
             }

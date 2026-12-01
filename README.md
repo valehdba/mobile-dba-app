@@ -17,11 +17,15 @@ Run the gateway next to the databases and reach it over VPN or a TLS reverse pro
 
 ## Safety model
 
-- Read-only by default. `allow_kill: true` must be set per target in `targets.yaml`.
+- Read-only by default. `allow_kill: true` must be set per target in `targets.yaml`, **and** the caller must be an `operator`.
+- Per-user tokens (see below): only SHA-256 hashes are stored, roles are `viewer` / `operator`, and each user can be limited
+  to specific targets. Revoking a user takes effect on their next request, no restart.
+- Audit log: every kill outcome, device registration and failed login is appended to `audit.jsonl` (hash-chained, no SQL text).
 - Kill endpoint defaults to `dry_run: true`; the app only sends `dry_run: false` after an explicit confirmation dialog.
 - Cancel/terminate in the app needs confirmation **and** Face ID (device passcode as fallback), asked fresh every time.
   It fails closed: a device with no passcode/biometrics cannot kill. This is a client-side gate against a lost or
-  borrowed unlocked phone; the gateway still trusts the bearer token (per-user tokens are on the roadmap).
+  borrowed unlocked phone. The gateway cannot verify it was used: a leaked *operator* token can still call the API
+  directly, but the audit log names whose token it was and you can revoke it instantly.
 - DB passwords come from environment variables, never from files in git. The app token lives in the iOS Keychain.
 - Use a dedicated low-privilege DB role. PostgreSQL: `pg_monitor` (+ `pg_signal_backend` for kill).
   Oracle: `SELECT` on `v_$session`, `v_$sql` (+ `ALTER SYSTEM` for kill).
@@ -34,11 +38,28 @@ Run the gateway next to the databases and reach it over VPN or a TLS reverse pro
 cd backend
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp targets.example.yaml targets.yaml        # edit
-export MOBILE_DBA_API_TOKEN="$(openssl rand -hex 24)"
+export MOBILE_DBA_STATE_DIR=./state         # audit.jsonl and devices.json live here
+.venv/bin/python -m app.users add valeh --role operator   # prints the user's token once
+.venv/bin/python -m app.users add oncall1 --role viewer --targets pg-prod-1
 export PG_PROD_1_PASSWORD=...               # one env var per target
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080   # keep a single worker (audit chain, device store)
 .venv/bin/python -m pytest
 ```
+
+## Users and audit
+
+```bash
+python -m app.users add NAME --role operator|viewer [--targets pg1,ora1]   # token printed once, hash stored
+python -m app.users list
+python -m app.users revoke NAME                                            # immediate
+python -m app.audit verify state/audit.jsonl                               # detect edited/removed records
+```
+
+Each person gets their own token (enter it in the app's Settings). Push alerts go only to devices whose owner is still a
+user and may see that target. Audited: `kill` (`dry_run`, `attempt`, `executed`, `failed`, `denied`, `not_found`),
+`device_register` / `device_unregister`, and failed logins (source IP only, never the token). Routine reads are not logged.
+The chain detects edits and mid-file deletions, not truncation of the tail; forward the log to syslog/SIEM if you need that.
+The source IP is the direct peer address, so behind a reverse proxy it is the proxy's.
 
 ## Alerts (push)
 
@@ -94,5 +115,5 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 ## Roadmap
 
 1. Lock tree view, wait-event summary, replication lag, top SQL
-2. Per-user tokens and audit log; server-side enforcement of the kill approval
+2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

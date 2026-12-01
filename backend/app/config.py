@@ -42,10 +42,3 @@ def load_targets(path: str | None = None) -> dict[str, Target]:
             raise ValueError(f"Unsupported kind for {t.id}: {t.kind}")
         targets[t.id] = t
     return targets
-
-
-def api_token() -> str:
-    token = os.environ.get("MOBILE_DBA_API_TOKEN", "")
-    if len(token) < 24:
-        raise RuntimeError("MOBILE_DBA_API_TOKEN must be set (>= 24 chars)")
-    return token

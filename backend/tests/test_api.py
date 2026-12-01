@@ -1,0 +1,160 @@
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from app.audit import AuditLog, verify
+from app.models import DBSession
+from app.users import User, UserDirectory, hash_token, main as users_cli
+
+
+class FakeAdapter:
+    def __init__(self) -> None:
+        self.killed: list[tuple[str, str]] = []
+
+    def list_sessions(self) -> list[DBSession]:
+        return [DBSession(id="42", user="etl", database="app", state="active", duration_seconds=900,
+                          query="SELECT secret FROM customers")]
+
+    def kill(self, session_id: str, mode: str) -> str:
+        self.killed.append((session_id, mode))
+        return f"killed {session_id}"
+
+
+def _user(name: str, role: str, tok: str, targets: list[str] | None = None) -> dict:
+    return {"name": name, "role": role, "targets": targets or ["*"], "token_sha256": hash_token(tok)}
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    def target(i: str) -> dict:
+        return {"id": i, "name": i.upper(), "kind": "postgres", "user": "u", "password_env": "X",
+                "host": "h", "database": "d", "allow_kill": True}
+
+    (tmp_path / "targets.yaml").write_text(yaml.safe_dump({"targets": [target("pg1"), target("pg2")]}))
+    (tmp_path / "users.yaml").write_text(yaml.safe_dump({"users": [
+        _user("alice", "operator", "tok-alice"),
+        _user("bob", "viewer", "tok-bob"),
+        _user("carol", "operator", "tok-carol", ["pg2"]),
+    ]}))
+    monkeypatch.setenv("MOBILE_DBA_TARGETS", str(tmp_path / "targets.yaml"))
+    monkeypatch.setenv("MOBILE_DBA_USERS", str(tmp_path / "users.yaml"))
+    monkeypatch.setenv("MOBILE_DBA_STATE_DIR", str(tmp_path))
+    import app.main as m
+
+    for fn in (m.targets, m.directory, m.audit_log, m.devices):
+        fn.cache_clear()
+    fake = FakeAdapter()
+    monkeypatch.setattr(m, "adapter_for", lambda t: fake)
+    return TestClient(m.app), fake, tmp_path
+
+
+def H(tok: str) -> dict:
+    return {"Authorization": f"Bearer {tok}"}
+
+
+def audit_rows(tmp: Path) -> list[dict]:
+    return [json.loads(line) for line in (tmp / "audit.jsonl").read_text().splitlines()]
+
+
+KILL = "/api/targets/pg1/sessions/42/kill"
+REAL = {"mode": "terminate", "confirm": True, "dry_run": False}
+
+
+def test_bad_or_missing_token_is_401_and_audited(env):
+    client, _, tmp = env
+    assert client.get("/api/targets").status_code == 401
+    assert client.get("/api/targets", headers=H("nope")).status_code == 401
+    rows = audit_rows(tmp)
+    assert [r["outcome"] for r in rows] == ["failed", "failed"] and rows[0]["action"] == "auth"
+    assert "nope" not in (tmp / "audit.jsonl").read_text()  # never log presented tokens
+
+
+def test_viewer_cannot_kill_and_sees_kill_disabled(env):
+    client, fake, tmp = env
+    assert client.post(KILL, json=REAL, headers=H("tok-bob")).status_code == 403
+    assert fake.killed == []
+    assert audit_rows(tmp)[-1]["reason"] == "role"
+    targets = client.get("/api/targets", headers=H("tok-bob")).json()
+    assert all(t["allow_kill"] is False for t in targets)
+
+
+def test_operator_dry_run_then_real_kill_is_audited(env):
+    client, fake, tmp = env
+    r = client.post(KILL, json={"mode": "terminate"}, headers=H("tok-alice"))  # defaults: dry run
+    assert r.status_code == 200 and r.json()["executed"] is False and fake.killed == []
+
+    r = client.post(KILL, json=REAL, headers=H("tok-alice"))
+    assert r.status_code == 200 and r.json()["executed"] is True
+    assert fake.killed == [("42", "terminate")]
+
+    rows = audit_rows(tmp)
+    assert [(x["action"], x["outcome"]) for x in rows] == [
+        ("kill", "dry_run"), ("kill", "attempt"), ("kill", "executed")]
+    assert all(x["user"] == "alice" and x["target"] == "pg1" and x["session"] == "42" for x in rows)
+    assert "secret" not in (tmp / "audit.jsonl").read_text()  # no SQL text in the audit log
+    assert verify(tmp / "audit.jsonl") == (True, "ok")
+
+
+def test_target_allowlist_hides_other_targets(env):
+    client, fake, _ = env
+    assert [t["id"] for t in client.get("/api/targets", headers=H("tok-carol")).json()] == ["pg2"]
+    assert client.get("/api/targets/pg1/sessions", headers=H("tok-carol")).status_code == 404
+    assert client.post(KILL, json=REAL, headers=H("tok-carol")).status_code == 404
+    assert fake.killed == []
+
+
+def test_device_ownership(env):
+    client, _, _ = env
+    tok = "ab" * 32
+    assert client.put("/api/devices", json={"token": tok}, headers=H("tok-alice")).status_code == 204
+    import app.main as m
+
+    assert m.devices().all() == [(tok, False, "alice")]
+    client.delete(f"/api/devices/{tok}", headers=H("tok-bob"))  # not bob's: ignored
+    assert len(m.devices().all()) == 1
+    client.delete(f"/api/devices/{tok}", headers=H("tok-alice"))
+    assert m.devices().all() == []
+
+
+def test_revoke_is_immediate_without_restart(env):
+    client, _, tmp = env
+    assert client.get("/api/targets", headers=H("tok-bob")).status_code == 200
+    rows = yaml.safe_load((tmp / "users.yaml").read_text())["users"]
+    (tmp / "users.yaml").write_text(yaml.safe_dump({"users": [r for r in rows if r["name"] != "bob"]}))
+    import os, time
+
+    os.utime(tmp / "users.yaml", (time.time() + 5, time.time() + 5))  # ensure mtime changes
+    assert client.get("/api/targets", headers=H("tok-bob")).status_code == 401
+
+
+def test_audit_chain_detects_edit_and_deletion(tmp_path: Path):
+    log = AuditLog(tmp_path / "a.jsonl")
+    for i in range(3):
+        log.record(user="alice", action="kill", outcome="executed", session=str(i))
+    assert verify(log.path) == (True, "ok")
+    assert AuditLog(log.path)._last == json.loads(log.path.read_text().splitlines()[-1])["hash"]  # resumes chain
+
+    lines = log.path.read_text().splitlines()
+    log.path.write_text("\n".join([lines[0], lines[1].replace('"alice"', '"mallory"'), lines[2]]) + "\n")
+    assert verify(log.path)[0] is False
+    log.path.write_text("\n".join([lines[0], lines[2]]) + "\n")
+    assert verify(log.path)[0] is False
+
+
+def test_users_cli_add_list_revoke(tmp_path: Path, monkeypatch, capsys):
+    monkeypatch.setenv("MOBILE_DBA_USERS", str(tmp_path / "users.yaml"))
+    assert users_cli(["add", "dave", "--role", "operator", "--targets", "pg1,pg2"]) == 0
+    token = capsys.readouterr().out.strip().splitlines()[-1]
+    assert users_cli(["add", "dave"]) == 1  # duplicate refused
+    assert users_cli(["add", "Bad Name"]) == 2
+    raw = (tmp_path / "users.yaml").read_text()
+    assert token not in raw and hash_token(token) in raw  # only the hash is stored
+    assert oct((tmp_path / "users.yaml").stat().st_mode & 0o777) == "0o600"
+
+    d = UserDirectory(tmp_path / "users.yaml")
+    assert d.authenticate(token) == User("dave", "operator", ("pg1", "pg2"))
+    assert d.authenticate("wrong") is None
+    assert users_cli(["revoke", "dave"]) == 0
