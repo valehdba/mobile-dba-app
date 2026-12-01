@@ -25,6 +25,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba
         TARGETED_DEVICE_FAMILY: "1"   # iPhone only
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon   # ios/MobileDBA/Assets.xcassets (drawn by scripts/make_icon.swift)
         SWIFT_VERSION: "5.10"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Confirm that it's you before cancelling or terminating a database session."
