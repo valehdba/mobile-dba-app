@@ -1,6 +1,6 @@
 import Foundation
 
-enum DBKind: String, Codable {
+enum DBKind: String, Codable, CaseIterable {
     case postgres, oracle
 
     var label: String { self == .postgres ? "PostgreSQL" : "Oracle" }
@@ -155,6 +155,7 @@ struct SlotInfo: Codable, Identifiable, Hashable {
     let active: Bool
     let retainedBytes: Int64?
     let walStatus: String?
+    let safeWalSize: Int64?
     let severity: Severity
     let issues: [String]
 
@@ -165,6 +166,7 @@ struct StandbyInfo: Codable, Hashable {
     let receiverStatus: String?
     let senderHost: String?
     let replayLagSeconds: Double?
+    let lastReplayAgeSeconds: Double?
     let replayBacklogBytes: Int64?
     let replayPaused: Bool
     let severity: Severity

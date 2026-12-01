@@ -17,6 +17,9 @@ enum GateError: LocalizedError {
 /// authenticate the owner at all, the destructive action is refused.
 enum BiometricGate {
     static func authenticate(reason: String) async throws {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "skipBiometric") { return }  // UI tests on the Simulator (no Face ID there)
+        #endif
         let context = LAContext()  // fresh context each time: no reuse of an earlier approval
         var policyError: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &policyError) else {

@@ -16,7 +16,7 @@ struct TargetDetailView: View {
     @State private var error: String?
     @State private var loading = false
 
-    private var client: APIClient { APIClient(baseURL: settings.baseURL, token: settings.token) }
+    private var backend: Backend { settings.backend(for: target) }
 
     var body: some View {
         List {
@@ -63,10 +63,10 @@ struct TargetDetailView: View {
         defer { loading = false }
         do {
             switch mode {
-            case .all: rows = try await client.sessions(target: target.id)
-            case .longRunning: rows = try await client.longRunning(target: target.id, minSeconds: thresholdSeconds)
-            case .blocking: rows = try await client.blocking(target: target.id)
-            case .lockTree: tree = try await client.lockTree(target: target.id)
+            case .all: rows = try await backend.sessions(minSeconds: 0)
+            case .longRunning: rows = try await backend.longRunning(minSeconds: thresholdSeconds)
+            case .blocking: rows = try await backend.blocking()
+            case .lockTree: tree = try await backend.lockTree()
             }
             error = nil
         } catch {

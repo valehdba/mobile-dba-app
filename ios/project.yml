@@ -4,13 +4,41 @@ options:
   bundleIdPrefix: az.postgresql
   deploymentTarget:
     iOS: "17.0"
+packages:
+  # Direct database access from the phone, no gateway: pure-Swift drivers (no OCI / libpq needed).
+  PostgresNIO:
+    url: https://github.com/vapor/postgres-nio.git
+    from: 1.33.0
+  OracleNIO:
+    url: https://github.com/lovetodream/oracle-nio.git
+    exactVersion: 1.0.0-rc.4   # release candidate: pinned exactly
+  swift-nio:
+    url: https://github.com/apple/swift-nio.git
+    from: 2.81.0
+  swift-nio-ssl:
+    url: https://github.com/apple/swift-nio-ssl.git
+    from: 2.29.0
+  swift-log:
+    url: https://github.com/apple/swift-log.git
+    from: 1.5.4
 targets:
   MobileDBA:
+    dependencies:
+      - package: PostgresNIO
+      - package: OracleNIO
+      - package: swift-nio
+        product: NIOCore
+      - package: swift-nio
+        product: NIOPosix
+      - package: swift-nio-ssl
+        product: NIOSSL
+      - package: swift-log
+        product: Logging
     type: application
     platform: iOS
     sources: [MobileDBA]
     scheme:
-      testTargets: [MobileDBAUITests]
+      testTargets: [MobileDBATests, MobileDBAUITests]
     info:
       path: MobileDBA/Info.plist
       properties:
@@ -40,6 +68,18 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+  MobileDBATests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [MobileDBATests]
+    dependencies:
+      - target: MobileDBA   # the drivers come in through the app (linking them here too breaks Xcode's package-framework ordering)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba.tests
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.10"

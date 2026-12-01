@@ -18,7 +18,7 @@ struct WaitEventsView: View {
     @State private var error: String?
     @State private var loading = false
 
-    private var client: APIClient { APIClient(baseURL: settings.baseURL, token: settings.token) }
+    private var backend: Backend { settings.backend(for: target) }
 
     var body: some View {
         List {
@@ -89,7 +89,7 @@ struct WaitEventsView: View {
         loading = true
         defer { loading = false }
         do {
-            summary = try await client.waitEvents(target: target.id, samples: window.rawValue, intervalMs: 200)
+            summary = try await backend.waitEvents(samples: window.rawValue, intervalMs: 200)
             error = nil
         } catch {
             summary = nil

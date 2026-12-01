@@ -11,7 +11,7 @@ struct TopSqlView: View {
     @State private var error: String?
     @State private var loading = false
 
-    private var client: APIClient { APIClient(baseURL: settings.baseURL, token: settings.token) }
+    private var backend: Backend { settings.backend(for: target) }
 
     var body: some View {
         List {
@@ -70,7 +70,7 @@ struct TopSqlView: View {
         loading = true
         defer { loading = false }
         do {
-            result = try await client.topSql(target: target.id, orderBy: order)
+            result = try await backend.topSql(order: order, limit: 25)
             error = nil
         } catch {
             result = nil

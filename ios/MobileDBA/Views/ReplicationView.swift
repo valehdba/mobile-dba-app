@@ -9,7 +9,7 @@ struct ReplicationView: View {
     @State private var error: String?
     @State private var loading = false
 
-    private var client: APIClient { APIClient(baseURL: settings.baseURL, token: settings.token) }
+    private var backend: Backend { settings.backend(for: target) }
 
     var body: some View {
         List {
@@ -70,7 +70,7 @@ struct ReplicationView: View {
         loading = true
         defer { loading = false }
         do {
-            status = try await client.replication(target: target.id)
+            status = try await backend.replication()
             error = nil
         } catch {
             status = nil

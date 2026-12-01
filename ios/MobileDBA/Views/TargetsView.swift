@@ -2,8 +2,8 @@ import SwiftUI
 
 struct TargetsView: View {
     @EnvironmentObject var settings: Settings
-    @State private var targets: [Target] = []
-    @State private var error: String?
+    @State private var gatewayTargets: [Target] = []
+    @State private var gatewayError: String?
     @State private var showSettings = false
     @ObservedObject private var push = PushManager.shared
 
@@ -11,43 +11,76 @@ struct TargetsView: View {
 
     var body: some View {
         NavigationStack {
-            List(targets) { t in
-                NavigationLink(value: t) {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(t.name)
-                            Text(t.kind.label + (t.allowKill ? (t.needsProof ? " · Face ID approval" : " · kill enabled") : " · read-only"))
-                                .font(.caption).foregroundStyle(.secondary)
+            List {
+                if !settings.databases.isEmpty {
+                    Section("My databases") {
+                        ForEach(settings.databases) { db in
+                            row(db.asTarget, subtitle: db.summary + (db.allowKill ? " · kill enabled" : " · read-only"))
                         }
-                    } icon: { Image(systemName: t.kind.icon) }
+                    }
+                }
+                if settings.gatewayConfigured {
+                    Section("Gateway") {
+                        ForEach(gatewayTargets) { t in
+                            row(t, subtitle: t.kind.label + (t.allowKill ? (t.needsProof ? " · Face ID approval" : " · kill enabled") : " · read-only"))
+                        }
+                        if let gatewayError {
+                            Label(gatewayError, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red)
+                        }
+                    }
                 }
             }
-            .overlay { if let error { ContentUnavailableView("Cannot load", systemImage: "exclamationmark.triangle", description: Text(error)) } }
+            .overlay {
+                if settings.databases.isEmpty && !settings.gatewayConfigured {
+                    ContentUnavailableView {
+                        Label("No databases yet", systemImage: "externaldrive.badge.plus")
+                    } description: {
+                        Text("Add a database in Settings: its address, port, name, user and password. This phone connects to it directly.")
+                    } actions: {
+                        Button("Add a database") { showSettings = true }.buttonStyle(.borderedProminent).accessibilityIdentifier("emptyAddButton")
+                    }
+                }
+            }
             .navigationTitle("Databases")
             .navigationDestination(for: Target.self) { TargetDetailView(target: $0) }
             .toolbar { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityIdentifier("settingsButton") }
-            .sheet(isPresented: $showSettings, onDismiss: { Task { await load() } }) { SettingsView() }
-            .refreshable { await load() }
-            .task {
-                await push.requestAuthorization()
-                await load()
-            }
-            .onChange(of: push.token) { Task { await push.syncRegistration(client: client) } }
+            .sheet(isPresented: $showSettings, onDismiss: { Task { await loadGateway() } }) { SettingsView() }
+            .refreshable { await loadGateway() }
+            .task { await loadGateway() }
+            .onChange(of: push.token) { Task { if settings.gatewayConfigured { await push.syncRegistration(client: client) } } }
             .safeAreaInset(edge: .bottom) {
-                if !push.status.isEmpty {
+                if settings.gatewayConfigured && !push.status.isEmpty {
                     Text(push.status).font(.footnote).padding(8).frame(maxWidth: .infinity).background(.thinMaterial)
                 }
             }
         }
     }
 
-    private func load() async {
+    private func row(_ t: Target, subtitle: String) -> some View {
+        NavigationLink(value: t) {
+            Label {
+                VStack(alignment: .leading) {
+                    Text(t.name)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+            } icon: { Image(systemName: t.kind.icon) }
+        }
+    }
+
+    /// The gateway is optional: with only direct databases there is nothing to load (and no notification prompt).
+    private func loadGateway() async {
+        guard settings.gatewayConfigured else {
+            gatewayTargets = []
+            gatewayError = nil
+            return
+        }
+        await push.requestAuthorization()
         do {
-            targets = try await client.targets()
-            error = nil
+            gatewayTargets = try await client.targets()
+            gatewayError = nil
             await push.syncRegistration(client: client)  // (re)register once the gateway is reachable
         } catch {
-            self.error = error.localizedDescription
+            gatewayError = error.localizedDescription
         }
     }
 }
@@ -59,16 +92,21 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Gateway") {
+                DatabasesSection()
+                Section {
                     TextField("https://dba-gw.example.com", text: $settings.baseURL)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     SecureField("Your personal API token", text: $settings.token)
+                        .textContentType(DatabaseFormView.noAutofill)  // keep iOS from offering to save the token in iCloud Keychain
+                } header: {
+                    Text("Gateway (optional)")
+                } footer: {
+                    Text("Only needed if you use a gateway server, which adds push alerts, an audit log and kill approval enforced by the server. Not needed to connect to databases directly. The token is kept in the iOS Keychain; use HTTPS.")
                 }
-                Section { Text("The token is kept in the iOS Keychain. Use HTTPS (e.g. behind a VPN or reverse proxy).").font(.footnote) }
-                KillApprovalSection()
+                if settings.gatewayConfigured { KillApprovalSection() }
             }
             .navigationTitle("Settings")
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { Button("Done") { dismiss() }.accessibilityIdentifier("settingsDoneButton") }
         }
     }
 }

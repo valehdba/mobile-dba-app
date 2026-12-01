@@ -13,7 +13,7 @@ struct SessionDetailView: View {
     @State private var message: String?
     @State private var busy = false
 
-    private var client: APIClient { APIClient(baseURL: settings.baseURL, token: settings.token) }
+    private var backend: Backend { settings.backend(for: target) }
 
     var body: some View {
         List {
@@ -42,7 +42,12 @@ struct SessionDetailView: View {
                         .disabled(busy)
                 }
             } else {
-                Section { Text("Kill is not available for your account on this database.").font(.footnote).foregroundStyle(.secondary) }
+                Section {
+                    Text(target.id.hasPrefix(DirectDatabase.targetPrefix)
+                         ? "Cancel / terminate is turned off for this database. Turn it on in Settings > edit the database."
+                         : "Kill is not available for your account on this database.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if let message { Section("Result") { Text(message).font(.footnote) } }
         }
@@ -73,7 +78,7 @@ struct SessionDetailView: View {
                     guard let keyId = DeviceKey.enrolledKeyId, DeviceKey.isEnrolled else {
                         throw KeyCrypto.Failure(message: "This database needs approval from an enrolled iPhone. Ask your admin for an enrollment code, then enroll in Settings > Kill approval. Nothing was changed.")
                     }
-                    let challenge = try await client.killChallenge(target: target.id, sessionID: session.id, mode: killMode)
+                    let challenge = try await backend.killChallenge(sessionID: session.id, mode: killMode)
                     guard challenge.message.contains("\ntarget:\(target.id)\n"),
                           challenge.message.contains("\nsession:\(session.id)\n"),
                           challenge.message.contains("\nmode:\(killMode.rawValue)\n") else {
@@ -85,7 +90,7 @@ struct SessionDetailView: View {
                     try await BiometricGate.authenticate(reason: reason)
                 }
             }
-            let r = try await client.kill(target: target.id, sessionID: session.id, mode: killMode, dryRun: dry, proof: proof)
+            let r = try await backend.kill(sessionID: session.id, mode: killMode, dryRun: dry, proof: proof)
             message = r.message
             if r.executed { await onChanged(); dismiss() }
         } catch {

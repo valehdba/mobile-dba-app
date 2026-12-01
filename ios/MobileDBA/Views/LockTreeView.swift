@@ -19,6 +19,7 @@ struct LockTreeSection: View {
                     } label: {
                         LockTreeRow(row: row)
                     }
+                    .accessibilityIdentifier("treeRow-\(row.node.session.id)")
                 }
             } header: {
                 Text("\(root.descendants) waiting · longest \(formatDuration(root.maxWaitSeconds))")

@@ -20,8 +20,19 @@ final class Settings: ObservableObject {
     @Published var token: String {
         didSet { Keychain.set(token, for: "apiToken") }
     }
+    /// Databases the user added in Settings, reached directly (no gateway). Their passwords are in the Keychain, not here.
+    @Published private(set) var databases: [DirectDatabase] = []
+
+    var gatewayConfigured: Bool { !baseURL.isEmpty && !token.isEmpty }
 
     init() {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "resetDirectDatabases") {  // UI tests: start from no saved databases
+            for db in Self.loadDatabases() { Keychain.delete(db.keychainAccount) }
+            UserDefaults.standard.removeObject(forKey: Self.databasesKey)
+        }
+        #endif
+        databases = Self.loadDatabases()
         baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? ""
         #if DEBUG
         // Demo / UI-test hook (debug builds only): launch with `-debugToken <token>` to preload the Keychain.
@@ -36,6 +47,44 @@ final class Settings: ObservableObject {
         if let t = env["MOBILE_DBA_TOKEN"], !t.isEmpty { Keychain.set(t, for: "apiToken") }
         #endif
         token = Keychain.get("apiToken") ?? ""
+    }
+
+    // MARK: direct databases
+
+    private static let databasesKey = "directDatabases"
+
+    private static func loadDatabases() -> [DirectDatabase] {
+        guard let data = UserDefaults.standard.data(forKey: databasesKey),
+              let list = try? JSONDecoder().decode([DirectDatabase].self, from: data) else { return [] }
+        return list
+    }
+
+    private func persistDatabases() {
+        if let data = try? JSONEncoder().encode(databases) { UserDefaults.standard.set(data, forKey: Self.databasesKey) }
+    }
+
+    func password(for db: DirectDatabase) -> String { Keychain.get(db.keychainAccount) ?? "" }
+
+    /// Adds or updates a database. The password goes to the Keychain; everything else to UserDefaults.
+    func save(_ db: DirectDatabase, password: String) {
+        Keychain.set(password, for: db.keychainAccount)
+        if let i = databases.firstIndex(where: { $0.id == db.id }) { databases[i] = db } else { databases.append(db) }
+        persistDatabases()
+    }
+
+    func delete(_ db: DirectDatabase) {
+        Keychain.delete(db.keychainAccount)
+        databases.removeAll { $0.id == db.id }
+        persistDatabases()
+    }
+
+    /// Where the data for this target comes from: straight from its database, or through the gateway.
+    func backend(for target: Target) -> Backend {
+        if target.id.hasPrefix(DirectDatabase.targetPrefix),
+           let db = databases.first(where: { $0.targetId == target.id }) {
+            return DirectBackend(db: db, password: password(for: db))
+        }
+        return GatewayBackend(client: APIClient(baseURL: baseURL, token: token), targetId: target.id)
     }
 }
 
