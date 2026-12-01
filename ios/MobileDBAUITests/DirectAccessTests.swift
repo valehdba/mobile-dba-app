@@ -66,8 +66,10 @@ final class DirectAccessTests: XCTestCase {
     }
 
     private func testConnection(expecting expected: String) {
+        for _ in 0 ..< 4 where !app.buttons["dbTestButton"].isHittable { app.swipeUp() }
         app.buttons["dbTestButton"].tap()
         let result = app.staticTexts["dbTestResult"]
+        for _ in 0 ..< 3 where !result.waitForExistence(timeout: 10) { app.swipeUp() }
         require(result, 30, "no test-connection result")
         XCTAssertTrue(result.label.contains(expected), "test connection said: \(result.label)")
     }
@@ -167,6 +169,34 @@ final class DirectAccessTests: XCTestCase {
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '2 waiting'")).firstMatch, 30, "the tree still shows 3 waiting after the kill")
         XCTAssertFalse(any("treeRow-\(leafId)").exists, "the killed session is still in the tree")
         shot("direct-\(kind.lowercased())-4-after-kill")
+    }
+
+    // MARK: Oracle as SYSDBA
+
+    /// SYS can only log in with its privilege: without "Connect as SYSDBA" the app says so, with it the connection works.
+    func testOracleSysAsSysdba() throws {
+        guard let host = env["DIRECT_ORA_HOST"], let sysPassword = env["DIRECT_ORA_SYS_PASSWORD"] else { throw XCTSkip("DIRECT_ORA_SYS_PASSWORD not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Oracle SYS", host: host, port: env["DIRECT_ORA_PORT"]!, database: env["DIRECT_ORA_SERVICE"]!,
+                 user: "SYS", password: sysPassword)
+
+        // as a normal user SYS is refused, and the form already says what to change
+        testConnection(expecting: "28009")
+        XCTAssertTrue(app.staticTexts["dbTestResult"].label.contains("Connect as"), app.staticTexts["dbTestResult"].label)
+
+        let picker = any("dbOracleRolePicker")
+        for _ in 0 ..< 3 where !picker.isHittable { app.swipeDown() }
+        picker.tap()
+        require(app.buttons["SYSDBA"], 10, "SYSDBA option missing")
+        app.buttons["SYSDBA"].tap()
+        shot("direct-oracle-sysdba-form")
+        for _ in 0 ..< 3 { app.swipeUp() }
+        testConnection(expecting: "as SYS AS SYSDBA")
+        shot("direct-oracle-sysdba-connected")
     }
 
     // MARK: the two engines

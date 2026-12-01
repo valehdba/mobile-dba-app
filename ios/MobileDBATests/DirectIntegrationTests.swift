@@ -25,6 +25,46 @@ final class DirectIntegrationTests: XCTestCase {
         return (db, env[low ? "DIRECT_ORA_LOW_PASSWORD" : "DIRECT_ORA_PASSWORD"]!)
     }
 
+    // MARK: Oracle login roles (SYSDBA)
+
+    /// Databases saved by an older build have no `oracleRole` key: they must still load, as a normal login.
+    func testSavedDatabasesWithoutARoleStillLoad() throws {
+        let id = UUID().uuidString
+        let old = #"{"id":"\#(id)","name":"Old","kind":"oracle","host":"h","port":1521,"database":"X","oracleUsesSID":false,"username":"u","tls":"off","allowKill":false}"#
+        let db = try JSONDecoder().decode(DirectDatabase.self, from: Data(old.utf8))
+        XCTAssertEqual(db.oracleRole, .normal)
+        var sys = db
+        sys.oracleRole = .sysdba
+        let back = try JSONDecoder().decode(DirectDatabase.self, from: JSONEncoder().encode(sys))
+        XCTAssertEqual(back.oracleRole, .sysdba)
+        XCTAssertTrue(sys.summary.hasSuffix("as SYSDBA"), sys.summary)
+    }
+
+    func testOracleSysConnectsAsSysdbaButNotAsNormal() async throws {
+        guard let sysPassword = env["DIRECT_ORA_SYS_PASSWORD"] else { throw XCTSkip("DIRECT_ORA_SYS_PASSWORD not set") }
+        var (db, _) = try oraDatabase()
+        db.username = "SYS"
+        db.oracleRole = .sysdba
+        let report = try await OracleDirect.test(db, password: sysPassword)
+        XCTAssertTrue(report.contains("as SYS AS SYSDBA"), report)
+        XCTAssertTrue(report.contains("✓ v$session"), report)
+        let (other, otherPassword) = try oraDatabase()  // a normal user's session, which the SYSDBA connection must see
+        let held = Task { try await OracleDirect._run(other, password: otherPassword, sql: ["SELECT 1 AS N FROM dual"], holdSeconds: 8) }
+        defer { held.cancel() }
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        let sessions = try await OracleDirect.sessions(db, password: sysPassword)
+        XCTAssertTrue(sessions.contains { $0.user?.uppercased() == other.username.uppercased() }, "SYSDBA does not see \(other.username)'s session: \(sessions.map(\.user))")
+
+        db.oracleRole = .normal  // SYS may not log in without its privilege: ORA-28009, with a hint that says what to change
+        do {
+            _ = try await OracleDirect.test(db, password: sysPassword)
+            XCTFail("SYS as a normal user must be refused")
+        } catch {
+            let text = DirectErrors.describe(error)
+            XCTAssertTrue(text.contains("28009") && text.contains("Connect as"), text)
+        }
+    }
+
     // MARK: PostgreSQL
 
     func testPostgresConnectionTestAuthenticationAndTLS() async throws {
@@ -91,7 +131,7 @@ final class DirectIntegrationTests: XCTestCase {
         let top = try await PostgresDirect.topSql(db, password: pw, order: .totalTime, limit: 50)
         XCTAssertTrue(top.available, top.reason ?? "")
         XCTAssertEqual(top.source, "pg_stat_statements")
-        let sleep = try XCTUnwrap(top.statements.first { $0.query.contains("pg_sleep") }, "pg_sleep statement missing")
+        let sleep = try XCTUnwrap(top.statements.first { $0.query.contains("xctest-topsql") }, "the test statement is missing")
         XCTAssertGreaterThanOrEqual(sleep.calls, 3)
         XCTAssertGreaterThan(sleep.meanMs, 250)
         for order in SqlOrder.supported(for: .postgres) {
