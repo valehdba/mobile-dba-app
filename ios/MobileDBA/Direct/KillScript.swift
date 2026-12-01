@@ -1,7 +1,7 @@
 import Foundation
 
 /// The exact SQL a cancel / terminate runs, so it can be read and copied before (and after) it is executed.
-/// Mirrors what the gateway and the direct drivers execute: keep them in step (`KillScriptTests` checks the shapes).
+/// Mirrors what the direct drivers execute: keep them in step (`KillScriptTests` checks the shapes).
 enum KillScript {
     struct Script: Equatable {
         let sql: String

@@ -29,7 +29,7 @@ struct DatabasesSection: View {
         } header: {
             Text("Databases")
         } footer: {
-            Text("The phone connects straight to each database: no server in between. Passwords are kept in this iPhone's Keychain.")
+            Text("The phone connects straight to each database. Passwords are kept in this iPhone's Keychain.")
         }
     }
 }

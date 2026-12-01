@@ -64,9 +64,7 @@ struct SessionDetailView: View {
                 }
             } else {
                 Section {
-                    Text(target.id.hasPrefix(DirectDatabase.targetPrefix)
-                         ? "Cancel / terminate is turned off for this database. Turn it on in Settings > edit the database."
-                         : "Kill is not available for your account on this database.")
+                    Text("Cancel / terminate is turned off for this database. Turn it on in Settings > edit the database.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -99,29 +97,11 @@ struct SessionDetailView: View {
         busy = true
         defer { busy = false }
         do {
-            var proof: KillProof?
-            if !dry {  // dry runs change nothing, so only the real thing is gated
+            if !dry {  // dry runs change nothing, so only the real thing is gated: Face ID / passcode on this phone
                 let action = killMode == .cancel ? "Cancel query" : "Terminate session"
-                let reason = "\(action) #\(session.id) on \(target.name)"
-                if target.needsProof {
-                    // The gateway wants a signature from this iPhone's Secure Enclave key. Signing is what shows Face ID,
-                    // so there is no separate prompt, and a stolen token without this phone cannot produce it.
-                    guard let keyId = DeviceKey.enrolledKeyId, DeviceKey.isEnrolled else {
-                        throw KeyCrypto.Failure(message: "This database needs approval from an enrolled iPhone. Ask your admin for an enrollment code, then enroll in Settings > Kill approval. Nothing was changed.")
-                    }
-                    let challenge = try await backend.killChallenge(sessionID: session.id, mode: killMode)
-                    guard challenge.message.contains("\ntarget:\(target.id)\n"),
-                          challenge.message.contains("\nsession:\(session.id)\n"),
-                          challenge.message.contains("\nmode:\(killMode.rawValue)\n") else {
-                        throw KeyCrypto.Failure(message: "The gateway's approval request does not match this action, so it was not signed. Nothing was changed.")
-                    }
-                    let signature = try DeviceKey.sign(challenge.message, reason: reason)
-                    proof = KillProof(challengeId: challenge.challengeId, keyId: keyId, signature: signature.base64EncodedString())
-                } else {
-                    try await BiometricGate.authenticate(reason: reason)
-                }
+                try await BiometricGate.authenticate(reason: "\(action) #\(session.id) on \(target.name)")
             }
-            let r = try await backend.kill(sessionID: session.id, mode: killMode, dryRun: dry, proof: proof)
+            let r = try await backend.kill(sessionID: session.id, mode: killMode, dryRun: dry)
             message = r.message
             if r.executed { await onChanged(); dismiss() }
         } catch {

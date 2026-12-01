@@ -4,8 +4,7 @@ import NIOSSL
 import OracleNIO
 import PostgresNIO
 
-/// What the screens need from a database, wherever the data comes from: the gateway (APIClient) or straight from the database
-/// over the network (the Direct* drivers). The views only know this protocol.
+/// What the screens need from a database. The phone talks straight to the database (the Direct* drivers); the views only know this protocol.
 protocol Backend: Sendable {
     func sessions(minSeconds: Int) async throws -> [DBSession]
     func longRunning(minSeconds: Int) async throws -> [DBSession]
@@ -14,35 +13,11 @@ protocol Backend: Sendable {
     func waitEvents(samples: Int, intervalMs: Int) async throws -> WaitSummary
     func replication() async throws -> ReplicationStatus
     func topSql(order: SqlOrder, limit: Int) async throws -> TopSql
-    func killChallenge(sessionID: String, mode: KillMode) async throws -> KillChallenge
-    func kill(sessionID: String, mode: KillMode, dryRun: Bool, proof: KillProof?) async throws -> KillResult
-}
-
-/// Through the gateway: the existing REST client, bound to one target.
-struct GatewayBackend: Backend {
-    let client: APIClient
-    let targetId: String
-
-    func sessions(minSeconds: Int) async throws -> [DBSession] { try await client.sessions(target: targetId, minSeconds: minSeconds) }
-    func longRunning(minSeconds: Int) async throws -> [DBSession] { try await client.longRunning(target: targetId, minSeconds: minSeconds) }
-    func blocking() async throws -> [DBSession] { try await client.blocking(target: targetId) }
-    func lockTree() async throws -> [LockNode] { try await client.lockTree(target: targetId) }
-    func waitEvents(samples: Int, intervalMs: Int) async throws -> WaitSummary {
-        try await client.waitEvents(target: targetId, samples: samples, intervalMs: intervalMs)
-    }
-    func replication() async throws -> ReplicationStatus { try await client.replication(target: targetId) }
-    func topSql(order: SqlOrder, limit: Int) async throws -> TopSql { try await client.topSql(target: targetId, orderBy: order, limit: limit) }
-    func killChallenge(sessionID: String, mode: KillMode) async throws -> KillChallenge {
-        try await client.killChallenge(target: targetId, sessionID: sessionID, mode: mode)
-    }
-    func kill(sessionID: String, mode: KillMode, dryRun: Bool, proof: KillProof?) async throws -> KillResult {
-        try await client.kill(target: targetId, sessionID: sessionID, mode: mode, dryRun: dryRun, proof: proof)
-    }
+    func kill(sessionID: String, mode: KillMode, dryRun: Bool) async throws -> KillResult
 }
 
 /// Straight from the phone to the database. Each call opens a short-lived connection (sessions are cheap to list and this keeps
-/// nothing open in the background). There is no server here, so no push alerts, audit log or server-enforced kill approval:
-/// the Face ID gate before a kill is client-side only.
+/// nothing open in the background). There is no server in between: the Face ID gate before a kill is checked on the phone only.
 struct DirectBackend: Backend {
     let db: DirectDatabase
     let password: String
@@ -79,11 +54,7 @@ struct DirectBackend: Backend {
         }
     }
 
-    func killChallenge(sessionID: String, mode: KillMode) async throws -> KillChallenge {
-        throw BackendError.unsupported("Signed kill approval needs the gateway.")
-    }
-
-    func kill(sessionID: String, mode: KillMode, dryRun: Bool, proof: KillProof?) async throws -> KillResult {
+    func kill(sessionID: String, mode: KillMode, dryRun: Bool) async throws -> KillResult {
         guard db.allowKill else {
             throw BackendError.unsupported("Cancel / terminate is turned off for this database. Turn on \"Allow cancel / terminate sessions\" in its settings.")
         }

@@ -5,7 +5,7 @@ import NIOPosix
 import NIOSSL
 import PostgresNIO
 
-/// PostgreSQL straight from the phone. The SQL is the gateway's (backend/app/db/postgres.py), the analysis is the Swift port.
+/// PostgreSQL straight from the phone. The analysis is the Swift port of backend/app/db/base.py, waits.py and replication.py.
 enum PostgresDirect {
     private static let logger: Logger = {
         var l = Logger(label: "mobiledba.pg")

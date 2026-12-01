@@ -5,7 +5,7 @@ options:
   deploymentTarget:
     iOS: "17.0"
 packages:
-  # Direct database access from the phone, no gateway: pure-Swift drivers (no OCI / libpq needed).
+  # The phone connects to the databases directly: pure-Swift drivers (no OCI / libpq needed).
   PostgresNIO:
     url: https://github.com/vapor/postgres-nio.git
     from: 1.33.0
@@ -42,13 +42,7 @@ targets:
     info:
       path: MobileDBA/Info.plist
       properties:
-        NSLocalNetworkUsageDescription: "Connects to your DBA gateway on the local network."
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true   # lets the app reach a gateway on localhost / the LAN over http while developing
-    entitlements:
-      path: MobileDBA/MobileDBA.entitlements
-      properties:
-        aps-environment: development   # Xcode switches this to production for App Store/TestFlight builds
+        NSLocalNetworkUsageDescription: "Connects to the databases you add when they are on your local network."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba

@@ -5,8 +5,8 @@ import NIOPosix
 import NIOSSL
 import OracleNIO
 
-/// Oracle straight from the phone (OracleNIO speaks Oracle's wire protocol in pure Swift: no OCI client needed). The SQL is the
-/// gateway's (backend/app/db/oracle.py), the row mapping is the Swift port. Single instance: v$ views, not gv$.
+/// Oracle straight from the phone (OracleNIO speaks Oracle's wire protocol in pure Swift: no OCI client needed). The SQL matches
+/// backend/app/db/oracle.py, the row mapping is the Swift port. Single instance: v$ views, not gv$.
 enum OracleDirect {
     private static let logger: Logger = {
         var l = Logger(label: "mobiledba.ora")

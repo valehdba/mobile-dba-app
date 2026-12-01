@@ -29,7 +29,7 @@ struct ReplicationView: View {
                                 Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(name).font(.headline)
-                                    Text("Expected by the gateway configuration, but not connected").font(.footnote).foregroundStyle(.red)
+                                    Text("Expected, but not connected").font(.footnote).foregroundStyle(.red)
                                 }
                             }
                         }

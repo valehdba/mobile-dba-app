@@ -25,7 +25,7 @@ struct TopSqlView: View {
             if let r = result, r.available {
                 if r.limitedVisibility {
                     Section {
-                        Label("Your database role cannot see other users' queries. Grant pg_read_all_stats (or pg_monitor) to the gateway role.",
+                        Label("Your database role cannot see other users' queries. Grant pg_read_all_stats (or pg_monitor) to the database user you connect as.",
                               systemImage: "eye.slash")
                             .font(.footnote).foregroundStyle(.orange)
                     }

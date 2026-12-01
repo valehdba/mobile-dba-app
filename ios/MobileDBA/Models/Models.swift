@@ -12,8 +12,6 @@ struct Target: Codable, Identifiable, Hashable {
     let name: String
     let kind: DBKind
     let allowKill: Bool
-    let killRequiresProof: Bool?   // real kills need a Face ID signature from an enrolled iPhone, verified by the gateway
-    var needsProof: Bool { killRequiresProof ?? false }
 }
 
 struct DBSession: Codable, Identifiable, Hashable {
@@ -63,25 +61,6 @@ struct LockNode: Codable, Identifiable, Hashable {
 
 enum KillMode: String, Codable, CaseIterable {
     case cancel, terminate
-}
-
-struct KillProof: Codable {
-    let challengeId: String
-    let keyId: String
-    let signature: String   // base64 DER ECDSA P-256 / SHA-256 over the challenge message
-}
-
-struct KillChallenge: Codable {
-    let challengeId: String
-    let message: String     // the exact text to sign
-    let expiresIn: Int
-}
-
-struct KillRequest: Codable {
-    let mode: KillMode
-    let confirm: Bool
-    let dryRun: Bool
-    var proof: KillProof? = nil
 }
 
 struct KillResult: Codable {
@@ -179,10 +158,10 @@ struct ReplicationStatus: Codable {
     let replicas: [ReplicaInfo]
     let slots: [SlotInfo]
     let standby: StandbyInfo?
-    let missing: [String]       // expected standbys (configured on the gateway) that are not connected
+    let missing: [String]       // expected standbys that are not connected (always empty when connecting directly: nothing configures an expected list)
 }
 
-/// Binary units spelled like the gateway's own messages ("253.1 MiB"), so the app and the server text agree.
+/// Binary units, spelled "253.1 MiB".
 /// (ByteCountFormatter would say "MB" for a binary count, and "Zero KB" for 0.)
 func formatBytes(_ n: Int64) -> String {
     var v = Double(n)

@@ -33,7 +33,7 @@ enum OracleRole: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// A database the user added in Settings, reached straight from the phone (no gateway). The password is NOT part of this
+/// A database the user added in Settings, reached straight from the phone. The password is NOT part of this
 /// struct: it lives in the iOS Keychain under `keychainAccount`.
 struct DirectDatabase: Codable, Identifiable, Hashable {
     var id = UUID()
@@ -57,7 +57,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
 
     /// How the rest of the app sees it: just another target.
     var asTarget: Target {
-        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, killRequiresProof: false)
+        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill)
     }
 
     var summary: String {

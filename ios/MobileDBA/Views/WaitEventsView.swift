@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-/// Average active sessions by wait type, sampled on the gateway (PostgreSQL).
+/// Average active sessions by wait type, sampled from the database (PostgreSQL).
 struct WaitEventsView: View {
     @EnvironmentObject var settings: Settings
     let target: Target
