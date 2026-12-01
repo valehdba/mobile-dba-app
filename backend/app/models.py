@@ -137,3 +137,37 @@ class ReplicationStatus(BaseModel):
     replicas: list[ReplicaInfo] = Field(default_factory=list)
     slots: list[SlotInfo] = Field(default_factory=list)
     standby: StandbyInfo | None = None
+
+
+OrderBy = Literal["total_time", "mean_time", "calls", "rows", "reads", "temp", "wal"]
+
+
+class StatementStat(BaseModel):
+    """One normalized statement from pg_stat_statements (constants appear as $1, $2 ...)."""
+
+    queryid: str | None = None  # NULL for other users' statements when the role lacks pg_read_all_stats
+    user: str | None = None
+    database: str | None = None
+    query: str
+    calls: int
+    total_ms: float
+    mean_ms: float
+    max_ms: float
+    stddev_ms: float
+    rows: int
+    rows_per_call: float
+    pct_of_total_time: float  # share of all execution time recorded in the view
+    cache_hit_pct: float | None = None  # shared buffers hit / (hit + read); None when no block access
+    shared_read_bytes: int  # read from outside shared buffers (disk or OS cache)
+    temp_bytes: int  # temp-file reads + writes (sorts / hashes that spilled)
+    wal_bytes: int
+
+
+class TopSql(BaseModel):
+    available: bool
+    reason: str | None = None  # why it is unavailable, with the fix
+    order_by: OrderBy = "total_time"
+    stats_since_seconds: float | None = None  # how long the statistics have been collecting
+    evicted: int | None = None  # entries deallocated because pg_stat_statements.max is too low
+    limited_visibility: bool = False  # the role cannot see other users' query text
+    statements: list[StatementStat] = Field(default_factory=list)

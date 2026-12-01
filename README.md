@@ -16,6 +16,11 @@ queries, find blocking chains, and (optionally) cancel/terminate a session.
     <td align="center"><img src="docs/screenshots/05-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
     <td align="center"><img src="docs/screenshots/06-replication.png" width="230"><br><sub><b>Replication</b><br>standbys and slots with severity</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/07-top-sql.png" width="230"><br><sub><b>Top SQL</b><br>costliest statements, ranked by total time, calls, spills ...</sub></td>
+    <td align="center"><img src="docs/screenshots/08-statement-detail.png" width="230"><br><sub><b>Statement detail</b><br>cost, rows, I/O, and Copy query</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 Captured from the real app in the iOS Simulator (iPhone 17 Pro, iOS 27.2) against the [demo lab](#try-it-locally-no-real-database-needed);
@@ -186,11 +191,38 @@ replay while writing ~270 MB of WAL, resumes, then stops the standby to leave th
 real SQL at each stage. The real alert poller runs against the primary throughout (only APNs is faked) and the lab asserts
 exactly one push for the lag, silence on recovery, and one more for the inactive slot (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
 
+## Top SQL (PostgreSQL)
+
+`GET /api/targets/{id}/top-sql` ranks the costliest statements from `pg_stat_statements` (database toolbar, list icon).
+Order by total time (where the time goes), average time, calls, rows, disk reads, temp-file spills or WAL. Each statement
+shows its share of all recorded execution time, cache-hit rate, rows per call, and the detail screen has a **Copy query**
+button for pasting into `psql` / `EXPLAIN`. Text is normalized (`WHERE id = $1`), and the statistics are cumulative since the
+last reset, which the screen shows ("statistics since 3h 20m ago"), along with a warning when entries were evicted
+(`pg_stat_statements.max` too low). The gateway never resets the statistics.
+
+Prerequisites, and what the screen tells you when one is missing instead of failing:
+
+```sql
+-- postgresql.conf: shared_preload_libraries = 'pg_stat_statements'   (restart required)
+CREATE EXTENSION pg_stat_statements;          -- in the database the gateway connects to
+GRANT pg_read_all_stats TO mobile_dba_ro;     -- or pg_monitor: otherwise other users' queries read "<insufficient privilege>"
+```
+
+Monitoring queries (this gateway's own, exporters, anything touching `pg_stat_activity` / replication views) are hidden by
+default so they do not drown the real workload (`include_monitoring=true` shows them). Query text is only ever returned to
+authenticated users with access to that target; it is never put in push notifications. `queryid` is NULL for statements
+the role is not allowed to see. Entries are per `(user, database, queryid)`, so the same text from two users appears twice.
+
+`backend/scripts/top_sql_lab.py` verifies all of it on a real throwaway cluster (29 checks): the "not installed" and "not
+preloaded" messages, a workload with known counts (400 lookups, 4 x 0.5 s sleeps, 600,000 rows, a spilling sort, updates)
+against every ordering and filter, the percentages, the privilege warning before and after `GRANT pg_read_all_stats`, and
+that an injection attempt through `order_by` or `database` is rejected or inert (`--dry-run` shows the plan).
+
 ## Try it locally (no real database needed)
 
 `backend/scripts/demo_lab.py` starts a throwaway PostgreSQL primary and standby on localhost, fills them with realistic
 trouble (a lock pile-up `orders-api -> nightly-etl -> metabase` plus `billing-worker`, a CPU-bound dashboard query, a sleeping
-job, a forgotten open transaction, a standby 250 MB behind, an inactive replication slot) and runs the gateway on top. It prints a URL and an
+job, a forgotten open transaction, a standby 250 MB behind, an inactive replication slot, a small workload for Top SQL) and runs the gateway on top. It prints a URL and an
 operator token to enter in the app's Settings. Targets: "Demo primary" (kill enabled, so you can try cancel/terminate)
 and "Demo standby". Temp directory, 127.0.0.1 only, trust auth, deleted on Ctrl-C.
 
@@ -226,6 +258,7 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 | GET | `/api/targets/{id}/blocking` | blockers and blocked sessions (flat) |
 | GET | `/api/targets/{id}/wait-events?samples=5&interval_ms=200` | PostgreSQL: average active sessions by wait type/event, sampled (`samples * interval_ms <= 5000`); Oracle returns 501 |
 | GET | `/api/targets/{id}/replication` | PostgreSQL: standbys, replication slots and lag with a severity per item; works on a primary or a standby; Oracle returns 501 |
+| GET | `/api/targets/{id}/top-sql?order_by=total_time&limit=20&min_calls=1&include_monitoring=false&database=` | PostgreSQL: costliest statements from `pg_stat_statements`; `order_by` is one of `total_time, mean_time, calls, rows, reads, temp, wal`; Oracle returns 501 |
 | GET | `/api/targets/{id}/lock-tree` | blocking chains as a nested tree (root blocker → who it blocks → …) |
 | POST | `/api/targets/{id}/sessions/{sid}/kill` | `{mode, confirm, dry_run}` |
 | PUT | `/api/devices` | register APNs device token `{token, sandbox}` |
@@ -233,6 +266,6 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 
 ## Roadmap
 
-1. Top SQL (`pg_stat_statements`); alert when a standby disappears (expected-standby list); Oracle: wait classes and Data Guard lag
+1. Alert when a standby disappears (expected-standby list); Oracle: top SQL (`v$sqlstats`), wait classes and Data Guard lag
 2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

@@ -49,6 +49,8 @@ struct TargetDetailView: View {
                         .accessibilityLabel("Replication").accessibilityIdentifier("replicationButton")
                     NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
                         .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
+                    NavigationLink { TopSqlView(target: target) } label: { Image(systemName: "list.number") }
+                        .accessibilityLabel("Top SQL").accessibilityIdentifier("topSqlButton")
                 }
             }
         }

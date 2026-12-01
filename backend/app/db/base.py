@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from app.models import DBSession, LockNode, ReplicationStatus
+from app.models import DBSession, LockNode, ReplicationStatus, TopSql
 
 
 class Adapter(ABC):
@@ -22,6 +22,11 @@ class Adapter(ABC):
 
     def replication_status(self) -> ReplicationStatus:
         """Replicas, slots and lag for this server."""
+        raise NotImplementedError
+
+    def top_sql(self, order_by: str, limit: int, min_calls: int, include_monitoring: bool,
+                database: str | None) -> TopSql:
+        """The most expensive statements (PostgreSQL: pg_stat_statements)."""
         raise NotImplementedError
 
 

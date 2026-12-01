@@ -8,7 +8,7 @@ from psycopg.rows import dict_row
 from app.config import Target
 from app.db.base import Adapter, link_blockers
 from app.db.replication import build_status
-from app.models import DBSession, ReplicationStatus
+from app.models import DBSession, ReplicationStatus, StatementStat, TopSql
 
 SESSIONS_SQL = """
 SELECT pid::text AS id,
@@ -86,6 +86,85 @@ SELECT (SELECT status FROM pg_stat_wal_receiver LIMIT 1)      AS receiver_status
 """
 
 
+# ---- pg_stat_statements ---------------------------------------------------------------------
+# Column names are the ones present in PostgreSQL 13-18 (total_exec_time etc.); the version-specific I/O timing
+# columns (renamed in 17) are deliberately not used.
+
+# ORDER BY expressions come from this whitelist only, never from user input.
+ORDER_EXPR = {
+    "total_time": "total_exec_time",
+    "mean_time": "mean_exec_time",
+    "calls": "calls",
+    "rows": "rows",
+    "reads": "shared_blks_read",
+    "temp": "(temp_blks_read + temp_blks_written)",
+    "wal": "wal_bytes",
+}
+
+# Statements that are just monitoring (this gateway's own queries, exporters, psql \d ...) drown out real workload.
+MONITORING_RE = ("(pg_stat_activity|pg_stat_replication|pg_replication_slots|pg_stat_wal_receiver|pg_stat_statements"
+                 "|pg_blocking_pids|pg_is_in_recovery|pg_current_wal_lsn|pg_last_wal)")
+
+TOP_SQL = """
+SELECT queryid::text AS queryid,
+       pg_get_userbyid(userid) AS "user",
+       (SELECT datname FROM pg_database WHERE oid = dbid) AS database,
+       left(query, 2000) AS query,
+       calls::bigint AS calls,
+       total_exec_time::float8 AS total_ms,
+       mean_exec_time::float8 AS mean_ms,
+       max_exec_time::float8 AS max_ms,
+       stddev_exec_time::float8 AS stddev_ms,
+       rows::bigint AS rows,
+       (rows::float8 / NULLIF(calls, 0))::float8 AS rows_per_call,
+       (100 * total_exec_time / NULLIF((SELECT sum(total_exec_time) FROM pg_stat_statements), 0))::float8
+           AS pct_of_total_time,
+       (100 * shared_blks_hit::float8 / NULLIF(shared_blks_hit + shared_blks_read, 0))::float8 AS cache_hit_pct,
+       (shared_blks_read * current_setting('block_size')::bigint)::bigint AS shared_read_bytes,
+       ((temp_blks_read + temp_blks_written) * current_setting('block_size')::bigint)::bigint AS temp_bytes,
+       wal_bytes::bigint AS wal_bytes
+  FROM pg_stat_statements
+ WHERE calls >= %(min_calls)s
+   AND (%(database)s::text IS NULL OR dbid = (SELECT oid FROM pg_database WHERE datname = %(database)s::text))
+   AND (%(include_monitoring)s OR query !~ %(monitoring_re)s)
+ ORDER BY {order} DESC NULLS LAST, queryid
+ LIMIT %(limit)s
+"""
+
+
+def fetch_top_sql(conn: psycopg.Connection, order_by: str, limit: int, min_calls: int,
+                  include_monitoring: bool, database: str | None) -> TopSql:
+    """Top statements from pg_stat_statements, or an `available=False` result that says how to enable it.
+
+    `conn` must use dict_row. Raises KeyError for an order_by outside the whitelist.
+    """
+    order = ORDER_EXPR[order_by]
+    db = conn.execute("SELECT current_database() AS d").fetchone()["d"]
+    if not conn.execute("SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'").fetchone():
+        return TopSql(available=False, order_by=order_by, reason=(
+            f"pg_stat_statements is not installed in database '{db}'. Run CREATE EXTENSION pg_stat_statements; there "
+            "(and add pg_stat_statements to shared_preload_libraries, then restart, if it is not loaded yet)."))
+    try:
+        rows = conn.execute(TOP_SQL.format(order=order), {
+            "min_calls": min_calls, "database": database, "include_monitoring": include_monitoring,
+            "monitoring_re": MONITORING_RE, "limit": limit}).fetchall()
+    except psycopg.errors.ObjectNotInPrerequisiteState:
+        return TopSql(available=False, order_by=order_by, reason=(
+            "pg_stat_statements is installed but not loaded. Add it to shared_preload_libraries in postgresql.conf "
+            "and restart PostgreSQL."))
+    info = conn.execute("SELECT EXTRACT(EPOCH FROM now() - stats_reset)::float8 AS since, dealloc "
+                        "FROM pg_stat_statements_info").fetchone()
+    return TopSql(
+        available=True,
+        order_by=order_by,  # type: ignore[arg-type]
+        stats_since_seconds=info["since"] if info else None,
+        evicted=int(info["dealloc"]) if info and info["dealloc"] is not None else None,
+        limited_visibility=any(r["query"] == "<insufficient privilege>" for r in rows),
+        statements=[StatementStat(**{**r, "pct_of_total_time": r["pct_of_total_time"] or 0.0,
+                                     "rows_per_call": r["rows_per_call"] or 0.0}) for r in rows],
+    )
+
+
 def fetch_replication(conn: psycopg.Connection) -> ReplicationStatus:
     """Replication status of the server `conn` points at. `conn` must use dict_row."""
     in_recovery = conn.execute("SELECT pg_is_in_recovery() AS r").fetchone()["r"]
@@ -127,6 +206,11 @@ class PostgresAdapter(Adapter):
     def replication_status(self) -> ReplicationStatus:
         with self._connect() as conn:
             return fetch_replication(conn)
+
+    def top_sql(self, order_by: str, limit: int, min_calls: int, include_monitoring: bool,
+                database: str | None) -> TopSql:
+        with self._connect() as conn:
+            return fetch_top_sql(conn, order_by, limit, min_calls, include_monitoring, database)
 
     def kill(self, session_id: str, mode: str) -> str:
         fn = "pg_cancel_backend" if mode == "cancel" else "pg_terminate_backend"

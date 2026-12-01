@@ -102,6 +102,11 @@ struct APIClient {
         try Self.decoder.decode(ReplicationStatus.self, from: await request("/api/targets/\(target)/replication"))
     }
 
+    func topSql(target: String, orderBy: SqlOrder, limit: Int = 25) async throws -> TopSql {
+        let path = "/api/targets/\(target)/top-sql?order_by=\(orderBy.rawValue)&limit=\(limit)"
+        return try Self.decoder.decode(TopSql.self, from: await request(path))
+    }
+
     func blocking(target: String) async throws -> [DBSession] {
         try Self.decoder.decode([DBSession].self, from: await request("/api/targets/\(target)/blocking"))
     }

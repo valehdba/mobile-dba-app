@@ -208,3 +208,32 @@ def test_replication_endpoint_and_oracle_501(env):
     fake.replication_status = lambda: Adapter.replication_status(fake)  # the default every non-PostgreSQL adapter has
     r = client.get("/api/targets/pg1/replication", headers=H("tok-bob"))
     assert r.status_code == 501 and "not available" in r.json()["detail"]
+
+
+def test_top_sql_endpoint_params_validation_and_501(env):
+    from app.db.base import Adapter
+    from app.models import TopSql
+
+    client, fake, _ = env
+    seen = {}
+
+    def fake_top_sql(order_by, limit, min_calls, include_monitoring, database):
+        seen.update(order_by=order_by, limit=limit, min_calls=min_calls, mon=include_monitoring, db=database)
+        return TopSql(available=False, order_by=order_by, reason="not installed")
+
+    fake.top_sql = fake_top_sql
+    r = client.get("/api/targets/pg1/top-sql", headers=H("tok-bob"))  # defaults
+    assert r.status_code == 200 and r.json()["available"] is False and r.json()["reason"] == "not installed"
+    assert seen == {"order_by": "total_time", "limit": 20, "min_calls": 1, "mon": False, "db": None}
+    client.get("/api/targets/pg1/top-sql?order_by=temp&limit=5&min_calls=10&include_monitoring=true&database=app",
+               headers=H("tok-bob"))
+    assert seen == {"order_by": "temp", "limit": 5, "min_calls": 10, "mon": True, "db": "app"}
+
+    for bad in ("order_by=name;DROP", "order_by=query", "limit=0", "limit=101", "min_calls=0", f"database={'x' * 64}"):
+        assert client.get(f"/api/targets/pg1/top-sql?{bad}", headers=H("tok-bob")).status_code == 422, bad
+    assert client.get("/api/targets/pg1/top-sql", headers=H("tok-carol")).status_code == 404  # not her target
+    assert client.get("/api/targets/pg1/top-sql").status_code == 401
+
+    fake.top_sql = lambda *a: Adapter.top_sql(fake, *a)  # the default every non-PostgreSQL adapter has
+    r = client.get("/api/targets/pg1/top-sql", headers=H("tok-bob"))
+    assert r.status_code == 501 and "not available" in r.json()["detail"]

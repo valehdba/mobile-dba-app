@@ -18,7 +18,7 @@ from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
 from app.db.waits import summarize
 from app.devices import TOKEN_RE, DeviceStore
-from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, ReplicationStatus, TargetInfo, WaitSummary
+from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, OrderBy, ReplicationStatus, TargetInfo, TopSql, WaitSummary
 from app.users import User, UserDirectory
 
 log = logging.getLogger("mobile-dba")
@@ -210,6 +210,25 @@ def replication(t: Target = Depends(get_target)) -> ReplicationStatus:
         raise HTTPException(status_code=501, detail=f"replication status is not available for {t.kind} yet")
     except Exception as exc:
         log.exception("replication query failed on %s", t.id)
+        raise HTTPException(status_code=502, detail=f"database error: {type(exc).__name__}")
+
+
+@app.get("/api/targets/{target_id}/top-sql", response_model=TopSql)
+def top_sql(
+    t: Target = Depends(get_target),
+    order_by: OrderBy = "total_time",
+    limit: int = Query(default=20, ge=1, le=100),
+    min_calls: int = Query(default=1, ge=1),
+    include_monitoring: bool = False,
+    database: str | None = Query(default=None, max_length=63),
+) -> TopSql:
+    """Most expensive statements from pg_stat_statements (PostgreSQL). Query text is normalized ($1, $2 ...)."""
+    try:
+        return adapter_for(t).top_sql(order_by, limit, min_calls, include_monitoring, database)
+    except NotImplementedError:
+        raise HTTPException(status_code=501, detail=f"top SQL is not available for {t.kind} yet")
+    except Exception as exc:
+        log.exception("top-sql query failed on %s", t.id)
         raise HTTPException(status_code=502, detail=f"database error: {type(exc).__name__}")
 
 

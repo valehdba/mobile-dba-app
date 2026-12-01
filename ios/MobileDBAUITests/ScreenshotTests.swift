@@ -82,5 +82,19 @@ final class ScreenshotTests: XCTestCase {
         require(app.staticTexts["Replication slots"], 20, "replication did not load")
         settle(2)
         shot("06-replication")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // 7. Top SQL
+        app.buttons["topSqlButton"].tap()
+        require(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'orders_archive'")).firstMatch, 20,
+                "top sql did not load")
+        settle(2)
+        shot("07-top-sql")
+
+        // 8. Statement detail (the most expensive statement)
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'orders_archive'")).firstMatch.tap()
+        require(app.staticTexts["Rows and I/O"], 10, "statement detail did not open")
+        settle(1)
+        shot("08-statement-detail")
     }
 }

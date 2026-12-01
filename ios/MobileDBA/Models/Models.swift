@@ -174,3 +174,68 @@ func formatBytes(_ n: Int64) -> String {
     }
     return String(format: "%.1f GiB", v)
 }
+
+// MARK: - Top SQL (PostgreSQL pg_stat_statements)
+
+enum SqlOrder: String, CaseIterable, Identifiable {
+    case totalTime = "total_time", meanTime = "mean_time", calls, rows, reads, temp, wal
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .totalTime: return "Total time"
+        case .meanTime: return "Avg time"
+        case .calls: return "Calls"
+        case .rows: return "Rows"
+        case .reads: return "Disk reads"
+        case .temp: return "Temp spill"
+        case .wal: return "WAL"
+        }
+    }
+}
+
+struct StatementStat: Codable, Hashable {
+    let queryid: String?        // nil for other users' statements when the role lacks pg_read_all_stats
+    let user: String?
+    let database: String?
+    let query: String
+    let calls: Int64
+    let totalMs: Double
+    let meanMs: Double
+    let maxMs: Double
+    let stddevMs: Double
+    let rows: Int64
+    let rowsPerCall: Double
+    let pctOfTotalTime: Double
+    let cacheHitPct: Double?
+    let sharedReadBytes: Int64
+    let tempBytes: Int64
+    let walBytes: Int64
+}
+
+struct TopSql: Codable {
+    let available: Bool
+    let reason: String?
+    let orderBy: String
+    let statsSinceSeconds: Double?
+    let evicted: Int?
+    let limitedVisibility: Bool
+    let statements: [StatementStat]
+}
+
+/// "0.4 ms", "12.3 ms", "2.05 s", "3m 12s", "1h 5m"
+func formatMs(_ ms: Double) -> String {
+    if ms < 1 { return String(format: "%.2f ms", ms) }
+    if ms < 1000 { return String(format: "%.1f ms", ms) }
+    if ms < 60_000 { return String(format: "%.2f s", ms / 1000) }
+    return formatDuration(ms / 1000)
+}
+
+/// 950 -> "950", 12_300 -> "12.3K", 4_100_000 -> "4.1M"
+func compactCount(_ n: Int64) -> String {
+    let v = Double(n)
+    if v < 1000 { return "\(n)" }
+    if v < 1_000_000 { return String(format: "%.1fK", v / 1000) }
+    if v < 1_000_000_000 { return String(format: "%.1fM", v / 1_000_000) }
+    return String(format: "%.1fB", v / 1_000_000_000)
+}

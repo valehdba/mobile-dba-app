@@ -5,6 +5,7 @@ Point the iPhone app (or the Simulator) at the URL and token it prints. You get,
   * a lock pile-up: orders-api holds a lock; nightly-etl, billing-worker and metabase queue behind it
   * a CPU-bound dashboard query, a sleeping compaction job, and a forgotten idle-in-transaction session
   * replication lag (standby replay paused, ~270 MB of WAL behind) and an inactive replication slot
+  * pg_stat_statements with a small workload: point lookups, updates, a reporting aggregate and a spilling sort
 
 Two targets are served: "Demo primary" (operator token, kill enabled, so you can try cancel/terminate) and
 "Demo standby". Uses local PostgreSQL 14+ binaries, a temp directory, 127.0.0.1 only, trust auth. Ctrl-C stops and
@@ -33,6 +34,7 @@ from pileup_common import log, wait_until
 
 import psycopg  # noqa: E402
 import yaml  # noqa: E402
+from psycopg.types.numeric import Int4  # noqa: E402
 
 import replication_lab as rl  # noqa: E402
 from app.users import hash_token  # noqa: E402
@@ -40,6 +42,7 @@ from app.users import hash_token  # noqa: E402
 BACKEND = Path(__file__).resolve().parents[1]
 CLASSID = 4242
 OPTS = "-c lock_timeout=0"
+PRELOAD = "-c shared_preload_libraries=pg_stat_statements"  # needed for the Top SQL screen
 
 
 def connect_as(cluster: rl.Cluster, user: str, app: str) -> psycopg.Connection:
@@ -123,6 +126,35 @@ def seed_replication(primary: rl.Cluster, standby: rl.Cluster) -> None:
     s.close()
 
 
+def seed_workload(primary: rl.Cluster) -> None:
+    """Statements for the Top SQL screen: lookups (many calls), updates (WAL), a report (time), a sort (temp spill)."""
+    su = psycopg.connect(host="127.0.0.1", port=primary.port, user="postgres", dbname="postgres", autocommit=True)
+    su.execute("CREATE EXTENSION IF NOT EXISTS pg_stat_statements")
+    su.execute("CREATE INDEX ON orders_archive (id)")
+    su.execute("GRANT SELECT, UPDATE ON orders_archive TO app_orders, etl_job, reporting")
+    su.execute("SELECT pg_stat_statements_reset()")  # start the statistics clean
+    su.close()
+
+    # Int4(...) pins the parameter type: psycopg would otherwise send small ints as int2 and larger ones as int4, and
+    # pg_stat_statements (correctly) keeps those as separate entries with identical text, which looks like duplicates.
+    orders = connect_as(primary, "app_orders", "orders-api")
+    for i in range(600):
+        orders.execute("SELECT id, payload FROM orders_archive WHERE id = %s", (Int4(i * 1500 + 1),))
+    for i in range(5):
+        orders.execute("UPDATE orders_archive SET payload = repeat('y', 200) WHERE id BETWEEN %s AND %s",
+                       (Int4(i * 10000 + 1), Int4(i * 10000 + 2000)))
+    reporting = connect_as(primary, "reporting", "metabase")
+    for _ in range(4):
+        reporting.execute("SELECT id % 100 AS bucket, count(*), max(length(payload)) FROM orders_archive "
+                          "GROUP BY 1 ORDER BY 1").fetchall()
+    etl = connect_as(primary, "etl_job", "nightly-etl")
+    etl.execute("SET work_mem = '1MB'")
+    for _ in range(2):
+        etl.execute("SELECT id, payload FROM orders_archive ORDER BY payload, id LIMIT 200000").fetchall()
+    for c in (orders, reporting, etl):
+        c.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pg-bin", help="directory with initdb, pg_ctl, pg_basebackup (default: auto-detect)")
@@ -152,15 +184,16 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     try:
         rl.run([pg_bin / "initdb", "-D", primary.dir, "-A", "trust", "-U", "postgres"])
-        primary.start()
+        primary.start(PRELOAD)
         rl.run([pg_bin / "pg_basebackup", "-h", "127.0.0.1", "-p", primary.port, "-U", "postgres", "-D", standby.dir,
                 "-R", "-C", "-S", "replica_1_slot", "-X", "stream", "--checkpoint=fast"])
-        standby.start("-c cluster_name=replica-1")  # shows up as the standby's name on the primary
+        standby.start(f"-c cluster_name=replica-1 {PRELOAD}")  # shows up as the standby's name on the primary
         log(f"primary :{primary.port}, standby :{standby.port}")
 
         activity = Activity(primary)
         activity.start()
         seed_replication(primary, standby)
+        seed_workload(primary)
 
         token = secrets.token_urlsafe(32)
         (tmp / "users.yaml").write_text(yaml.safe_dump({"users": [
