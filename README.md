@@ -40,6 +40,16 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td align="center"><img src="docs/screenshots/17-direct-oracle-lock-tree.png" width="230"><br><sub><b>Direct: Oracle</b><br>live lock tree from v$session</sub></td>
     <td align="center"><img src="docs/screenshots/18-direct-oracle-top-sql.png" width="230"><br><sub><b>Direct: Oracle</b><br>Top SQL from v$sqlstats</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/19-oracle-tablespaces.png" width="230"><br><sub><b>Oracle: Tablespaces</b><br>free and used space, fullest first</sub></td>
+    <td align="center"><img src="docs/screenshots/20-oracle-tablespace-detail.png" width="230"><br><sub><b>Tablespace</b><br>usage chart and datafiles</sub></td>
+    <td align="center"><img src="docs/screenshots/21-oracle-increase-datafile.png" width="230"><br><sub><b>Increase datafile</b><br>the exact SQL to read and copy</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/22-oracle-add-datafile.png" width="230"><br><sub><b>Add datafile</b><br>size, autoextend, file name</sub></td>
+    <td></td>
+    <td></td>
+  </tr>
 </table>
 
 ## How it works
@@ -66,7 +76,7 @@ so there is no libpq or Oracle client to install. The database must be reachable
 
 ### Safety model
 
-- **Read-only by default.** *Allow cancel / terminate sessions* is off per database until you turn it on in its settings.
+- **Read-only by default.** *Allow cancel / terminate sessions* and (Oracle) *Allow storage changes* are off per database until you turn them on in its settings.
 - **See the SQL first.** On a session, the Action section shows the exact statement that will run (for example
   `SELECT pg_cancel_backend(35244);`) with a **Copy script** button; the confirmation shows it again, and nothing runs until you
   confirm. A **Dry run** changes nothing. Oracle has no per-statement cancel through SQL here, so both modes run
@@ -86,6 +96,7 @@ so there is no libpq or Oracle client to install. The database must be reachable
 | Wait events | sampled average active sessions by wait type | not available |
 | Replication | standbys, slots, lag, severities | not available |
 | Top SQL | `pg_stat_statements` | `v$sqlstats` |
+| Tablespaces: usage chart, grow a datafile, add a datafile | not available | `dba_tablespaces`, `dba_data_files`, `dba_free_space`, `dba_temp_files` |
 
 The analysis (lock tree, filters, wait summary, replication severity, Oracle row mapping) is Swift code ported from the Python in
 `backend/app/db` and checked against it (see Tests).
@@ -93,6 +104,29 @@ The analysis (lock tree, filters, wait summary, replication severity, Oracle row
 ### Lock tree
 
 Blocking chains as a nested tree: the root blocker, who it blocks, who waits on those. The root is the session you would terminate.
+
+### Tablespaces (Oracle)
+
+The pie-chart icon in an Oracle database's toolbar lists every tablespace, **fullest first**, with a stacked bar: used (green, orange from
+85 %, red from 95 %), free inside the allocated space (blue) and what autoextend can still add (grey). The percentage is measured against
+what the tablespace can grow to, so a 97 %-full tablespace with plenty of autoextend headroom is not reported as a problem.
+Tap one for a donut chart and its datafiles (size, used, autoextend step and maximum). Temporary tablespaces use their tempfiles.
+
+With *Allow storage changes* on, a datafile shows **Increase size…** and the tablespace shows **Add datafile…** (not for a bigfile
+tablespace, which has exactly one file, so it can only be grown). Both screens show the exact statement first, with **Copy script**,
+and nothing runs until you confirm and pass Face ID:
+
+```sql
+ALTER DATABASE DATAFILE '/u01/oradata/ORCL/users01.dbf' RESIZE 2048M;
+ALTER TABLESPACE "USERS" ADD DATAFILE '/u01/oradata/ORCL/users02.dbf' SIZE 1024M AUTOEXTEND ON NEXT 128M MAXSIZE UNLIMITED;
+ALTER TABLESPACE "USERS" ADD DATAFILE SIZE 1024M;   -- blank file name: Oracle Managed Files / ASM names it
+```
+
+Only growing is offered (shrinking can fail on data past the new end). Names are checked before they become SQL: file names may contain
+letters, digits and `_ $ # . - / \ + : @`, tablespace names plain identifier characters, sizes are bounded, and the executor refuses any
+statement that is not one of these shapes. The account needs `SELECT_CATALOG_ROLE` (or `SELECT` on `dba_tablespaces`, `dba_data_files`,
+`dba_free_space`, `dba_temp_files`, `v_$temp_space_header`) to read, and `ALTER DATABASE` / `ALTER TABLESPACE` (or SYSDBA) to change;
+*Test connection* tells you which of these it has. Free space in an undo tablespace counts expired undo as used until it is reclaimed.
 
 ### Replication lag (PostgreSQL)
 
@@ -172,7 +206,7 @@ that script and rerun it to change the icon.
 |---|---|
 | Swift unit tests (analysis port vs Python, saved-database compatibility, kill script) | `xcodebuild test -project ios/MobileDBA.xcodeproj -scheme MobileDBA -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:MobileDBATests` |
 | Python unit tests (the reference logic) | `cd backend && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m pytest` |
-| Direct drivers against REAL servers | the same `xcodebuild test`, with `TEST_RUNNER_DIRECT_PG_HOST/PORT/DB/USER/PASSWORD` and/or `TEST_RUNNER_DIRECT_ORA_HOST/PORT/SERVICE/USER/PASSWORD` (plus `..._LOW_USER/LOW_PASSWORD`, and `..._ORA_SYS_PASSWORD` for the SYSDBA test); skipped when unset |
+| Direct drivers against REAL servers | the same `xcodebuild test`, with `TEST_RUNNER_DIRECT_PG_HOST/PORT/DB/USER/PASSWORD` and/or `TEST_RUNNER_DIRECT_ORA_HOST/PORT/SERVICE/USER/PASSWORD` (plus `..._LOW_USER/LOW_PASSWORD`, `..._ORA_SYS_PASSWORD` for the SYSDBA test, and `..._ORA_SCRATCH_TS` / `..._ORA_BIGFILE_TS`: a SMALLFILE and a BIGFILE scratch tablespace the tablespace tests grow); skipped when unset |
 | The whole app, end to end in the Simulator | `scripts/direct_e2e.sh` (below) |
 
 **Cross-language equivalence.** `backend/scripts/make_swift_fixtures.py` runs the real Python functions over seeded random inputs and
@@ -190,6 +224,9 @@ DIRECT_PG_HOST=127.0.0.1 DIRECT_PG_PORT=5432 DIRECT_PG_DB=postgres DIRECT_PG_USE
 DIRECT_ORA_HOST=... DIRECT_ORA_PORT=1521 DIRECT_ORA_SERVICE=FREEPDB1 DIRECT_ORA_USER=... DIRECT_ORA_PASSWORD=... \
   scripts/direct_e2e.sh            # --dry-run prints the plan; APPEARANCE=light for a light theme
 ```
+
+The Tablespaces screen has its own UI test on a real Oracle (`DirectAccessTests/testOracleTablespaces`: list, chart, then grow a datafile and
+add one on a scratch SMALLFILE tablespace); it needs `TEST_RUNNER_DIRECT_ORA_*` plus `..._SCRATCH_TS` and `..._SHOW_TS`.
 
 ### Lock pile-up scripts (PostgreSQL and Oracle)
 
@@ -238,6 +275,8 @@ GRANT CREATE SESSION TO mdba;
 GRANT SELECT ON sys.v_$session TO mdba;  GRANT SELECT ON sys.v_$sql TO mdba;      GRANT SELECT ON sys.v_$sqlstats TO mdba;
 GRANT SELECT ON sys.v_$sqlarea TO mdba;  GRANT SELECT ON sys.v_$parameter TO mdba; GRANT EXECUTE ON sys.dbms_lock TO mdba;
 GRANT ALTER SYSTEM TO mdba;                     -- only if you want to test kill
+GRANT SELECT_CATALOG_ROLE TO mdba;               -- the Tablespaces screen (reading)
+GRANT ALTER DATABASE, ALTER TABLESPACE TO mdba; -- only if you want to test resizing / adding datafiles
 CREATE USER lab_app IDENTIFIED BY "<password>"; -- a workload schema
 GRANT CREATE SESSION, CREATE TABLE, UNLIMITED TABLESPACE TO lab_app;
 ```
