@@ -411,6 +411,113 @@ final class DirectIntegrationTests: XCTestCase {
         }
     }
 
+    // MARK: status dot (home list)
+
+    /// A second PostgreSQL whose WAL archiver is failing and whose connection limit is small (DIRECT_PG2_*).
+    private func pg2Database() throws -> (DirectDatabase, String) {
+        guard let host = env["DIRECT_PG2_HOST"] else { throw XCTSkip("DIRECT_PG2_* not set") }
+        var db = DirectDatabase()
+        db.kind = .postgres; db.host = host; db.port = Int(env["DIRECT_PG2_PORT"]!)!; db.database = env["DIRECT_PG2_DB"]!
+        db.username = env["DIRECT_PG2_USER"]!; db.name = "pg2"
+        return (db, env["DIRECT_PG2_PASSWORD"]!)
+    }
+
+    func testPostgresStatusIsHealthyOnAQuietServer() async throws {
+        let (db, pw) = try pgDatabase()
+        let status = await DirectBackend(db: db, password: pw).status()
+        XCTAssertEqual(status.kind, .checked, status.summary)
+        XCTAssertEqual(status.level, .healthy, status.summary)
+        XCTAssertEqual(status.summary, "Healthy")
+        XCTAssertNotNil(status.checkedAt)
+    }
+
+    func testPostgresStatusSeesAFailingArchiver() async throws {
+        let (db, pw) = try pg2Database()
+        let quick = try await PostgresHealth.quick(db, password: pw)
+        XCTAssertGreaterThan(quick.archiverFailures, 0)
+        XCTAssertTrue(quick.archiverFailing)
+        let status = await DirectBackend(db: db, password: pw).status()
+        XCTAssertEqual(status.level, .critical, status.summary)
+        XCTAssertTrue(status.summary.contains("WAL archiving is failing"), status.summary)
+    }
+
+    func testPostgresQuickChecksSeeRealIdleTransactionsAndBlockedSessions() async throws {
+        let (db, pw) = try pgDatabase()
+        let key = Int.random(in: 80_000 ... 89_999)
+        // one session sits in a transaction holding a lock; another waits for that lock
+        let holder = Task { try await PostgresDirect._run(db, password: pw, sql: ["BEGIN", "SELECT pg_advisory_xact_lock(\(key))"], holdSeconds: 12) }
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        let waiter = Task { try await PostgresDirect._run(db, password: pw, sql: ["BEGIN", "SELECT pg_advisory_xact_lock(\(key))"]) }
+        defer { holder.cancel(); waiter.cancel() }
+        try await Task.sleep(nanoseconds: 2_500_000_000)
+
+        let q = try await PostgresHealth.quick(db, password: pw)
+        XCTAssertGreaterThanOrEqual(q.blockedCount, 1)
+        XCTAssertGreaterThan(q.longestBlockedSeconds ?? 0, 1)
+        XCTAssertGreaterThan(q.idleInTransactionSeconds ?? 0, 1, "the holder is idle in a transaction")
+        XCTAssertGreaterThan(q.connections, 1)
+        XCTAssertEqual(q.maxConnections, 100)
+        XCTAssertGreaterThan(q.oldestXidAge ?? 0, 0)
+        XCTAssertFalse(q.inRecovery)
+        var tiny = PostgresHealth.Thresholds()
+        tiny.idleInTransactionWarn = 1; tiny.idleInTransactionCritical = 100; tiny.blockedWarn = 1; tiny.blockedCritical = 100
+        let issues = PostgresHealth.assess(q, tiny)
+        XCTAssertTrue(issues.contains { $0.text.contains("idle in a transaction") }, "\(issues.map(\.text))")
+        XCTAssertTrue(issues.contains { $0.text.contains("blocked session") }, "\(issues.map(\.text))")
+        XCTAssertEqual(PostgresHealth.assess(q), [], "with the real thresholds, 3 seconds of waiting is not a problem")
+    }
+
+    func testPostgresStatusSeesConnectionsNearTheLimit() async throws {
+        let (db, pw) = try pg2Database()        // max_connections = 30
+        let holders = (0 ..< 25).map { _ in Task { try await PostgresDirect._run(db, password: pw, sql: ["SELECT 1"], holdSeconds: 15) } }
+        defer { holders.forEach { $0.cancel() } }
+        try await Task.sleep(nanoseconds: 3_000_000_000)
+        let q = try await PostgresHealth.quick(db, password: pw)
+        XCTAssertEqual(q.maxConnections, 30)
+        XCTAssertGreaterThanOrEqual(q.connections, 25)
+        let issue = try XCTUnwrap(PostgresHealth.assess(q).first { $0.text.hasPrefix("Connections:") }, "no connections issue")
+        XCTAssertEqual(issue.severity, .warning, issue.text)       // 26 of 30 is 86 %
+    }
+
+    func testAnUnreachableDatabaseIsReportedWithAReason() async {
+        var db = DirectDatabase()
+        db.kind = .postgres; db.host = "127.0.0.1"; db.port = 1; db.database = "postgres"; db.username = "postgres"; db.name = "dead"
+        let status = await DirectBackend(db: db, password: "x").status()
+        XCTAssertEqual(status.level, .unreachable)
+        XCTAssertTrue(status.summary.hasPrefix("Unreachable: "), status.summary)
+        XCTAssertFalse(status.summary.contains("\n"))
+        var ora = db; ora.kind = .oracle; ora.database = "FREEPDB1"
+        let oraStatus = await DirectBackend(db: ora, password: "x").status()
+        XCTAssertEqual(oraStatus.level, .unreachable, oraStatus.summary)
+    }
+
+    func testOracleStatusQuickMatchesTheFullHealthCheck() async throws {
+        let (db, pw) = try oraDatabase()
+        let status = await DirectBackend(db: db, password: pw).status()
+        XCTAssertEqual(status.kind, .checked, status.summary)
+        let full = try await OracleDirect.health(db, password: pw)
+        let quick = try await OracleDirect.health(db, password: pw, full: false)
+        XCTAssertNotNil(full.invalidObjects)
+        XCTAssertNil(quick.invalidObjects, "the status dot skips the slow dictionary scans")
+        XCTAssertNil(quick.problemAccounts)
+        XCTAssertEqual(OracleHealth.assess(quick), OracleHealth.assess(full), "the same rules, so the same issues")
+        XCTAssertEqual(Set(status.issues), Set(OracleHealth.assess(quick)))
+    }
+
+    func testOracleStatusWithoutGrantsIsReachableButLimited() async throws {
+        let (db, pw) = try oraDatabase(low: true)
+        let status = await DirectBackend(db: db, password: pw).status()
+        XCTAssertEqual(status.level, .limited, status.summary)
+        XCTAssertTrue(status.summary.contains("SELECT_CATALOG_ROLE"), status.summary)
+    }
+
+    func testOracleStatusWithAWrongPasswordIsUnreachable() async throws {
+        let (db, pw) = try oraDatabase()
+        let status = await DirectBackend(db: db, password: pw + "x").status()
+        XCTAssertEqual(status.level, .unreachable, status.summary)
+        XCTAssertTrue(status.summary.contains("ORA-01017"), status.summary)
+    }
+
     // MARK: kill script shown to the user
 
     func testKillScriptIsTheExactStatementThatRuns() {

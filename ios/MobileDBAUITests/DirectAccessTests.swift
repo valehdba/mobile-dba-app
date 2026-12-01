@@ -516,6 +516,55 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertLessThan(activeY, txY, "active sessions come before idle in transaction")
     }
 
+    // MARK: status dots on the home list
+
+    /// Four databases on the home list, each with its own status: healthy, a failing WAL archiver, an Oracle with warnings, and one that is not there.
+    /// Needs DIRECT_PG_* (healthy), DIRECT_PG2_* (failing archiver) and DIRECT_ORA_* (no backup, archiving off).
+    func testHomeListShowsAStatusPerDatabase() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["DIRECT_PG2_HOST"] != nil, env["DIRECT_ORA_HOST"] != nil else { throw XCTSkip("DIRECT_PG_*, DIRECT_PG2_*, DIRECT_ORA_* not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+
+        func add(_ kind: String, _ name: String, port: String, database: String, user: String, password: String) {
+            any("addDatabaseButton").tap()
+            fillForm(kind: kind, name: name, host: host, port: port, database: database, user: user, password: password)
+            for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+            app.buttons["dbSaveButton"].tap()
+            require(any("dbRow-\(name)"), 10, "\(name) was not saved")
+        }
+        add("PostgreSQL", "Orders PG", port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!, user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        add("PostgreSQL", "Billing PG", port: env["DIRECT_PG2_PORT"]!, database: env["DIRECT_PG2_DB"]!, user: env["DIRECT_PG2_USER"]!, password: env["DIRECT_PG2_PASSWORD"]!)
+        add("Oracle", "Oracle prod", port: env["DIRECT_ORA_PORT"]!, database: env["DIRECT_ORA_SERVICE"]!, user: env["DIRECT_ORA_USER"]!, password: env["DIRECT_ORA_PASSWORD"]!)
+        add("PostgreSQL", "Old standby", port: "1", database: "postgres", user: "postgres", password: "x")
+        app.buttons["settingsDoneButton"].tap()
+
+        // every row settles: none stays on "Checking…"
+        func status(_ name: String) -> XCUIElement { any("dbStatus-\(name)") }
+        let names = ["Orders PG", "Billing PG", "Oracle prod", "Old standby"]
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline, names.contains(where: { !status($0).exists || status($0).label == "Checking…" }) { Thread.sleep(forTimeInterval: 1) }
+        for n in names { XCTAssertNotEqual(status(n).label, "Checking…", "\(n) never finished checking") }
+
+        func level(_ name: String) -> String { (any("dbStatusDot-\(name)").value as? String) ?? "?" }
+        XCTAssertEqual(level("Orders PG"), "healthy", status("Orders PG").label)
+        XCTAssertEqual(status("Orders PG").label, "Healthy")
+        XCTAssertEqual(level("Billing PG"), "critical", status("Billing PG").label)
+        XCTAssertTrue(status("Billing PG").label.contains("WAL archiving is failing"), status("Billing PG").label)
+        XCTAssertEqual(level("Oracle prod"), "warning", status("Oracle prod").label)
+        XCTAssertEqual(level("Old standby"), "unreachable", status("Old standby").label)
+        XCTAssertTrue(status("Old standby").label.hasPrefix("Unreachable:"), status("Old standby").label)
+        Thread.sleep(forTimeInterval: 1)
+        shot("status-1-home")
+
+        // pull to refresh checks again, and the list stays correct
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(level("Orders PG"), "healthy")
+        XCTAssertEqual(level("Billing PG"), "critical")
+    }
+
     // MARK: the two engines
 
     func testPostgresDirectEndToEnd() throws {
