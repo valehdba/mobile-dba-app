@@ -25,6 +25,24 @@ final class DirectIntegrationTests: XCTestCase {
         return (db, env[low ? "DIRECT_ORA_LOW_PASSWORD" : "DIRECT_ORA_PASSWORD"]!)
     }
 
+    // MARK: kill script shown to the user
+
+    func testKillScriptIsTheExactStatementThatRuns() {
+        XCTAssertEqual(KillScript.make(kind: .postgres, mode: .cancel, sessionID: "4242")?.sql, "SELECT pg_cancel_backend(4242);")
+        XCTAssertEqual(KillScript.make(kind: .postgres, mode: .terminate, sessionID: "4242")?.sql, "SELECT pg_terminate_backend(4242);")
+        // Oracle: both modes end the session, and the script says so
+        for mode in KillMode.allCases {
+            let s = KillScript.make(kind: .oracle, mode: mode, sessionID: "54,10061")
+            XCTAssertEqual(s?.sql, "ALTER SYSTEM KILL SESSION '54,10061' IMMEDIATE;")
+            XCTAssertNotNil(s?.note)
+        }
+        // anything that is not an id of the engine's shape produces no script (and the drivers refuse it as well)
+        XCTAssertNil(KillScript.make(kind: .postgres, mode: .cancel, sessionID: "1; DROP TABLE x"))
+        XCTAssertNil(KillScript.make(kind: .postgres, mode: .cancel, sessionID: "-5"))
+        XCTAssertNil(KillScript.make(kind: .oracle, mode: .terminate, sessionID: "54"))
+        XCTAssertNil(KillScript.make(kind: .oracle, mode: .terminate, sessionID: "54,1' OR '1'='1"))
+    }
+
     // MARK: Oracle login roles (SYSDBA)
 
     /// Databases saved by an older build have no `oracleRole` key: they must still load, as a normal login.

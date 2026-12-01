@@ -73,6 +73,10 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0 ..< 4 where !app.buttons["Dry run"].exists { app.swipeUp() }
         require(app.buttons["Dry run"], 10, "kill controls missing (operator + allow_kill)")
         settle(1)
+        let script = app.staticTexts["killScript"]  // the exact SQL, readable and copyable before anything runs
+        require(script, 10, "kill script is not shown")
+        XCTAssertTrue(script.label.hasPrefix("SELECT pg_cancel_backend("), script.label)
+        require(app.buttons["copyKillScriptButton"], 5, "copy script button missing")
         shot("05-session-detail")
 
         // 6. The confirmation before a real kill (cancelled: nothing is killed)
