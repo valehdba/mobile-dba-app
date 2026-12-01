@@ -89,6 +89,11 @@ struct APIClient {
         try Self.decoder.decode([LockNode].self, from: await request("/api/targets/\(target)/lock-tree"))
     }
 
+    func waitEvents(target: String, samples: Int, intervalMs: Int) async throws -> WaitSummary {
+        let path = "/api/targets/\(target)/wait-events?samples=\(samples)&interval_ms=\(intervalMs)"
+        return try Self.decoder.decode(WaitSummary.self, from: await request(path))
+    }
+
     func blocking(target: String) async throws -> [DBSession] {
         try Self.decoder.decode([DBSession].self, from: await request("/api/targets/\(target)/blocking"))
     }

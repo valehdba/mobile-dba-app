@@ -76,3 +76,33 @@ struct KillResult: Codable {
     let session: DBSession?
     let message: String
 }
+
+// MARK: - Wait-event summary (PostgreSQL)
+
+struct WaitEventRow: Codable, Identifiable, Hashable {
+    let waitType: String
+    let waitEvent: String
+    let avgSessions: Double   // average sessions in this wait per sample
+    let peakSessions: Int
+    let percent: Double       // share of all active-session samples
+
+    var id: String { "\(waitType)/\(waitEvent)" }
+}
+
+struct WaitTypeGroup: Codable, Identifiable, Hashable {
+    let waitType: String
+    let hint: String
+    let avgSessions: Double
+    let percent: Double
+    let events: [WaitEventRow]
+
+    var id: String { waitType }
+}
+
+struct WaitSummary: Codable {
+    let samples: Int
+    let intervalMs: Int
+    let windowSeconds: Double
+    let avgActiveSessions: Double
+    let groups: [WaitTypeGroup]
+}

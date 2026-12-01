@@ -16,8 +16,9 @@ from app.config import Target, load_targets
 from app.db.base import Adapter, build_lock_tree, filter_blocking, filter_long_running
 from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
+from app.db.waits import summarize
 from app.devices import TOKEN_RE, DeviceStore
-from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, TargetInfo
+from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, TargetInfo, WaitSummary
 from app.users import User, UserDirectory
 
 log = logging.getLogger("mobile-dba")
@@ -177,6 +178,25 @@ def blocking(t: Target = Depends(get_target)) -> list[DBSession]:
 @app.get("/api/targets/{target_id}/lock-tree", response_model=list[LockNode])
 def lock_tree(t: Target = Depends(get_target)) -> list[LockNode]:
     return build_lock_tree(fetch_sessions(t))
+
+
+@app.get("/api/targets/{target_id}/wait-events", response_model=WaitSummary)
+def wait_events(
+    t: Target = Depends(get_target),
+    samples: int = Query(default=5, ge=1, le=50),
+    interval_ms: int = Query(default=200, ge=50, le=1000),
+) -> WaitSummary:
+    """Average active sessions by wait type/event, from repeated pg_stat_activity snapshots (PostgreSQL)."""
+    if samples * interval_ms > 5000:
+        raise HTTPException(status_code=422, detail="samples * interval_ms must be at most 5000")
+    try:
+        raw = adapter_for(t).wait_samples(samples, interval_ms)
+    except NotImplementedError:
+        raise HTTPException(status_code=501, detail=f"wait-event summary is not available for {t.kind} yet")
+    except Exception as exc:
+        log.exception("wait sampling failed on %s", t.id)
+        raise HTTPException(status_code=502, detail=f"database error: {type(exc).__name__}")
+    return summarize(raw, interval_ms)
 
 
 @app.post("/api/targets/{target_id}/sessions/{session_id}/kill", response_model=KillResult)

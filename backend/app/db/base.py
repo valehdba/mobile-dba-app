@@ -16,6 +16,10 @@ class Adapter(ABC):
     def kill(self, session_id: str, mode: str) -> str:
         """Cancel the running statement or terminate the session. Returns a message."""
 
+    def wait_samples(self, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
+        """Repeated snapshots of (wait_type, wait_event, sessions) for active sessions."""
+        raise NotImplementedError
+
 
 def link_blockers(sessions: list[DBSession]) -> list[DBSession]:
     """Fill `blocking` from the `blocked_by` edges."""

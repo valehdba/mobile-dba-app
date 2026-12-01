@@ -58,3 +58,29 @@ class LockNode(BaseModel):
 
 
 LockNode.model_rebuild()
+
+
+class WaitEventRow(BaseModel):
+    wait_type: str
+    wait_event: str
+    avg_sessions: float  # average number of sessions in this wait per sample
+    peak_sessions: int  # most sessions seen in this wait in any one sample
+    percent: float  # share of all active-session samples
+
+
+class WaitTypeGroup(BaseModel):
+    wait_type: str
+    hint: str
+    avg_sessions: float
+    percent: float
+    events: list[WaitEventRow]
+
+
+class WaitSummary(BaseModel):
+    """Sampled breakdown of what active sessions are waiting on (average active sessions, ASH-style)."""
+
+    samples: int
+    interval_ms: int
+    window_seconds: float  # span from first to last sample
+    avg_active_sessions: float
+    groups: list[WaitTypeGroup]

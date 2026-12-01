@@ -173,3 +173,22 @@ def test_lock_tree_endpoint_and_access(env):
     assert root["children"][0]["session"]["id"] == "2" and root["children"][0]["children"] == []
     assert client.get("/api/targets/pg1/lock-tree", headers=H("tok-carol")).status_code == 404
     assert client.get("/api/targets/pg1/lock-tree").status_code == 401
+
+
+def test_wait_events_endpoint_validation_and_oracle_501(env):
+    client, fake, _ = env
+    fake.wait_samples = lambda samples, interval_ms: [[("Lock", "relation", 2)]] * samples
+    r = client.get("/api/targets/pg1/wait-events?samples=4&interval_ms=100", headers=H("tok-bob"))
+    assert r.status_code == 200
+    body = r.json()
+    assert body["samples"] == 4 and body["avg_active_sessions"] == 2.0 and body["groups"][0]["wait_type"] == "Lock"
+    assert client.get("/api/targets/pg1/wait-events?samples=50&interval_ms=500", headers=H("tok-bob")).status_code == 422
+    assert client.get("/api/targets/pg1/wait-events?samples=0", headers=H("tok-bob")).status_code == 422
+    assert client.get("/api/targets/pg1/wait-events", headers=H("tok-carol")).status_code == 404  # not her target
+    assert client.get("/api/targets/pg1/wait-events").status_code == 401
+
+    del fake.wait_samples  # back to the class default, which is what the Oracle adapter has
+    from app.db.base import Adapter
+    fake.wait_samples = lambda s, i: Adapter.wait_samples(fake, s, i)
+    r = client.get("/api/targets/pg1/wait-events", headers=H("tok-bob"))
+    assert r.status_code == 501 and "not available" in r.json()["detail"]

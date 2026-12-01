@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 import psycopg
 from psycopg.rows import dict_row
 
@@ -26,6 +28,30 @@ SELECT pid::text AS id,
 """
 
 
+# Active client sessions grouped by what they wait on; no wait reported means running on CPU.
+WAITS_SQL = """
+SELECT coalesce(wait_event_type, 'CPU') AS wait_type,
+       coalesce(wait_event, 'on CPU / running') AS wait_event,
+       count(*)::int AS sessions
+  FROM pg_stat_activity
+ WHERE backend_type = 'client backend'
+   AND state = 'active'
+   AND pid <> pg_backend_pid()
+ GROUP BY 1, 2
+"""
+
+
+def sample_waits(conn: psycopg.Connection, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
+    """Take `samples` snapshots of WAITS_SQL, `interval_ms` apart. `conn` must use dict_row."""
+    out = []
+    for i in range(samples):
+        if i:
+            time.sleep(interval_ms / 1000)
+        rows = conn.execute(WAITS_SQL).fetchall()
+        out.append([(r["wait_type"], r["wait_event"], r["sessions"]) for r in rows])
+    return out
+
+
 class PostgresAdapter(Adapter):
     def __init__(self, target: Target) -> None:
         self.target = target
@@ -49,6 +75,10 @@ class PostgresAdapter(Adapter):
             cur.execute(SESSIONS_SQL)
             rows = [DBSession(**r) for r in cur.fetchall()]
         return link_blockers(rows)
+
+    def wait_samples(self, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
+        with self._connect() as conn:
+            return sample_waits(conn, samples, interval_ms)
 
     def kill(self, session_id: str, mode: str) -> str:
         fn = "pg_cancel_backend" if mode == "cancel" else "pg_terminate_backend"

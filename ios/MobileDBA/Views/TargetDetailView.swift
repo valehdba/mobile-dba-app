@@ -42,6 +42,13 @@ struct TargetDetailView: View {
         }
         .navigationTitle(target.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if target.kind == .postgres {  // wait-event summary is PostgreSQL-only for now
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
+                }
+            }
+        }
         .refreshable { await load() }
         .task(id: "\(mode.rawValue)-\(thresholdSeconds)") { await load() }
     }
