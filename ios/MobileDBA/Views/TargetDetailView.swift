@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Mode: String, CaseIterable, Identifiable {
-    case all = "All", longRunning = "Long", blocking = "Blocking", lockTree = "Tree"
+    case all = "All", longRunning = "Long", blocking = "Blocking", lockTree = "Tree", ssh = "SSH"
     var id: String { rawValue }
 }
 
@@ -10,6 +10,7 @@ struct TargetDetailView: View {
     let target: Target
 
     @State private var mode: Mode = .longRunning
+    @StateObject private var sshSession = SSHSession()     // lives as long as this screen: the terminal stays connected across tabs
     @State private var rows: [DBSession] = []
     @State private var tree: [LockNode] = []
     @State private var stateFilter: SessionStateFilter = .all
@@ -30,12 +31,31 @@ struct TargetDetailView: View {
     }
     private var narrowed: Bool { mode != .lockTree && shownRows.count != rows.count }
 
+    private var database: DirectDatabase? { settings.database(for: target) }
+    private var modes: [Mode] { Mode.allCases.filter { $0 != .ssh || database?.ssh.enabled == true } }
+    private var modePicker: some View {
+        Picker("View", selection: $mode) {
+            ForEach(modes) { Text($0.rawValue).tag($0) }
+        }.pickerStyle(.segmented)
+    }
+
     var body: some View {
+        if mode == .ssh, let database {
+            VStack(spacing: 0) {
+                modePicker.padding(.horizontal).padding(.vertical, 8)
+                SSHTerminalView(session: sshSession, database: database)
+            }
+            .navigationTitle(target.name)
+            .navigationBarTitleDisplayMode(.inline)
+        } else {
+            sessionList
+        }
+    }
+
+    private var sessionList: some View {
         List {
             Section {
-                Picker("View", selection: $mode) {
-                    ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
-                }.pickerStyle(.segmented)
+                modePicker
                 if mode == .longRunning {
                     Stepper("Older than \(thresholdSeconds)s", value: $thresholdSeconds, in: 5 ... 3600, step: 15)
                 }
@@ -122,6 +142,7 @@ struct TargetDetailView: View {
             case .longRunning: rows = try await backend.longRunning(minSeconds: thresholdSeconds)
             case .blocking: rows = try await backend.blocking()
             case .lockTree: tree = try await backend.lockTree()
+            case .ssh: return
             }
             error = nil
         } catch {

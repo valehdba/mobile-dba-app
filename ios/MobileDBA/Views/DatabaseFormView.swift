@@ -8,7 +8,7 @@ struct DatabasesSection: View {
         Section {
             ForEach(settings.databases) { db in
                 NavigationLink {
-                    DatabaseFormView(db: db, isNew: false, password: settings.password(for: db))
+                    DatabaseFormView(db: db, isNew: false, password: settings.password(for: db), sshPassword: settings.sshPassword(for: db))
                 } label: {
                     // (identifier on the label's own container so the row is addressable apart from the list behind the sheet)
                     VStack(alignment: .leading, spacing: 2) {
@@ -45,19 +45,24 @@ struct DatabaseFormView: View {
 
     @State private var draft: DirectDatabase
     @State private var password: String
+    @State private var sshPassword: String
+    @State private var sshTesting = false
+    @State private var sshTestOK: Bool?
+    @State private var sshTestText: String?
     @State private var testing = false
     @State private var testOK: Bool?
     @State private var testText: String?
     @State private var confirmDelete = false
     let isNew: Bool
 
-    init(db: DirectDatabase, isNew: Bool, password: String) {
+    init(db: DirectDatabase, isNew: Bool, password: String, sshPassword: String = "") {
         _draft = State(initialValue: db)
         _password = State(initialValue: password)
+        _sshPassword = State(initialValue: sshPassword)
         self.isNew = isNew
     }
 
-    private var problem: String? { draft.validationProblem(password: password) }
+    private var problem: String? { draft.validationProblem(password: password, sshPassword: sshPassword) }
 
     /// These are database credentials kept in this app's own device-only Keychain, not a website login. An explicitly empty content
     /// type switches off iOS's password heuristics, so it does not offer to save them in iCloud Keychain / the Passwords app.
@@ -136,6 +141,39 @@ struct DatabaseFormView: View {
                 Text("The password is stored in this iPhone's Keychain (this device only) and sent only to this database. The phone connects directly, so the database must be reachable from here (same network or VPN). Use TLS where you can, and a dedicated monitoring role rather than an admin account. Terminating a session asks for Face ID first.")
             }
             Section {
+                Toggle("Enable SSH terminal", isOn: $draft.ssh.enabled)
+                    .accessibilityIdentifier("sshEnabledToggle")
+                if draft.ssh.enabled {
+                    TextField("SSH host (empty: \(draft.host.isEmpty ? "the database host" : draft.host))", text: $draft.ssh.host)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                        .accessibilityIdentifier("sshHostField")
+                    TextField("SSH port", value: $draft.ssh.port, format: .number.grouping(.never))
+                        .keyboardType(.numberPad)
+                        .accessibilityIdentifier("sshPortField")
+                    TextField("SSH user name", text: $draft.ssh.username)
+                        .textContentType(Self.noAutofill)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("sshUserField")
+                    SecureField("SSH password", text: $sshPassword)
+                        .textContentType(Self.noAutofill)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("sshPasswordField")
+                    Button {
+                        Task { await testSSH() }
+                    } label: {
+                        HStack { Text("Test SSH login"); if sshTesting { ProgressView() } }
+                    }
+                    .disabled(draft.ssh.validationProblem(dbHost: draft.host, password: sshPassword) != nil || sshTesting)
+                    .accessibilityIdentifier("sshTestButton")
+                    if let sshTestText {
+                        Text(sshTestText).font(.footnote).foregroundStyle(sshTestOK == true ? .green : .red)
+                            .accessibilityIdentifier("sshTestResult")
+                    }
+                }
+            } header: { Text("SSH terminal (optional)") } footer: {
+                Text("Adds an SSH tab to this database with a terminal on the server. The SSH password is kept in this iPhone's Keychain. The server's key is shown for you to trust the first time, and the connection is refused if it ever changes. Face ID is asked before each session. A shell can do anything its user can: use a limited account.")
+            }
+            Section {
                 Button {
                     Task { await test() }
                 } label: {
@@ -163,8 +201,9 @@ struct DatabaseFormView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    settings.save(draft, password: password)
-                    password = ""  // empty the field before the form closes: iOS offers "Save Password?" when a filled password field goes away
+                    settings.save(draft, password: password, sshPassword: sshPassword)
+                    password = ""
+                    sshPassword = ""  // empty the field before the form closes: iOS offers "Save Password?" when a filled password field goes away
                     dismiss()
                 }
                 .disabled(problem != nil)
@@ -194,5 +233,41 @@ struct DatabaseFormView: View {
             testText = error.localizedDescription
             testOK = false
         }
+    }
+
+    /// Logs in and runs `true`, to check the user name and password, and shows the server's key fingerprint. Nothing is remembered here.
+    private func testSSH() async {
+        sshTesting = true
+        sshTestOK = nil
+        sshTestText = nil
+        defer { sshTesting = false }
+        let target = SSHTarget(host: draft.ssh.effectiveHost(dbHost: draft.host), port: draft.ssh.port, username: draft.ssh.username, password: sshPassword)
+        let known = settings.trustedFingerprint(host: target.host, port: target.port)
+        let seen = FingerprintBox()
+        do {
+            let conn = try await SSHConnection.open(target, command: "true", timeout: 10,
+                trust: { fp in
+                    seen.fingerprint = fp
+                    if case let .changed(old) = SSHHostKeys.verdict(stored: known, presented: fp) { return .changed(old: old) }
+                    return .accept           // only looking: the key is trusted in the SSH tab, with the user's approval
+                },
+                onOutput: { _ in }, onClose: { _ in })
+            conn.close()
+            let trusted = known != nil ? "This is the key you trusted before." : "You will be asked to trust this key the first time you connect."
+            sshTestText = "Login works. Server key \(seen.fingerprint ?? "?")\n\(trusted)"
+            sshTestOK = true
+        } catch {
+            sshTestText = error.localizedDescription + (seen.fingerprint.map { "\nServer key \($0)" } ?? "")
+            sshTestOK = false
+        }
+    }
+}
+
+private final class FingerprintBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: String?
+    var fingerprint: String? {
+        get { lock.lock(); defer { lock.unlock() }; return value }
+        set { lock.lock(); value = newValue; lock.unlock() }
     }
 }

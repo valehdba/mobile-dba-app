@@ -723,6 +723,97 @@ final class DirectAccessTests: DirectUITestCase {
 
     // MARK: the two engines
 
+    /// F16: SSH settings in the form, "Test SSH login", the SSH tab, the host-key question, a real command typed into the terminal,
+    /// the terminal staying connected across tabs, disconnect and reconnect (the key is remembered). Needs a PostgreSQL and an OpenSSH server.
+    func testSSHTerminalTab() throws {
+        guard let pgHost = env["DIRECT_PG_HOST"], let pgPort = env["DIRECT_PG_PORT"], let sshPort = env["SSH_PORT"], let sshUser = env["SSH_USER"],
+              let sshPassword = env["SSH_PASSWORD"], let marker = env["SSH_MARKER"] else { throw XCTSkip("DIRECT_PG_*, SSH_* not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Orders PG", host: pgHost, port: pgPort, database: "postgres", user: "postgres", password: "x")
+
+        // the SSH section is off until switched on, and then asks for its own host, port, user and password
+        let toggle = app.switches["sshEnabledToggle"]
+        for _ in 0 ..< 8 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 5, "SSH switch missing")
+        app.swipeUp()          // lift it off the bottom edge so the tap lands on the switch
+        XCTAssertFalse(app.textFields["sshUserField"].exists, "SSH fields are hidden while SSH is off")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()     // the switch sits at the row's right edge
+        require(app.textFields["sshUserField"], 5, "SSH fields did not appear")
+        XCTAssertFalse(app.buttons["sshTestButton"].isEnabled, "no test without a user and password")
+        setText(app.textFields["sshPortField"], sshPort)
+        dismissKeyboard()
+        setText(app.textFields["sshUserField"], sshUser)
+        app.secureTextFields["sshPasswordField"].tap()
+        app.secureTextFields["sshPasswordField"].typeText("wrong-password")
+        dismissKeyboard()
+        app.buttons["sshTestButton"].tap()
+        let result = app.staticTexts["sshTestResult"]
+        require(result, 30, "no SSH test result")
+        XCTAssertTrue(result.label.contains("refused"), "a wrong password must be refused: \(result.label)")
+        shot("ssh-0-test-refused")
+
+        // the right password
+        let pw = app.secureTextFields["sshPasswordField"]
+        pw.tap()
+        pw.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "wrong-password".count))
+        pw.typeText(sshPassword)
+        dismissKeyboard()
+        app.buttons["sshTestButton"].tap()
+        let ok = app.staticTexts.matching(NSPredicate(format: "identifier == 'sshTestResult' AND label BEGINSWITH 'Login works'")).firstMatch
+        require(ok, 30, "SSH test login did not succeed")
+        XCTAssertTrue(ok.label.contains("SHA256:"), "the server's key fingerprint is shown: \(ok.label)")
+        shot("ssh-1-form-test-ok")
+        for _ in 0 ..< 12 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Orders PG"), 10, "database was not saved")
+        app.buttons["settingsDoneButton"].tap()
+
+        // the database screen has an SSH tab
+        require(app.staticTexts["Orders PG"], 10, "the saved database is not in the list")
+        app.staticTexts["Orders PG"].tap()
+        require(app.segmentedControls.buttons["SSH"], 15, "the SSH tab is missing")
+        app.segmentedControls.buttons["SSH"].tap()
+        require(app.buttons["sshConnect"], 10, "connect button missing")
+        shot("ssh-2-tab-disconnected")
+
+        // first connection: the host key is shown for approval
+        app.buttons["sshConnect"].tap()
+        require(app.alerts["Trust this server?"], 20, "the host-key question did not appear")
+        XCTAssertTrue(app.alerts["Trust this server?"].staticTexts.matching(NSPredicate(format: "label CONTAINS 'SHA256:'")).firstMatch.exists)
+        shot("ssh-3-trust-key")
+        app.alerts["Trust this server?"].buttons["Trust and connect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "the terminal did not open")
+        let terminal = any("sshTerminal")
+        require(terminal, 5, "terminal view missing")
+
+        // type into the real terminal: the server proves it by creating a file that the test script then looks for
+        Thread.sleep(forTimeInterval: 1.5)
+        app.typeText("uname -sr; id -un; echo ssh-ui-ok > \(marker)\n")
+        Thread.sleep(forTimeInterval: 1.5)
+        app.typeText("ls /etc | head -8\n")
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("ssh-4-terminal")
+
+        // switching tabs does not drop the session
+        app.segmentedControls.buttons["Tree"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.segmentedControls.buttons["SSH"].tap()
+        require(app.staticTexts["sshStatus"], 10, "the session was lost when switching tabs")
+        XCTAssertFalse(app.buttons["sshConnect"].exists, "still connected: no Connect button")
+
+        // disconnect, connect again: the key was remembered, so there is no second question
+        app.buttons["sshDisconnect"].tap()
+        require(app.buttons["sshConnect"], 10, "no Connect button after disconnect")
+        shot("ssh-5-disconnected")
+        app.buttons["sshConnect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "reconnect did not open the terminal")
+        XCTAssertFalse(app.alerts["Trust this server?"].exists, "the trusted key must not be asked about again")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

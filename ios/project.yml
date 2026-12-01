@@ -21,6 +21,12 @@ packages:
   swift-log:
     url: https://github.com/apple/swift-log.git
     from: 1.5.4
+  swift-nio-ssh:
+    url: https://github.com/apple/swift-nio-ssh.git
+    exactVersion: 0.15.3        # the SSH terminal tab: pure-Swift SSH client
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm.git
+    exactVersion: 1.11.2        # the terminal emulator view (1.12+ needs the Metal toolchain, 1.19+ a build plugin with a trust prompt)
 targets:
   MobileDBA:
     dependencies:
@@ -34,6 +40,9 @@ targets:
         product: NIOSSL
       - package: swift-log
         product: Logging
+      - package: swift-nio-ssh
+        product: NIOSSH
+      - package: SwiftTerm
     type: application
     platform: iOS
     sources: [MobileDBA]

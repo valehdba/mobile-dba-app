@@ -13,7 +13,8 @@ final class Settings: ObservableObject {
         self.defaults = defaults
         #if DEBUG
         if defaults.bool(forKey: "resetDirectDatabases") {  // UI tests: start from no saved databases
-            for db in Self.loadDatabases(defaults) { Keychain.delete(db.keychainAccount) }
+            for db in Self.loadDatabases(defaults) { Keychain.delete(db.keychainAccount); Keychain.delete(db.sshKeychainAccount) }
+            defaults.removeObject(forKey: Self.knownHostsKey)
             defaults.removeObject(forKey: Self.databasesKey)
             defaults.removeObject(forKey: Self.groupOrderKey)
             defaults.removeObject(forKey: Self.collapsedKey)
@@ -26,6 +27,7 @@ final class Settings: ObservableObject {
 
     private static let databasesKey = "directDatabases"
     private static let groupOrderKey = "databaseGroupOrder"
+    private static let knownHostsKey = "sshKnownHosts"
     private static let collapsedKey = "collapsedDatabaseGroups"
 
     private static func loadDatabases(_ defaults: UserDefaults) -> [DirectDatabase] {
@@ -44,23 +46,36 @@ final class Settings: ObservableObject {
     }
 
     func password(for db: DirectDatabase) -> String { Keychain.get(db.keychainAccount) ?? "" }
+    func sshPassword(for db: DirectDatabase) -> String { Keychain.get(db.sshKeychainAccount) ?? "" }
 
     // MARK: databases
 
     /// Adds or updates a database. The password goes to the Keychain; everything else to UserDefaults.
-    func save(_ db: DirectDatabase, password: String) {
+    func save(_ db: DirectDatabase, password: String, sshPassword: String = "") {
         var db = db
         db.group = DatabaseGrouping.canonical(db.group, existing: databases.filter { $0.id != db.id }.map(\.group).filter { !$0.isEmpty })
         Keychain.set(password, for: db.keychainAccount)
+        if db.ssh.enabled { Keychain.set(sshPassword, for: db.sshKeychainAccount) } else { Keychain.delete(db.sshKeychainAccount) }
         if let i = databases.firstIndex(where: { $0.id == db.id }) { databases[i] = db } else { databases.append(db) }
         persist()
     }
 
     func delete(_ db: DirectDatabase) {
         Keychain.delete(db.keychainAccount)
+        Keychain.delete(db.sshKeychainAccount)
         databases.removeAll { $0.id == db.id }
         persist()
     }
+
+    // MARK: SSH host keys (trust on first use)
+
+    private var knownHosts: [String: String] {
+        get { (defaults.dictionary(forKey: Self.knownHostsKey) as? [String: String]) ?? [:] }
+        set { defaults.set(newValue, forKey: Self.knownHostsKey) }
+    }
+    func trustedFingerprint(host: String, port: Int) -> String? { knownHosts[SSHHostKeys.key(host: host, port: port)] }
+    func trustHostKey(host: String, port: Int, fingerprint: String) { knownHosts[SSHHostKeys.key(host: host, port: port)] = fingerprint }
+    func forgetHostKey(host: String, port: Int) { knownHosts[SSHHostKeys.key(host: host, port: port)] = nil }
 
     // MARK: groups
 

@@ -49,8 +49,10 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     var allowKill = false
     var allowStorageChanges = false   // Oracle only: resize a datafile / add a datafile from the Tablespaces screen
     var group = ""                   // optional: "Production", "Staging" ...; empty means no group
+    var ssh = SSHSettings()          // optional SSH terminal on the server; the password is in the Keychain
 
     var keychainAccount: String { "dbpw.\(id.uuidString)" }
+    var sshKeychainAccount: String { "sshpw.\(id.uuidString)" }
     var targetId: String { "direct-\(id.uuidString)" }
     static let targetPrefix = "direct-"
 
@@ -67,13 +69,14 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     }
 
     /// Why this entry cannot be saved yet, or nil.
-    func validationProblem(password: String) -> String? {
+    func validationProblem(password: String, sshPassword: String = "") -> String? {
         if name.trimmingCharacters(in: .whitespaces).isEmpty { return "Give it a name." }
         if host.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter the host or IP address." }
         if !(1 ... 65535).contains(port) { return "The port must be between 1 and 65535." }
         if database.trimmingCharacters(in: .whitespaces).isEmpty { return kind == .postgres ? "Enter the database name." : "Enter the service name." }
         if username.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter the user name." }
         if password.isEmpty { return "Enter the password." }
+        if let p = ssh.validationProblem(dbHost: host, password: sshPassword) { return p }
         return nil
     }
 }
@@ -96,7 +99,7 @@ enum BackendError: LocalizedError {
 
 /// Databases saved before the Oracle login role existed have no such key: they load as a normal login.
 extension DirectDatabase {
-    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowStorageChanges, group }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowStorageChanges, group, ssh }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -113,5 +116,29 @@ extension DirectDatabase {
         allowKill = try c.decodeIfPresent(Bool.self, forKey: .allowKill) ?? false
         allowStorageChanges = try c.decodeIfPresent(Bool.self, forKey: .allowStorageChanges) ?? false
         group = DatabaseGrouping.normalize(try c.decodeIfPresent(String.self, forKey: .group) ?? "")
+        ssh = try c.decodeIfPresent(SSHSettings.self, forKey: .ssh) ?? SSHSettings()
+    }
+}
+
+/// How to open a terminal on the database server. The password is NOT stored here (Keychain, `sshKeychainAccount`).
+struct SSHSettings: Codable, Hashable {
+    var enabled = false
+    var host = ""            // empty = the database host
+    var port = 22
+    var username = ""
+
+    func effectiveHost(dbHost: String) -> String {
+        let h = host.trimmingCharacters(in: .whitespaces)
+        return h.isEmpty ? dbHost.trimmingCharacters(in: .whitespaces) : h
+    }
+
+    /// Why the SSH setup cannot be used yet, or nil. Only checked when SSH is switched on.
+    func validationProblem(dbHost: String, password: String) -> String? {
+        guard enabled else { return nil }
+        if effectiveHost(dbHost: dbHost).isEmpty { return "Enter the SSH host (or the database host)." }
+        if !(1 ... 65535).contains(port) { return "The SSH port must be between 1 and 65535." }
+        if username.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter the SSH user name." }
+        if password.isEmpty { return "Enter the SSH password." }
+        return nil
     }
 }
