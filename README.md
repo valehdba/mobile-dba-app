@@ -352,10 +352,15 @@ preload the gateway and `-skipPush YES` skips the notification prompt; the UI te
 
 ## Run on a real iPhone (with real push notifications)
 
-The app runs in the Simulator without any of this. To try it on your phone, including push, you need things only you can set
-up. Do these once:
+The app runs in the Simulator without any of this. To try it on your phone you need things only you can set up.
 
-1. **Apple Developer Program membership** (paid). Push notifications do not work with a free account.
+**Free Apple ID or paid?** A free Apple ID (a "Personal Team") is enough for everything **except push notifications**: all screens,
+Face ID, and the Secure Enclave kill approval work. Apple only allows the Push Notifications capability for the paid Developer
+Program, so with a free team Xcode fails with *"Personal development teams ... do not support the Push Notifications
+capability"*. Build with `--no-push` (below) for that case. A free team's profile also expires after 7 days (rebuild to renew)
+and allows 3 apps at a time. Do these once:
+
+1. **Apple Developer Program membership** (paid), only if you want push; skip this and the APNs key (step 5) otherwise.
 2. **Your Team ID**: developer.apple.com > Account > Membership details (10 characters, like `ABCDE12345`).
 3. **Xcode signed in**: Xcode > Settings > Accounts > add your Apple ID. This Mac needs a signing identity; Xcode creates it.
 4. **The iPhone**: connect it by USB, unlock it, tap **Trust**. Turn on **Settings > Privacy & Security > Developer Mode** and
@@ -372,9 +377,16 @@ Then, with the phone and this Mac on the **same network** (no guest Wi-Fi / clie
 export APNS_KEY_PATH=~/AuthKey_XXXXXXXXXX.p8 APNS_KEY_ID=XXXXXXXXXX
 scripts/run_on_device.sh --team ABCDE12345 --dry-run   # checks the phone, Developer Mode, key; builds nothing
 scripts/run_on_device.sh --team ABCDE12345             # build, install, start the demo lab, launch the app
+
+# free Apple ID, no APNs key: build WITHOUT the push entitlement, and require the Face ID kill approval on the demo
+scripts/run_on_device.sh --team ABCDE12345 --no-push --require-proof
 ```
 
-`--no-push` skips the key and tries everything except notifications. On the phone, the first time: if iOS says the developer is
+Options: `--no-push` builds without the push entitlement (so a free team can sign it; no key needed); `--require-proof` makes "Demo
+primary" demand the Secure Enclave kill approval and prints a one-time enrollment code (see "Kill approval proof"); `--release`
+builds the Release configuration instead of Debug, which has no debug hooks, so the app cannot be preloaded: type the printed URL
+and token into its Settings once (and expect the Notifications prompt, since only Debug builds can skip it). To open the project
+in Xcode yourself with a free account, run `scripts/generate_project.sh --no-push` first. On the phone, the first time: if iOS says the developer is
 untrusted, trust your Apple ID under Settings > General > VPN & Device Management; **Allow** Local Network (the app talks to the
 demo gateway on this Mac) and **Allow** Notifications. The app opens already pointed at the gateway (a debug-build hook; the
 URL and token are remembered, so you can reopen it later from the home screen while the lab is running).
@@ -410,6 +422,10 @@ Requires full Xcode (15+). Then:
 brew install xcodegen
 cd ios && xcodegen generate && open MobileDBA.xcodeproj
 ```
+
+`scripts/generate_project.sh` does the same and adds `--no-push` for free Apple IDs (it blanks the generated entitlements file, which
+is git-ignored). The app icon (a database with a heartbeat line) is drawn by `swift scripts/make_icon.swift` into
+`ios/MobileDBA/Assets.xcassets`; edit that script and rerun it to change the icon.
 
 ## API
 

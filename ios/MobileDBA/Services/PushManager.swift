@@ -16,7 +16,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        Task { @MainActor in PushManager.shared.status = "Push registration failed: \(error.localizedDescription)" }
+        // Cocoa error 3000 = no aps-environment entitlement: a build signed without the push capability (free Apple ID).
+        let missingEntitlement = (error as NSError).code == 3000
+        Task { @MainActor in
+            PushManager.shared.status = missingEntitlement
+                ? "Push notifications are not available in this build (no push entitlement; a free Apple ID cannot use them)."
+                : "Push registration failed: \(error.localizedDescription)"
+        }
     }
 
     // Show alerts as banners even while the app is open.
@@ -43,7 +49,10 @@ final class PushManager: ObservableObject {
 
     func requestAuthorization() async {
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "skipPush") { return }  // demo / UI tests: no permission prompt
+        // Demo / UI tests / builds without the push entitlement: do not ask for permission or register. The env flag is
+        // remembered, so opening the app later from the home screen stays quiet too.
+        if ProcessInfo.processInfo.environment["MOBILE_DBA_SKIP_PUSH"] == "1" { UserDefaults.standard.set(true, forKey: "skipPush") }
+        if UserDefaults.standard.bool(forKey: "skipPush") { return }
         #endif
         let granted = (try? await UNUserNotificationCenter.current()
             .requestAuthorization(options: [.alert, .sound, .badge])) ?? false

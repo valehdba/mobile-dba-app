@@ -2,13 +2,17 @@
 # Build MobileDBA, install it on your iPhone, and run the demo lab so the phone can try everything for real,
 # including push notifications.
 #
-#   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--no-push] [--dry-run]
+#   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--no-push] [--require-proof] [--release] [--dry-run]
 #
 # One-time setup you must do yourself is in the README ("Run on a real iPhone"): a paid Apple Developer account, Xcode signed
 # in with your Apple ID, Developer Mode on the phone, and (for push) an APNs key. For push export:
 #     APNS_KEY_PATH=/path/to/AuthKey_XXXXXXXXXX.p8   APNS_KEY_ID=XXXXXXXXXX      (APNS_TEAM_ID defaults to --team)
 # Env overrides: DEVELOPER_DIR, BUNDLE_ID (default az.postgresql.mobiledba, must match project.yml).
 #
+# --no-push builds WITHOUT the push entitlement, which is what a free (Personal Team) Apple ID needs; everything but push works.
+# --require-proof makes 'Demo primary' demand a Face ID-signed approval for kills, and prints a one-time enrollment code.
+# --release builds the Release configuration (optimized, no debug hooks): the app cannot be preloaded with the gateway, so you
+# type the URL and token (printed below) into its Settings once.
 # The demo lab listens on all interfaces so the phone can reach it; Ctrl-C stops it and deletes everything.
 set -euo pipefail
 
@@ -16,13 +20,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 BUNDLE_ID="${BUNDLE_ID:-az.postgresql.mobiledba}"
 PY="$ROOT/backend/.venv/bin/python"
-TEAM=""; DEVICE=""; PUSH=1; DRY_RUN=0
+TEAM=""; DEVICE=""; PUSH=1; PROOF=0; RELEASE=0; DRY_RUN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --team) TEAM="${2:?--team needs a value}"; shift 2 ;;
     --device) DEVICE="${2:?--device needs a value}"; shift 2 ;;
     --no-push) PUSH=0; shift ;;
+    --require-proof) PROOF=1; shift ;;
+    --release) RELEASE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -73,25 +79,26 @@ PYEOF
 NAME="${NAME//_/ }"
 echo "iPhone    : $NAME ($UDID), Developer Mode: $STATE"
 [[ "$STATE" == "enabled" ]] || die "Developer Mode is '$STATE' on $NAME. Turn it on: Settings > Privacy & Security > Developer Mode, then restart the phone. (If the switch is missing, connect it to this Mac and open Xcode > Window > Devices and Simulators once.)"
-echo "Team      : $TEAM    Bundle ID: $BUNDLE_ID    Push: $([[ $PUSH -eq 1 ]] && echo "on (key $APNS_KEY_ID)" || echo off)"
+echo "Team      : $TEAM    Bundle ID: $BUNDLE_ID    Push: $([[ $PUSH -eq 1 ]] && echo "on (key $APNS_KEY_ID)" || echo "off (no push entitlement; works with a free Apple ID)")    Kill proof: $([[ $PROOF -eq 1 ]] && echo required || echo "not required")"
 if [[ $DRY_RUN -eq 1 ]]; then echo "Dry run: nothing built, installed or started."; exit 0; fi
 
 # ---- build, install ----------------------------------------------------------------------
-( cd "$ROOT/ios" && xcodegen generate >/dev/null )
-echo "Building for the phone (Debug: push uses the APNs sandbox) ..."
-xcodebuild -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA -configuration Debug \
+"$ROOT/scripts/generate_project.sh" $([[ $PUSH -eq 0 ]] && echo --no-push)
+CONFIG="$([[ $RELEASE -eq 1 ]] && echo Release || echo Debug)"
+echo "Building for the phone ($CONFIG$([[ $PUSH -eq 1 && $RELEASE -eq 0 ]] && echo ": push uses the APNs sandbox")) ..."
+xcodebuild -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA -configuration "$CONFIG" \
   -destination "id=$UDID" -derivedDataPath "$WORK/dd" -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM" \
   build >"$WORK/build.log" 2>&1 || {
     grep -E "error:" "$WORK/build.log" | sort -u | head -8
     die "build failed (full log kept at $WORK/build.log). 'No Account for Team' -> sign in to Xcode > Settings > Accounts; 'bundle identifier is not available' -> change it in ios/project.yml and BUNDLE_ID"; }
-APP="$WORK/dd/Build/Products/Debug-iphoneos/MobileDBA.app"
+APP="$WORK/dd/Build/Products/$CONFIG-iphoneos/MobileDBA.app"
 [[ -d "$APP" ]] || die "built app not found at $APP"
 echo "Installing ..."
 xcrun devicectl device install app --device "$UDID" "$APP" >"$WORK/install.log" 2>&1 || { tail -8 "$WORK/install.log"; die "install failed"; }
 
 # ---- demo lab -----------------------------------------------------------------------------
 echo "Starting the demo lab ..."
-LAB_ARGS=(--lan --ready-file "$WORK/ready.json"); [[ $PUSH -eq 1 ]] && LAB_ARGS+=(--push)
+LAB_ARGS=(--lan --ready-file "$WORK/ready.json"); [[ $PUSH -eq 1 ]] && LAB_ARGS+=(--push); [[ $PROOF -eq 1 ]] && LAB_ARGS+=(--require-proof)
 "$PY" "$ROOT/backend/scripts/demo_lab.py" "${LAB_ARGS[@]}" &
 DEMO_PID=$!
 for _ in $(seq 1 120); do
@@ -106,10 +113,16 @@ TOKEN="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])"
 # ---- launch the app preloaded with the gateway (debug-build hook; DEVICECTL_CHILD_ vars reach the app) --------
 echo "Launching the app on $NAME (unlock the phone; first run: trust the developer and allow Local Network + Notifications) ..."
 if ! DEVICECTL_CHILD_MOBILE_DBA_BASE_URL="$URL" DEVICECTL_CHILD_MOBILE_DBA_TOKEN="$TOKEN" \
+     DEVICECTL_CHILD_MOBILE_DBA_SKIP_PUSH="$([[ $PUSH -eq 0 ]] && echo 1 || echo 0)" \
      xcrun devicectl device process launch --device "$UDID" --terminate-existing "$BUNDLE_ID" >"$WORK/launch.log" 2>&1; then
   tail -6 "$WORK/launch.log"
   echo "Could not launch automatically. If iOS says the developer is untrusted: Settings > General > VPN & Device Management >"
   echo "trust your Apple ID, then open the app and enter in Settings:  URL $URL   token $TOKEN"
+fi
+if [[ $RELEASE -eq 1 ]]; then
+  echo "Release build: no debug hooks, so in the app open Settings (the gear) and enter:"
+  echo "  Gateway URL: $URL"
+  echo "  Token      : $TOKEN"
 fi
 echo
 echo "The demo lab is running (it printed the URL and token above). Ctrl-C here stops it and deletes everything."
