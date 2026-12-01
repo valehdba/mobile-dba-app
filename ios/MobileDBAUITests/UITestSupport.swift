@@ -1,0 +1,83 @@
+import XCTest
+
+/// Shared by the UI tests: a fresh app with no saved databases, no Face ID prompt, and helpers to fill in the add-database form.
+class DirectUITestCase: XCTestCase {
+    let env = ProcessInfo.processInfo.environment
+    var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        // a system dialog (e.g. "Save Password?") must never wedge the test: dismiss it and carry on
+        addUIInterruptionMonitor(withDescription: "system alerts") { alert in
+            for label in ["Not Now", "Don’t Allow", "Don't Allow", "Cancel", "OK"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
+        app = XCUIApplication()
+        app.launchArguments = ["-skipBiometric", "YES", "-resetDirectDatabases", "YES",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    }
+
+    // MARK: helpers
+
+    func shot(_ name: String) {
+        guard let dir = env["SCREENSHOT_DIR"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    func require(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard !element.waitForExistence(timeout: timeout) else { return }
+        shot("FAIL-" + message.replacingOccurrences(of: " ", with: "-"))
+        XCTFail(message, file: file, line: line)
+    }
+
+    func any(_ identifier: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: identifier).firstMatch }
+
+    /// Replace whatever is in a text field.
+    func setText(_ field: XCUIElement, _ text: String) {
+        field.tap()
+        if let current = field.value as? String, !current.isEmpty, current != field.placeholderValue {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
+        field.typeText(text)
+    }
+
+    func dismissKeyboard() {
+        let done = app.buttons["keyboardDoneButton"]
+        if done.waitForExistence(timeout: 2) { done.tap() }
+    }
+
+    func fillForm(kind: String, name: String, host: String, port: String, database: String, user: String, password: String) {
+        require(any("dbNameField"), 10, "the add-database form did not open")
+        app.segmentedControls["dbTypePicker"].buttons[kind].tap()
+        setText(app.textFields["dbNameField"], name)
+        setText(app.textFields["dbHostField"], host)
+        setText(app.textFields["dbPortField"], port)
+        dismissKeyboard()
+        setText(app.textFields["dbDatabaseField"], database)
+        setText(app.textFields["dbUserField"], user)
+        app.secureTextFields["dbPasswordField"].tap()
+        app.secureTextFields["dbPasswordField"].typeText(password)
+        dismissKeyboard()
+    }
+
+    func testConnection(expecting expected: String) {
+        for _ in 0 ..< 4 where !app.buttons["dbTestButton"].isHittable { app.swipeUp() }
+        app.buttons["dbTestButton"].tap()
+        let result = app.staticTexts["dbTestResult"]
+        for _ in 0 ..< 3 where !result.waitForExistence(timeout: 10) { app.swipeUp() }
+        require(result, 30, "no test-connection result")
+        XCTAssertTrue(result.label.contains(expected), "test connection said: \(result.label)")
+    }
+
+    func openTab(_ name: String) {
+        require(app.segmentedControls.buttons[name], 15, "tab \(name) missing")
+        app.segmentedControls.buttons[name].tap()
+    }
+
+    func scrollToKillControls() {
+        for _ in 0 ..< 5 where !app.buttons["Dry run"].exists { app.swipeUp() }
+    }
+}

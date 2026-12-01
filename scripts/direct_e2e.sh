@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of direct database access (no gateway), through the real app UI in the Simulator, against REAL databases.
+# End-to-end test of direct database access through the real app UI in the Simulator, against REAL databases.
 #
 #   scripts/direct_e2e.sh [--dry-run]
 #

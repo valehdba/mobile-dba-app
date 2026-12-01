@@ -1,94 +1,15 @@
 import XCTest
 
-/// End to end through the real app UI, with NO gateway: add a database from Settings (address, port, database, user, password),
+/// End to end through the real app UI: add a database from Settings (address, port, database, user, password),
 /// test the connection, browse sessions and a live lock tree, check that kill is off by default, turn it on, terminate a real
 /// session, and open Top SQL / wait events. Needs real databases and a pile-up held on them: run scripts/direct_e2e.sh.
-final class DirectAccessTests: XCTestCase {
-    private let env = ProcessInfo.processInfo.environment
-    private var app: XCUIApplication!
-
-    override func setUp() {
-        continueAfterFailure = false
-        // a system dialog (e.g. "Save Password?") must never wedge the test: dismiss it and carry on
-        addUIInterruptionMonitor(withDescription: "system alerts") { alert in
-            for label in ["Not Now", "Don’t Allow", "Don't Allow", "Cancel", "OK"] where alert.buttons[label].exists {
-                alert.buttons[label].tap()
-                return true
-            }
-            return false
-        }
-        app = XCUIApplication()
-        app.launchArguments = ["-skipPush", "YES", "-skipBiometric", "YES", "-resetDirectDatabases", "YES",
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-    }
-
-    // MARK: helpers
-
-    private func shot(_ name: String) {
-        guard let dir = env["SCREENSHOT_DIR"] else { return }
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
-    }
-
-    private func require(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        guard !element.waitForExistence(timeout: timeout) else { return }
-        shot("FAIL-" + message.replacingOccurrences(of: " ", with: "-"))
-        XCTFail(message, file: file, line: line)
-    }
-
-    private func any(_ identifier: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: identifier).firstMatch }
-
-    /// Replace whatever is in a text field.
-    private func setText(_ field: XCUIElement, _ text: String) {
-        field.tap()
-        if let current = field.value as? String, !current.isEmpty, current != field.placeholderValue {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
-        }
-        field.typeText(text)
-    }
-
-    private func dismissKeyboard() {
-        let done = app.buttons["keyboardDoneButton"]
-        if done.waitForExistence(timeout: 2) { done.tap() }
-    }
-
-    private func fillForm(kind: String, name: String, host: String, port: String, database: String, user: String, password: String) {
-        require(any("dbNameField"), 10, "the add-database form did not open")
-        app.segmentedControls["dbTypePicker"].buttons[kind].tap()
-        setText(app.textFields["dbNameField"], name)
-        setText(app.textFields["dbHostField"], host)
-        setText(app.textFields["dbPortField"], port)
-        dismissKeyboard()
-        setText(app.textFields["dbDatabaseField"], database)
-        setText(app.textFields["dbUserField"], user)
-        app.secureTextFields["dbPasswordField"].tap()
-        app.secureTextFields["dbPasswordField"].typeText(password)
-        dismissKeyboard()
-    }
-
-    private func testConnection(expecting expected: String) {
-        for _ in 0 ..< 4 where !app.buttons["dbTestButton"].isHittable { app.swipeUp() }
-        app.buttons["dbTestButton"].tap()
-        let result = app.staticTexts["dbTestResult"]
-        for _ in 0 ..< 3 where !result.waitForExistence(timeout: 10) { app.swipeUp() }
-        require(result, 30, "no test-connection result")
-        XCTAssertTrue(result.label.contains(expected), "test connection said: \(result.label)")
-    }
-
-    private func openTab(_ name: String) {
-        require(app.segmentedControls.buttons[name], 15, "tab \(name) missing")
-        app.segmentedControls.buttons[name].tap()
-    }
-
-    private func scrollToKillControls() {
-        for _ in 0 ..< 5 where !app.buttons["Dry run"].exists { app.swipeUp() }
-    }
-
+final class DirectAccessTests: DirectUITestCase {
     /// The common journey, for one engine. `ids` are the pile-up's session ids (S1 root ... S4 a leaf waiting on S1).
     private func journey(kind: String, name: String, host: String, port: String, database: String, user: String, password: String,
                          leafId: String, topSqlFooter: String, expectsWaitEvents: Bool) {
         app.launch()
 
-        // 1. nothing configured: the app says what to do (no gateway needed)
+        // 1. nothing configured: the app says what to do
         require(app.staticTexts["No databases yet"], 20, "empty state missing")
         shot("direct-0-empty")
         app.buttons["emptyAddButton"].tap()
@@ -100,7 +21,7 @@ final class DirectAccessTests: XCTestCase {
         testConnection(expecting: "Connected to \(kind)")
         for _ in 0 ..< 3 { app.swipeUp() }  // the result is at the very bottom of the form
         shot("direct-\(kind.lowercased())-1c-test-ok")
-        for _ in 0 ..< 4 { app.swipeDown() }
+        for _ in 0 ..< 4 where !app.segmentedControls["dbTypePicker"].isHittable { app.swipeDown() }  // stop at the top: one swipe too many would dismiss the sheet
         shot("direct-\(kind.lowercased())-1-form")
         app.buttons["dbSaveButton"].tap()
         require(app.staticTexts[name], 10, "saved database not listed in settings")
@@ -108,7 +29,7 @@ final class DirectAccessTests: XCTestCase {
         app.buttons["settingsDoneButton"].tap()
 
         // 3. the database is listed, and its live lock tree shows the pile-up
-        require(app.staticTexts["My databases"], 10, "My databases section missing")
+        require(app.staticTexts[name], 10, "the saved database is not in the list")
         app.staticTexts[name].tap()
         openTab("Tree")
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '3 waiting'")).firstMatch, 30, "lock tree does not show the 3 waiting sessions")
