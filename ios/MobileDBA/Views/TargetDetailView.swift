@@ -46,7 +46,7 @@ struct TargetDetailView: View {
     private var modes: [Mode] { Mode.allCases.filter { $0 != .ssh || database?.ssh.enabled == true } }
     private var modePicker: some View {
         Picker("View", selection: $mode) {
-            ForEach(modes) { Text($0.rawValue).tag($0) }
+            ForEach(modes) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
         }.pickerStyle(.segmented)
     }
 
@@ -73,13 +73,13 @@ struct TargetDetailView: View {
                 if filterApplies {
                     let counts = SessionFilter.counts(rows)
                     Picker("Show", selection: $stateFilter) {
-                        ForEach(SessionStateFilter.choices(for: target.kind)) { f in Text("\(f.label) (\(counts[f] ?? 0))").tag(f) }
+                        ForEach(SessionStateFilter.choices(for: target.kind)) { f in Text("\(Text(LocalizedStringKey(f.label))) (\(counts[f] ?? 0))").tag(f) }
                     }
                     .pickerStyle(.menu)
                     .accessibilityIdentifier("stateFilterPicker")
                 }
                 Picker("Refresh", selection: $autoRefresh) {
-                    ForEach(AutoRefresh.allCases) { Text($0.label).tag($0) }
+                    ForEach(AutoRefresh.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("refreshPicker")
@@ -96,7 +96,7 @@ struct TargetDetailView: View {
                 }
                 if mode != .lockTree {
                     Picker("Sort", selection: $sort) {
-                        ForEach(SessionSort.allCases) { Text($0.label).tag($0) }
+                        ForEach(SessionSort.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
                     }
                     .pickerStyle(.menu)
                     .accessibilityIdentifier("sortPicker")

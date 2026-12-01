@@ -1,6 +1,7 @@
 # Generate the Xcode project with:  brew install xcodegen && cd ios && xcodegen generate
 name: MobileDBA
 options:
+  developmentLanguage: en
   bundleIdPrefix: az.postgresql
   deploymentTarget:
     iOS: "17.0"
@@ -51,6 +52,7 @@ targets:
     info:
       path: MobileDBA/Info.plist
       properties:
+        CFBundleLocalizations: [en, az, tr]       # F12: the interface follows the iPhone's language (Settings > MobileDBA > Language)
         NSLocalNetworkUsageDescription: "Connects to the databases you add when they are on your local network."
     settings:
       base:

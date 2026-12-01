@@ -734,6 +734,25 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: off, object: toggle)], timeout: 10), .completed, "the switch did not turn off")
     }
 
+    /// F12: the interface in Azerbaijani and in Turkish (the iPhone's language): the empty state, the add form and the settings are translated.
+    func testAzerbaijaniAndTurkishInterface() throws {
+        for (lang, locale, empty, tab, add) in [("az", "az_AZ", "Hələ verilənlər bazası yoxdur", "Hamısı", "Verilənlər bazası əlavə et"),
+                                                ("tr", "tr_TR", "Henüz veritabanı yok", "Tümü", "Veritabanı ekle")] {
+            app.launchArguments = ["-skipBiometric", "YES", "-resetDirectDatabases", "YES", "-AppleLanguages", "(\(lang))", "-AppleLocale", locale]
+            app.launch()
+            require(app.staticTexts[empty], 20, "\(lang): the empty state is not translated")
+            shot("i18n-\(lang)-1-empty")
+            app.buttons["emptyAddButton"].tap()
+            require(any("addDatabaseButton"), 10, "\(lang): settings did not open")
+            shot("i18n-\(lang)-2-settings")
+            any("addDatabaseButton").tap()
+            require(app.navigationBars[add], 10, "\(lang): the form title is not translated")
+            shot("i18n-\(lang)-3-form")
+            _ = tab
+            app.terminate()
+        }
+    }
+
     /// F8: Top SQL > a statement > Show execution plan (PostgreSQL, pg_stat_statements with a query on fx_big).
     func testExecutionPlanFromTopSql() throws {
         guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }

@@ -1,0 +1,4326 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "A blank file name works when the database uses Oracle Managed Files or ASM. Otherwise give the full path on the database server.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boş bir dosya adı, veritabanı Oracle Managed Files veya ASM kullanıyorsa işe yarar. Aksi halde veritabanı sunucusundaki tam yolu yazın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boş dosya adı, veritabanı Oracle Managed Files veya ASM kullandığında çalışır. Aksi halde veritabanı sunucusundaki tam yolu girin."
+          }
+        }
+      }
+    },
+    "ASM disk groups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASM disk qrupları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASM disk grupları"
+          }
+        }
+      }
+    },
+    "Accounts": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesablar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar"
+          }
+        }
+      }
+    },
+    "Action": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əməliyyat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem"
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin"
+          }
+        }
+      }
+    },
+    "Add a database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası əlavə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı ekle"
+          }
+        }
+      }
+    },
+    "Add a database in Settings: its address, port, name, user and password. This phone connects to it directly.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlarda verilənlər bazası əlavə edin: ünvanı, portu, adı, istifadəçisi və parolu. Telefon ona birbaşa qoşulur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlardan bir veritabanı ekleyin: adresi, portu, adı, kullanıcısı ve parolası. Telefon ona doğrudan bağlanır."
+          }
+        }
+      }
+    },
+    "Add database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası əlavə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı ekle"
+          }
+        }
+      }
+    },
+    "Adds an SSH tab to this database with a terminal on the server. The SSH password is kept in this iPhone's Keychain. The server's key is shown for you to trust the first time, and the connection is refused if it ever changes. Face ID is asked before each session. A shell can do anything its user can: use a limited account.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasına serverdə terminal açan SSH tabı əlavə edir. SSH parolu bu iPhone-un Keychain-ində saxlanılır. Serverin açarı ilk dəfə etibar etməyiniz üçün göstərilir və dəyişərsə bağlantı rədd edilir. Hər sessiyadan əvvəl Face ID soruşulur. Shell istifadəçisinin edə biləcəyi hər şeyi edə bilər: məhdud hesabdan istifadə edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanına sunucuda terminal açan bir SSH sekmesi ekler. SSH parolası bu iPhone'un Keychain'inde saklanır. Sunucunun anahtarı ilk seferde güvenmeniz için gösterilir ve değişirse bağlantı reddedilir. Her oturumdan önce Face ID istenir. Bir shell, kullanıcısının yapabildiği her şeyi yapabilir: sınırlı bir hesap kullanın."
+          }
+        }
+      }
+    },
+    "Alert log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert jurnalı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert günlüğü"
+          }
+        }
+      }
+    },
+    "Alert log errors": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert jurnalındakı xətalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert günlüğündeki hatalar"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamısı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümü"
+          }
+        }
+      }
+    },
+    "Allow cancel / terminate sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyaları ləğv etməyə / sonlandırmağa icazə ver"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumları iptal etmeye / sonlandırmaya izin ver"
+          }
+        }
+      }
+    },
+    "Allow storage changes (resize / add datafile)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaddaş dəyişikliklərinə icazə ver (ölçünü artır / datafile əlavə et)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depolama değişikliklerine izin ver (boyut artır / datafile ekle)"
+          }
+        }
+      }
+    },
+    "App lock": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiq kilidi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama kilidi"
+          }
+        }
+      }
+    },
+    "Archive log mode": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arxiv jurnal rejimi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv günlüğü modu"
+          }
+        }
+      }
+    },
+    "Asks for Face ID (or the passcode) when the app opens and when you come back to it, and hides it in the app switcher. Turning it on or off asks first.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiq açılanda və ona geri qayıdanda Face ID (və ya parol) soruşur və tətbiqi tətbiq dəyişdiricisində gizlədir. Aktiv və ya deaktiv etmək əvvəlcə soruşur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama açılırken ve ona geri dönerken Face ID (veya parola) ister ve uygulamayı uygulama değiştiricide gizler. Açıp kapatmak önce kimlik doğrulama ister."
+          }
+        }
+      }
+    },
+    "Autoextend": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avtomatik genişlənmə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik genişleme"
+          }
+        }
+      }
+    },
+    "Autovacuum": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autovacuum"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autovacuum"
+          }
+        }
+      }
+    },
+    "Average": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orta"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortalama"
+          }
+        }
+      }
+    },
+    "Back to live view": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı görünüşə qayıt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı görünüme dön"
+          }
+        }
+      }
+    },
+    "Backups made with other tools do not show here.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqa alətlərlə edilən ehtiyat nüsxələr burada görünmür."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka araçlarla alınan yedekler burada görünmez."
+          }
+        }
+      }
+    },
+    "Biggest databases": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən böyük verilənlər bazaları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük veritabanları"
+          }
+        }
+      }
+    },
+    "Blocked by": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloklayan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelleyen"
+          }
+        }
+      }
+    },
+    "Blocked sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloklanmış sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellenmiş oturumlar"
+          }
+        }
+      }
+    },
+    "Blocking": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloklama"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelleme"
+          }
+        }
+      }
+    },
+    "Blocking cycle (deadlock): the longest waiter is shown as the head": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloklama dövrəsi (deadlock): ən uzun gözləyən başda göstərilir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelleme döngüsü (deadlock): en uzun bekleyen başta gösterilir"
+          }
+        }
+      }
+    },
+    "Blocking others": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqalarını bloklayır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başkalarını engelliyor"
+          }
+        }
+      }
+    },
+    "CPU time": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU vaxtı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU süresi"
+          }
+        }
+      }
+    },
+    "Cache hit": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keş uğuru"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önbellek isabeti"
+          }
+        }
+      }
+    },
+    "Cache hit is the share of block requests served from memory; below 90 % (with enough traffic) is flagged.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keş uğuru, yaddaşdan təmin edilən blok sorğularının payıdır; 90 %-dən aşağı (kifayət qədər trafiklə) qeyd olunur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önbellek isabeti, bellekten karşılanan blok isteklerinin payıdır; %90'ın altı (yeterli trafikle) işaretlenir."
+          }
+        }
+      }
+    },
+    "Cache hit is the share of block requests served from memory; below 90 %% (with enough traffic) is flagged.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keş uğuru, yaddaşdan təmin edilən blok sorğularının payıdır; 90 %%-dən aşağı (kifayət qədər trafiklə) qeyd olunur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önbellek isabeti, bellekten karşılanan blok isteklerinin payıdır; %%90'ın altı (yeterli trafikle) işaretlenir."
+          }
+        }
+      }
+    },
+    "Calls": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çağırışlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çağrılar"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ləğv et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İptal"
+          }
+        }
+      }
+    },
+    "Cancel / terminate is turned off for this database. Turn it on in Settings > edit the database.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazası üçün ləğv etmə / sonlandırma söndürülüb. Ayarlar > verilənlər bazasını redaktə et bölməsində aktivləşdirin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanı için iptal / sonlandırma kapalı. Ayarlar > veritabanını düzenle bölümünden açın."
+          }
+        }
+      }
+    },
+    "Cancel query": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğunu ləğv et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorguyu iptal et"
+          }
+        }
+      }
+    },
+    "Cannot read accounts": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabları oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read backups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehtiyat nüsxələri oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekler okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read datafiles": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datafile-ları oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datafile'lar okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read long operations": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun əməliyyatları oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun işlemler okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read tablespaces": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablespace-ləri oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablespace'ler okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read the alert log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert jurnalını oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert günlüğü okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read the instance": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnstansı oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instance okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read the log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jurnalı oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günlük okunamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read the server": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveri oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu okunamıyor"
+          }
+        }
+      }
+    },
+    "Checks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoxlamalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontroller"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşul"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlan"
+          }
+        }
+      }
+    },
+    "Connect again": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenidən qoşul"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden bağlan"
+          }
+        }
+      }
+    },
+    "Connect as": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolla qoşul"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlanma rolü"
+          }
+        }
+      }
+    },
+    "Connections": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşulmalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantılar"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalandı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalandı"
+          }
+        }
+      }
+    },
+    "Copy as text": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mətn kimi kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metin olarak kopyala"
+          }
+        }
+      }
+    },
+    "Copy result": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nəticəni kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonucu kopyala"
+          }
+        }
+      }
+    },
+    "Copy these lines": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sətirləri kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu satırları kopyala"
+          }
+        }
+      }
+    },
+    "Cost": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xərc"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maliyet"
+          }
+        }
+      }
+    },
+    "Current size": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cari ölçü"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçerli boyut"
+          }
+        }
+      }
+    },
+    "Data Guard": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Guard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Guard"
+          }
+        }
+      }
+    },
+    "Data Guard and ASM": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Guard və ASM"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Guard ve ASM"
+          }
+        }
+      }
+    },
+    "Database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı"
+          }
+        }
+      }
+    },
+    "Databases": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazaları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanları"
+          }
+        }
+      }
+    },
+    "Databases in the same group are listed together on the home screen, and the group shows its worst status.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eyni qrupdakı verilənlər bazaları ana ekranda birlikdə göstərilir və qrup ən pis statusunu göstərir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aynı gruptaki veritabanları ana ekranda birlikte listelenir ve grup en kötü durumunu gösterir."
+          }
+        }
+      }
+    },
+    "Dead rows (this database)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü sətirlər (bu verilənlər bazası)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü satırlar (bu veritabanı)"
+          }
+        }
+      }
+    },
+    "Dead rows are the bloat that a vacuum can reuse. This is the share of the table's rows, not a byte estimate.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü sətirlər vacuum-un yenidən istifadə edə biləcəyi şişkinlikdir. Bu, cədvəlin sətirlərinin payıdır, bayt təxmini deyil."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü satırlar, vacuum'un yeniden kullanabileceği şişkinliktir. Bu, tablonun satırlarının payıdır, bayt tahmini değil."
+          }
+        }
+      }
+    },
+    "Deadlocks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadlock-lar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadlock'lar"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        }
+      }
+    },
+    "Delete group": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrupu sil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu sil"
+          }
+        }
+      }
+    },
+    "Delete group, keep its databases": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrupu sil, verilənlər bazalarını saxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu sil, veritabanlarını koru"
+          }
+        }
+      }
+    },
+    "Delete this database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasını sil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanını sil"
+          }
+        }
+      }
+    },
+    "Delete this group?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu qrup silinsin?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grup silinsin mi?"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əlaqəni kəs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantıyı kes"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitti"
+          }
+        }
+      }
+    },
+    "Dry run": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınaq icrası"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deneme çalıştırması"
+          }
+        }
+      }
+    },
+    "Each database may only get about 2,100 million transactions old before vacuum must freeze it, or it stops accepting writes. Autovacuum normally keeps this far below 200 million.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər verilənlər bazası yalnız təxminən 2,100 milyon əməliyyat yaşına çata bilər, bundan sonra vacuum onu dondurmalıdır, yoxsa yazmanı qəbul etməyi dayandırır. Autovacuum adətən bunu 200 milyondan xeyli aşağı saxlayır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her veritabanı yalnızca yaklaşık 2,100 milyon işlem yaşına ulaşabilir; ardından vacuum onu dondurmalıdır, aksi halde yazmayı kabul etmeyi bırakır. Autovacuum bunu normalde 200 milyonun çok altında tutar."
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redaktə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenle"
+          }
+        }
+      }
+    },
+    "Enable SSH terminal": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH terminalını aktiv et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH terminalini etkinleştir"
+          }
+        }
+      }
+    },
+    "Error": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xəta"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hata"
+          }
+        }
+      }
+    },
+    "Every 10 s": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər 10 s"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her 10 sn"
+          }
+        }
+      }
+    },
+    "Every 30 s": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər 30 s"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her 30 sn"
+          }
+        }
+      }
+    },
+    "Every 5 s": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər 5 s"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her 5 sn"
+          }
+        }
+      }
+    },
+    "Execution plan": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İcra planı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yürütme planı"
+          }
+        }
+      }
+    },
+    "Expected, but not connected": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözlənilir, lakin qoşulmayıb"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekleniyor, ancak bağlı değil"
+          }
+        }
+      }
+    },
+    "Explains the statement without running it.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ifadəni icra etmədən izah edir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İfadeyi çalıştırmadan açıklar."
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya"
+          }
+        }
+      }
+    },
+    "File name (blank: Oracle chooses)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl adı (boş: Oracle seçir)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya adı (boş: Oracle seçer)"
+          }
+        }
+      }
+    },
+    "Forget the old key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köhnə açarı unut"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski anahtarı unut"
+          }
+        }
+      }
+    },
+    "Give a database a group in its settings and it appears here.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazasının ayarlarında ona qrup verin, burada görünəcək."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir veritabanının ayarlarında ona grup verin, burada görünür."
+          }
+        }
+      }
+    },
+    "Group (optional)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrup (könüllü)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Group name": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrup adı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup adı"
+          }
+        }
+      }
+    },
+    "Groups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qruplar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruplar"
+          }
+        }
+      }
+    },
+    "Health": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlamlıq"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlık"
+          }
+        }
+      }
+    },
+    "Host": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana makine"
+          }
+        }
+      }
+    },
+    "Host or IP address": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host və ya IP ünvanı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana makine veya IP adresi"
+          }
+        }
+      }
+    },
+    "Idle in transaction": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transaksiyada boş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlemde boşta"
+          }
+        }
+      }
+    },
+    "Inactive": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qeyri-aktiv"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin değil"
+          }
+        }
+      }
+    },
+    "Include SQL text": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL mətnini daxil et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL metnini dahil et"
+          }
+        }
+      }
+    },
+    "Include SQL text in snapshot": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshot-a SQL mətnini daxil et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlık görüntüye SQL metnini dahil et"
+          }
+        }
+      }
+    },
+    "Increase datafile": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datafile-ı artır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datafile'ı büyüt"
+          }
+        }
+      }
+    },
+    "Increase size…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçünü artır…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boyutu artır…"
+          }
+        }
+      }
+    },
+    "Instance": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnstans"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instance"
+          }
+        }
+      }
+    },
+    "Invalid objects": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etibarsız obyektlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçersiz nesneler"
+          }
+        }
+      }
+    },
+    "Limits": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitler"
+          }
+        }
+      }
+    },
+    "Lines": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sətirlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satırlar"
+          }
+        }
+      }
+    },
+    "Lock the app with Face ID": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiqi Face ID ilə kilidlə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamayı Face ID ile kilitle"
+          }
+        }
+      }
+    },
+    "Locked and expired accounts, and passwords that expire within 7 days (accounts Oracle ships are left out). This screen never changes an account: copy the script and run it where you administer the database.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidli və müddəti bitmiş hesablar, və 7 gün ərzində müddəti bitəcək parollar (Oracle-ın özünün hesabları çıxarılıb). Bu ekran heç vaxt hesabı dəyişmir: skripti kopyalayıb verilənlər bazasını idarə etdiyiniz yerdə icra edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli ve süresi dolmuş hesaplar ile 7 gün içinde süresi dolacak parolalar (Oracle'ın kendi hesapları hariç). Bu ekran hiçbir hesabı değiştirmez: betiği kopyalayıp veritabanını yönettiğiniz yerde çalıştırın."
+          }
+        }
+      }
+    },
+    "Log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jurnal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günlük"
+          }
+        }
+      }
+    },
+    "Logical reads": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məntiqi oxumalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantıksal okumalar"
+          }
+        }
+      }
+    },
+    "Login": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş"
+          }
+        }
+      }
+    },
+    "Long": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun"
+          }
+        }
+      }
+    },
+    "Long operations": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun əməliyyatlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun işlemler"
+          }
+        }
+      }
+    },
+    "Longest first": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əvvəlcə ən uzun"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en uzun"
+          }
+        }
+      }
+    },
+    "Longest idle in transaction": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən uzun boş transaksiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En uzun boşta işlem"
+          }
+        }
+      }
+    },
+    "Manage groups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrupları idarə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupları yönet"
+          }
+        }
+      }
+    },
+    "Max size (MiB)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maks. ölçü (MiB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azami boyut (MiB)"
+          }
+        }
+      }
+    },
+    "MiB": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiB"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiB"
+          }
+        }
+      }
+    },
+    "Missing standbys": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çatışmayan standby-lar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eksik standby'lar"
+          }
+        }
+      }
+    },
+    "MobileDBA is locked": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileDBA kilidlidir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileDBA kilitli"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejim"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod"
+          }
+        }
+      }
+    },
+    "Name, e.g. Orders production": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad, məs. Sifarişlər istehsal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad, örn. Siparişler üretim"
+          }
+        }
+      }
+    },
+    "Needs a vacuum": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum lazımdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum gerekli"
+          }
+        }
+      }
+    },
+    "Needs attention": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diqqət tələb edir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikkat gerektiriyor"
+          }
+        }
+      }
+    },
+    "New connections fail when sessions or processes reach their limit; archiving stops when the recovery area is full.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyalar və ya proseslər limitə çatdıqda yeni qoşulmalar uğursuz olur; bərpa sahəsi dolduqda arxivləmə dayanır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumlar veya işlemler sınıra ulaşınca yeni bağlantılar başarısız olur; kurtarma alanı dolunca arşivleme durur."
+          }
+        }
+      }
+    },
+    "New size (MiB)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni ölçü (MiB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni boyut (MiB)"
+          }
+        }
+      }
+    },
+    "No ASM disk groups: this instance does not use ASM.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASM disk qrupu yoxdur: bu instans ASM istifadə etmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASM disk grubu yok: bu instance ASM kullanmıyor."
+          }
+        }
+      }
+    },
+    "No ORA- or TNS- messages in this period.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dövrdə ORA- və ya TNS- mesajı yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dönemde ORA- veya TNS- mesajı yok."
+          }
+        }
+      }
+    },
+    "No RMAN jobs recorded": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RMAN işi qeydə alınmayıb"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı RMAN işi yok"
+          }
+        }
+      }
+    },
+    "No account problems": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesab problemi yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap sorunu yok"
+          }
+        }
+      }
+    },
+    "No active sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv sessiya yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin oturum yok"
+          }
+        }
+      }
+    },
+    "No big table has many dead rows": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Böyük cədvəllərdə çoxlu ölü sətir yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Büyük tablolarda çok ölü satır yok"
+          }
+        }
+      }
+    },
+    "No databases yet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ verilənlər bazası yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz veritabanı yok"
+          }
+        }
+      }
+    },
+    "No errors": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xəta yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hata yok"
+          }
+        }
+      }
+    },
+    "No group": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrupsuz"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup yok"
+          }
+        }
+      }
+    },
+    "No groups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrup yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup yok"
+          }
+        }
+      }
+    },
+    "No large index is unused": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə olunmayan böyük indeks yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılmayan büyük indeks yok"
+          }
+        }
+      }
+    },
+    "No plan": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan yok"
+          }
+        }
+      }
+    },
+    "No standby is configured: this is a stand-alone database.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standby konfiqurasiya edilməyib: bu müstəqil verilənlər bazasıdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standby yapılandırılmamış: bu bağımsız bir veritabanı."
+          }
+        }
+      }
+    },
+    "No standbys connected": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşulmuş standby yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı standby yok"
+          }
+        }
+      }
+    },
+    "No statements recorded yet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ ifadə qeydə alınmayıb"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kayıtlı ifade yok"
+          }
+        }
+      }
+    },
+    "No table has dead rows waiting.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözləyən ölü sətirli cədvəl yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekleyen ölü satırlı tablo yok."
+          }
+        }
+      }
+    },
+    "No tablespaces": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablespace yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablespace yok"
+          }
+        }
+      }
+    },
+    "No user tables": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi cədvəli yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı tablosu yok"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
+    "Not readable": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxunmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunamıyor"
+          }
+        }
+      }
+    },
+    "Not updated yet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ yenilənməyib"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz güncellenmedi"
+          }
+        }
+      }
+    },
+    "Nothing long is running": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun işləyən heç nə yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun süren bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing needs attention": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diqqət tələb edən heç nə yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikkat gerektiren bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing was running during the sample.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nümunə götürmə zamanı heç nə işləmirdi."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnekleme sırasında hiçbir şey çalışmıyordu."
+          }
+        }
+      }
+    },
+    "ORA- and TNS- messages from the database alert log, newest first (up to 100). Internal errors (ORA-00600, ORA-07445) and a full recovery area are marked critical. Needs SELECT on sys.v_$diag_alert_ext.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazasının alert jurnalından ORA- və TNS- mesajları, ən yenisi əvvəldə (100-ə qədər). Daxili xətalar (ORA-00600, ORA-07445) və dolu bərpa sahəsi kritik işarələnir. sys.v_$diag_alert_ext üzərində SELECT tələb edir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı alert günlüğündeki ORA- ve TNS- mesajları, en yenisi başta (100'e kadar). İç hatalar (ORA-00600, ORA-07445) ve dolu kurtarma alanı kritik işaretlenir. sys.v_$diag_alert_ext üzerinde SELECT gerekir."
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Söndürülü"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        }
+      }
+    },
+    "Oldest open transaction": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən köhnə açıq transaksiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En eski açık işlem"
+          }
+        }
+      }
+    },
+    "On (don't verify)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv (yoxlama)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık (doğrulama)"
+          }
+        }
+      }
+    },
+    "On (verify certificate)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv (sertifikatı yoxla)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık (sertifikayı doğrula)"
+          }
+        }
+      }
+    },
+    "Operations Oracle tracks in v$session_longops (full scans, index builds, backups, parallel work) that made progress in the last 5 minutes.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oracle-ın v$session_longops-da izlədiyi (tam skanlar, indeks qurmaları, ehtiyat nüsxələr, paralel iş) və son 5 dəqiqədə irəliləyiş əldə edən əməliyyatlar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oracle'ın v$session_longops içinde izlediği (tam taramalar, indeks oluşturma, yedekler, paralel iş) ve son 5 dakikada ilerleme kaydeden işlemler."
+          }
+        }
+      }
+    },
+    "Order by": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıralama"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıralama"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola"
+          }
+        }
+      }
+    },
+    "Period": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dövr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönem"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        }
+      }
+    },
+    "Port": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port"
+          }
+        }
+      }
+    },
+    "Prepared transactions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırlanmış transaksiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırlanmış işlemler"
+          }
+        }
+      }
+    },
+    "Protection mode": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoruma rejimi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koruma modu"
+          }
+        }
+      }
+    },
+    "Query": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğu"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgu"
+          }
+        }
+      }
+    },
+    "RMAN backups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RMAN ehtiyat nüsxələri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RMAN yedekleri"
+          }
+        }
+      }
+    },
+    "Read outside cache": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keşdən kənar oxunan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önbellek dışı okunan"
+          }
+        }
+      }
+    },
+    "Received, not replayed": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alınıb, tətbiq edilməyib"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alındı, uygulanmadı"
+          }
+        }
+      }
+    },
+    "Recovery area": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bərpa sahəsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurtarma alanı"
+          }
+        }
+      }
+    },
+    "Redo apply": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo tətbiqi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo uygulama"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenilə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenile"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adını dəyiş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden adlandır"
+          }
+        }
+      }
+    },
+    "Rename group": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qrupun adını dəyiş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grubu yeniden adlandır"
+          }
+        }
+      }
+    },
+    "Replay is paused": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay dayandırılıb"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay duraklatıldı"
+          }
+        }
+      }
+    },
+    "Replay lag": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay gecikməsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay gecikmesi"
+          }
+        }
+      }
+    },
+    "Replication": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replikasiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replikasyon"
+          }
+        }
+      }
+    },
+    "Replication slots": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replikasiya slot-ları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replikasyon slot'ları"
+          }
+        }
+      }
+    },
+    "Result": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nəticə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç"
+          }
+        }
+      }
+    },
+    "Role": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rol"
+          }
+        }
+      }
+    },
+    "Rows and I/O": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sətirlər və I/O"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satırlar ve I/O"
+          }
+        }
+      }
+    },
+    "Rows per call": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çağırış başına sətir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çağrı başına satır"
+          }
+        }
+      }
+    },
+    "Rows returned": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qaytarılan sətirlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Döndürülen satırlar"
+          }
+        }
+      }
+    },
+    "SSH": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH"
+          }
+        }
+      }
+    },
+    "SSH password": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH parolu"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH parolası"
+          }
+        }
+      }
+    },
+    "SSH port": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH portu"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH portu"
+          }
+        }
+      }
+    },
+    "SSH terminal (optional)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH terminalı (könüllü)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH terminali (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "SSH user name": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH istifadəçi adı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH kullanıcı adı"
+          }
+        }
+      }
+    },
+    "SYS cannot log in as a normal user: set \"Connect as\" to SYSDBA.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYS normal istifadəçi kimi daxil ola bilməz: \"Rolla qoşul\" seçimini SYSDBA edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYS normal kullanıcı olarak giriş yapamaz: \"Bağlanma rolü\" seçeneğini SYSDBA yapın."
+          }
+        }
+      }
+    },
+    "SYSDBA": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYSDBA"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYSDBA"
+          }
+        }
+      }
+    },
+    "SYSOPER": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYSOPER"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYSOPER"
+          }
+        }
+      }
+    },
+    "Sampling window": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nümunə pəncərəsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnekleme penceresi"
+          }
+        }
+      }
+    },
+    "Sampling…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nümunə götürülür…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnekleniyor…"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yadda saxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Script that will run": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İcra olunacaq skript"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıştırılacak betik"
+          }
+        }
+      }
+    },
+    "Search the whole log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün jurnalda axtar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm günlükte ara"
+          }
+        }
+      }
+    },
+    "Search user, SQL, database, wait…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi, SQL, verilənlər bazası, gözləmə axtar…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı, SQL, veritabanı, bekleme ara…"
+          }
+        }
+      }
+    },
+    "Security": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təhlükəsizlik"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güvenlik"
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu"
+          }
+        }
+      }
+    },
+    "Session": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum"
+          }
+        }
+      }
+    },
+    "Session id": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiya id"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum id"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaş"
+          }
+        }
+      }
+    },
+    "Share of all time": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün vaxtda payı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplam süredeki payı"
+          }
+        }
+      }
+    },
+    "Share snapshot": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshot paylaş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlık görüntü paylaş"
+          }
+        }
+      }
+    },
+    "Shortest first": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əvvəlcə ən qısa"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en kısa"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göstər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göster"
+          }
+        }
+      }
+    },
+    "Show execution plan": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İcra planını göstər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yürütme planını göster"
+          }
+        }
+      }
+    },
+    "Since statistics were last reset": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistika sıfırlanandan bəri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistikler sıfırlandığından beri"
+          }
+        }
+      }
+    },
+    "Slowest call": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən yavaş çağırış"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En yavaş çağrı"
+          }
+        }
+      }
+    },
+    "Snapshots of active sessions taken every 200 ms. One snapshot is noisy; a longer window is steadier.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər 200 ms-də götürülən aktiv sessiya snapshot-ları. Bir snapshot küylüdür; daha uzun pəncərə daha sabitdir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her 200 ms'de alınan etkin oturum anlık görüntüleri. Tek bir görüntü gürültülüdür; daha uzun pencere daha kararlıdır."
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırala"
+          }
+        }
+      }
+    },
+    "Space": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sahə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alan"
+          }
+        }
+      }
+    },
+    "Standbys": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standby-lar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standby'lar"
+          }
+        }
+      }
+    },
+    "State": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vəziyyət"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durum"
+          }
+        }
+      }
+    },
+    "Statement": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İfadə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İfade"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durum"
+          }
+        }
+      }
+    },
+    "Std deviation": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart kənarlaşma"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart sapma"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaddaş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depolama"
+          }
+        }
+      }
+    },
+    "Storage changes are turned off for this database. Turn on \"Allow storage changes\" in Settings > edit the database.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazası üçün yaddaş dəyişiklikləri söndürülüb. Ayarlar > verilənlər bazasını redaktə et bölməsində \"Yaddaş dəyişikliklərinə icazə ver\" seçimini aktivləşdirin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanı için depolama değişiklikleri kapalı. Ayarlar > veritabanını düzenle bölümünde \"Depolama değişikliklerine izin ver\" seçeneğini açın."
+          }
+        }
+      }
+    },
+    "Storage: biggest tables, vacuum, unused indexes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaddaş: ən böyük cədvəllər, vacuum, istifadə olunmayan indekslər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depolama: en büyük tablolar, vacuum, kullanılmayan indeksler"
+          }
+        }
+      }
+    },
+    "Streaming from": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mənbə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak"
+          }
+        }
+      }
+    },
+    "Switchover": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchover"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchover"
+          }
+        }
+      }
+    },
+    "TLS": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS"
+          }
+        }
+      }
+    },
+    "Tablespaces": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablespace-lər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablespace'ler"
+          }
+        }
+      }
+    },
+    "Tap a group to rename it (a name that already exists merges the two). Use Edit to drag them into the order you want on the home screen. Deleting a group keeps its databases: they just have no group.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adını dəyişmək üçün qrupa toxunun (mövcud adla eyni olsa, ikisi birləşir). Ana ekrandakı sıranı seçmək üçün Redaktə et ilə sürükləyin. Qrupu silmək verilənlər bazalarını saxlayır: sadəcə qrupsuz qalırlar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden adlandırmak için bir gruba dokunun (var olan bir ad ikisini birleştirir). Ana ekrandaki sırayı belirlemek için Düzenle ile sürükleyin. Bir grubu silmek veritabanlarını korur: yalnızca grupsuz kalırlar."
+          }
+        }
+      }
+    },
+    "Temp files": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müvəqqəti fayllar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici dosyalar"
+          }
+        }
+      }
+    },
+    "Terminate session": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyanı sonlandır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumu sonlandır"
+          }
+        }
+      }
+    },
+    "Test SSH login": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH girişini yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH girişini dene"
+          }
+        }
+      }
+    },
+    "Test connection": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşulmanı yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantıyı dene"
+          }
+        }
+      }
+    },
+    "The password is stored in this iPhone's Keychain (this device only) and sent only to this database. The phone connects directly, so the database must be reachable from here (same network or VPN). Use TLS where you can, and a dedicated monitoring role rather than an admin account. Terminating a session asks for Face ID first.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parol bu iPhone-un Keychain-ində (yalnız bu cihazda) saxlanılır və yalnız bu verilənlər bazasına göndərilir. Telefon birbaşa qoşulur, buna görə verilənlər bazasına buradan çatmaq mümkün olmalıdır (eyni şəbəkə və ya VPN). Mümkünsə TLS, admin hesabı yerinə xüsusi monitorinq rolu istifadə edin. Sessiyanı sonlandırmaq əvvəlcə Face ID soruşur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola bu iPhone'un Keychain'inde (yalnızca bu cihazda) saklanır ve yalnızca bu veritabanına gönderilir. Telefon doğrudan bağlanır, bu yüzden veritabanına buradan ulaşılabilmelidir (aynı ağ veya VPN). Mümkünse TLS ve yönetici hesabı yerine özel bir izleme rolü kullanın. Bir oturumu sonlandırmak önce Face ID ister."
+          }
+        }
+      }
+    },
+    "The phone connects straight to each database. Passwords are kept in this iPhone's Keychain.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon hər verilənlər bazasına birbaşa qoşulur. Parollar bu iPhone-un Keychain-ində saxlanılır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon her veritabanına doğrudan bağlanır. Parolalar bu iPhone'un Keychain'inde saklanır."
+          }
+        }
+      }
+    },
+    "This cannot be undone.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu geri qaytarıla bilməz."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu geri alınamaz."
+          }
+        }
+      }
+    },
+    "This changes the database.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, verilənlər bazasını dəyişir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, veritabanını değiştirir."
+          }
+        }
+      }
+    },
+    "This server is a standby": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu server standby-dır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucu bir standby"
+          }
+        }
+      }
+    },
+    "This user only sees its own sessions' details, so the session figures may be low. GRANT pg_monitor TO <user>; shows everyone's.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçi yalnız öz sessiyalarının təfərrüatlarını görür, ona görə sessiya rəqəmləri aşağı ola bilər. GRANT pg_monitor TO <user>; hamısını göstərir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcı yalnızca kendi oturumlarının ayrıntılarını görür, bu yüzden oturum rakamları düşük olabilir. GRANT pg_monitor TO <user>; herkesinkini gösterir."
+          }
+        }
+      }
+    },
+    "Top SQL": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top SQL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En yoğun SQL"
+          }
+        }
+      }
+    },
+    "Top SQL unavailable": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top SQL əlçatan deyil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top SQL kullanılamıyor"
+          }
+        }
+      }
+    },
+    "Total size includes indexes and TOAST. Tables of other databases can only be seen when you connect to them.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ümumi ölçüyə indekslər və TOAST daxildir. Digər verilənlər bazalarının cədvəllərini yalnız onlara qoşulanda görmək olar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplam boyut indeksleri ve TOAST'u içerir. Diğer veritabanlarının tabloları yalnızca onlara bağlanınca görülebilir."
+          }
+        }
+      }
+    },
+    "Total time": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ümumi vaxt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplam süre"
+          }
+        }
+      }
+    },
+    "Transaction ID age": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transaksiya ID yaşı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem ID yaşı"
+          }
+        }
+      }
+    },
+    "Transactions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transaksiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlemler"
+          }
+        }
+      }
+    },
+    "Tree": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ağac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ağaç"
+          }
+        }
+      }
+    },
+    "Trust and connect": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etibar et və qoşul"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güven ve bağlan"
+          }
+        }
+      }
+    },
+    "Trust this server?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu server etibarlıdır?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucuya güvenilsin mi?"
+          }
+        }
+      }
+    },
+    "Type": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Növ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tür"
+          }
+        }
+      }
+    },
+    "Undo space shows expired undo as free only after it is reclaimed, so it can look fuller than it is.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo sahəsi, vaxtı bitmiş undo-nu yalnız geri alındıqdan sonra boş göstərir, ona görə olduğundan dolu görünə bilər."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo alanı, süresi dolmuş undo'yu yalnızca geri kazanıldıktan sonra boş gösterir, bu yüzden olduğundan dolu görünebilir."
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidi aç"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidi aç"
+          }
+        }
+      }
+    },
+    "Unused indexes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə olunmayan indekslər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılmayan indeksler"
+          }
+        }
+      }
+    },
+    "Up for": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşləmə müddəti"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma süresi"
+          }
+        }
+      }
+    },
+    "Usable space is what is left after mirroring and the reserve to rebuild a failed disk: the number that matters.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə oluna bilən sahə, güzgülənmədən və sıradan çıxmış diskin bərpası üçün ehtiyatdan sonra qalandır: önəmli olan rəqəm."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılabilir alan, yansıtmadan ve arızalı bir diskin yeniden kurulması için ayrılan yedekten sonra kalandır: önemli olan sayı."
+          }
+        }
+      }
+    },
+    "Usage": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanım"
+          }
+        }
+      }
+    },
+    "Use a SID instead of a service name": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xidmət adı yerinə SID istifadə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hizmet adı yerine SID kullan"
+          }
+        }
+      }
+    },
+    "Used share is measured against what the tablespace can grow to (autoextend counts). Warning from 85 %%, critical from 95 %%.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə payı tablespace-in böyüyə biləcəyi həddə görə ölçülür (autoextend nəzərə alınır). 85 %%-dən xəbərdarlıq, 95 %%-dən kritik."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanım payı, tablespace'in büyüyebileceği sınıra göre ölçülür (autoextend dahil). %%85'ten uyarı, %%95'ten kritik."
+          }
+        }
+      }
+    },
+    "Used share is measured against what the tablespace can grow to (autoextend counts). Warning from 85 %, critical from 95 %.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə payı tablespace-in böyüyə biləcəyi həddə görə ölçülür (autoextend nəzərə alınır). 85 %-dən xəbərdarlıq, 95 %-dən kritik."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanım payı, tablespace'in büyüyebileceği sınıra göre ölçülür (autoextend dahil). %85'ten uyarı, %95'ten kritik."
+          }
+        }
+      }
+    },
+    "User": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı"
+          }
+        }
+      }
+    },
+    "User name": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi adı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adı"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
+          }
+        }
+      }
+    },
+    "WAL on disk": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskdə WAL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskte WAL"
+          }
+        }
+      }
+    },
+    "WAL receiver": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL qəbuledicisi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL alıcısı"
+          }
+        }
+      }
+    },
+    "WAL written": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılan WAL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılan WAL"
+          }
+        }
+      }
+    },
+    "Wait events": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözləmə hadisələri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekleme olayları"
+          }
+        }
+      }
+    },
+    "Warning from 20 % dead rows (at least 10,000), critical from 50 % (at least 100,000). A VACUUM reclaims them; the screen never runs one.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü sətirlərin 20 %-dən (ən azı 10,000) xəbərdarlıq, 50 %-dən (ən azı 100,000) kritik. VACUUM onları təmizləyir; ekran heç vaxt vacuum icra etmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü satırların %20'sinden (en az 10,000) uyarı, %50'sinden (en az 100,000) kritik. VACUUM bunları temizler; ekran asla vacuum çalıştırmaz."
+          }
+        }
+      }
+    },
+    "Warning from 20 %% dead rows (at least 10,000), critical from 50 %% (at least 100,000). A VACUUM reclaims them; the screen never runs one.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü sətirlərin 20 %%-dən (ən azı 10,000) xəbərdarlıq, 50 %%-dən (ən azı 100,000) kritik. VACUUM onları təmizləyir; ekran heç vaxt vacuum icra etmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü satırların %%20'sinden (en az 10,000) uyarı, %%50'sinden (en az 100,000) kritik. VACUUM bunları temizler; ekran asla vacuum çalıştırmaz."
+          }
+        }
+      }
+    },
+    "Warnings and errors only": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız xəbərdarlıq və xətalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca uyarılar ve hatalar"
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harada"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nerede"
+          }
+        }
+      }
+    },
+    "Worth a look": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baxmağa dəyər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakmaya değer"
+          }
+        }
+      }
+    },
+    "Your database role cannot see other users' queries. Grant pg_read_all_stats (or pg_monitor) to the database user you connect as.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası rolunuz digər istifadəçilərin sorğularını görə bilmir. Qoşulduğunuz verilənlər bazası istifadəçisinə pg_read_all_stats (və ya pg_monitor) verin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı rolünüz diğer kullanıcıların sorgularını göremiyor. Bağlandığınız veritabanı kullanıcısına pg_read_all_stats (veya pg_monitor) verin."
+          }
+        }
+      }
+    },
+    "e.g. Production": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "məs. İstehsal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "örn. Üretim"
+          }
+        }
+      }
+    },
+    "matches: ": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uyğunluqlar: "
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eşleşmeler: "
+          }
+        }
+      }
+    },
+    "not visible to this account": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bu hesab üçün görünmür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bu hesap için görünmüyor"
+          }
+        }
+      }
+    },
+    "of capacity": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tutumdan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kapasiteden"
+          }
+        }
+      }
+    },
+    "unlimited": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limitsiz"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sınırsız"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

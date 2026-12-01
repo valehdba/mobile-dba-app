@@ -90,7 +90,7 @@ struct DatabaseFormView: View {
                 if draft.kind == .oracle {
                     Toggle("Use a SID instead of a service name", isOn: $draft.oracleUsesSID)
                     Picker("Connect as", selection: $draft.oracleRole) {
-                        ForEach(OracleRole.allCases) { Text($0.label).tag($0) }
+                        ForEach(OracleRole.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
                     }
                     .accessibilityIdentifier("dbOracleRolePicker")
                 }
@@ -127,7 +127,7 @@ struct DatabaseFormView: View {
             }
             Section {
                 Picker("TLS", selection: $draft.tls) {
-                    ForEach(TLSMode.allCases) { Text($0.label).tag($0) }
+                    ForEach(TLSMode.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
                 }
                 Toggle("Allow cancel / terminate sessions", isOn: $draft.allowKill)
                     .accessibilityIdentifier("dbAllowKillToggle")
@@ -191,7 +191,7 @@ struct DatabaseFormView: View {
                 Section { Button("Delete this database", role: .destructive) { confirmDelete = true } }
             }
         }
-        .navigationTitle(isNew ? "Add database" : (draft.name.isEmpty ? "Database" : draft.name))
+        .navigationTitle(isNew ? Text("Add database") : (draft.name.isEmpty ? Text("Database") : Text(verbatim: draft.name)))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {  // the number pad has no Return key

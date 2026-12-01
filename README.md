@@ -211,6 +211,12 @@ Settings > **Lock the app with Face ID** (off by default). When on, the app asks
 and any open SSH terminal ends. Turning the lock on or off asks first: on, so a phone that cannot authenticate never locks you out; off, so someone holding an unlocked phone cannot just remove it.
 Checked in the Simulator (which has no Face ID): the setting persists, a refused Face ID keeps the cover, an accepted one opens the app. The real Face ID prompt was not exercised.
 
+### Languages: English, Azerbaijani, Turkish
+
+The interface follows the iPhone's language (iOS Settings > MobileDBA > Language, or the system language). The 236 fixed labels, titles, buttons and explanations are in `ios/MobileDBA/Localizable.xcstrings` for `az` and `tr`.
+Database terms that are normally left in English (SQL, WAL, ASM, RMAN, TLS, tablespace, vacuum ...) stay as they are. **Not translated:** sentences built from values (some error messages and health findings, counts and durations),
+the database's own messages, and the Face ID prompt text. **The translations were written by an AI and have not been reviewed by a native speaker**: corrections are welcome, edit the catalog (Xcode's String Catalog editor) and the tests still apply.
+
 ### Session state filter
 
 On the **All** and **Blocking** lists, the *Show* menu picks which sessions to see, with a count next to each choice: **All**, **Active** (running

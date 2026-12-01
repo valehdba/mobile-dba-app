@@ -17,7 +17,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F9 | Auto-refresh (5 / 10 / 30 s) on the session lists, with a pause switch | PG, Oracle | done | proposed |
 | F10 | Share a snapshot: copy sessions or the lock tree as text for a ticket or chat | PG, Oracle | done | proposed |
 | F11 | Optional app lock: Face ID when the app opens | both | done | proposed |
-| F12 | Azerbaijani and Turkish interface | both | todo | proposed |
+| F12 | Azerbaijani and Turkish interface | both | done | proposed |
 | F13 | iPad and landscape layout | both | todo | proposed |
 | F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
 | F16 | SSH terminal: SSH credentials on a database (host, port, user, password) and an SSH tab next to All / Long / Blocking / Tree that opens a terminal on the server | both | done | Valeh |
@@ -119,3 +119,4 @@ Out of scope for now: SSH keys (password login only, as requested; a key is safe
 - **F9**: `AutoRefresh.swift`, a Refresh menu and the last-updated line on the database screen. The pause switch is the Off choice; it also pauses by itself when the app leaves the foreground. Checked in the UI against a real PostgreSQL: the time stamp advances by itself every 5 s and stops after Off.
 - **F10**: `SnapshotText.swift` (pure formatting, unit-tested including the privacy default), Copy and Share rows on the database screen. A `Menu` inside a list row did not open reliably under UI tests, so these are plain rows. The share sheet itself is iOS's; it was not driven in the test.
 - **F11**: `AppLock.swift` (state, with an injectable authenticator so it is unit-tested), the cover view, the Settings switch, and the app root that unmounts the content while locked. Found by the UI test: with only a cover on top, the screen behind was still reachable by accessibility, so the content is now removed while locked. Not tested: the real Face ID prompt (the Simulator has none; a DEBUG-only flag stands in).
+- **F12**: `Localizable.xcstrings` (270 entries incl. picker labels), `CFBundleLocalizations` in `project.yml`, display sites that showed a `String` now use `LocalizedStringKey`. Checked: the catalogs are in the app, key screens come out translated (unit test), and the real app launched in `az` and `tr` shows translated empty state, settings and form (UI test, screenshots). **Gaps:** strings with interpolated values and error messages built in code are still English; translations are unreviewed machine-written text.
