@@ -102,7 +102,7 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/48-execution-plan.png" width="230"><br><sub><b>Execution plan</b><br>EXPLAIN without running the statement</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/49-auto-refresh.png" width="230"><br><sub><b>Auto-refresh</b><br>every 5 / 10 / 30 s, with the time of the last update</sub></td>
     <td></td>
   </tr>
 </table>
@@ -193,6 +193,11 @@ PostgreSQL checks connections against `max_connections` (warning from 80 %, crit
 Without `pg_monitor` (or `pg_read_all_stats`) PostgreSQL hides other users' sessions, so the idle-in-transaction and blocked checks only see this user's own.
 Oracle runs the same rules as the Health screen (instance state, sessions and processes, recovery area, failing archive destination, archive log mode,
 backup age) without its two slow dictionary scans, and needs `SELECT_CATALOG_ROLE`.
+
+### Auto-refresh
+
+The **Refresh** menu on the session lists (All, Long, Blocking, Tree) reloads them every 5, 10 or 30 seconds, and shows when they were last updated. It is **off** by default, because every reload is a new connection to the database.
+It stops by choosing Off, and it does not reload while the app is in the background or on the SSH tab. Changing tab, threshold or interval restarts the timer.
 
 ### Session state filter
 

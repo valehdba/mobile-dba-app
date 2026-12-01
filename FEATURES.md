@@ -14,7 +14,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F6 | PostgreSQL storage: biggest databases and tables, dead tuples / vacuum needs, unused indexes | PG | done | proposed |
 | F7 | Oracle Data Guard lag and ASM disk group usage | Oracle | done | proposed |
 | F8 | Execution plan for a statement (`DBMS_XPLAN.DISPLAY_CURSOR` by SQL_ID; `EXPLAIN` without running it on PG) | PG, Oracle | done | proposed |
-| F9 | Auto-refresh (5 / 10 / 30 s) on the session lists, with a pause switch | PG, Oracle | todo | proposed |
+| F9 | Auto-refresh (5 / 10 / 30 s) on the session lists, with a pause switch | PG, Oracle | done | proposed |
 | F10 | Share a snapshot: copy sessions or the lock tree as text for a ticket or chat | PG, Oracle | todo | proposed |
 | F11 | Optional app lock: Face ID when the app opens | both | todo | proposed |
 | F12 | Azerbaijani and Turkish interface | both | todo | proposed |
@@ -116,3 +116,4 @@ Out of scope for now: SSH keys (password login only, as requested; a key is safe
 - **F6**: `PostgresStorage.swift` (queries and the pure rules), `PostgresStorageView.swift`, linked from the PostgreSQL Health screen. Checked on a real PostgreSQL 18 with a 30 MiB table, a table with 43 % dead rows and autovacuum off, an unused, a used and a primary-key index (only the unused one is offered), and in the UI. Bloat is the dead-row share, not a byte estimate (that needs `pgstattuple`).
 - **F7**: `OracleStandby.swift` (queries, interval parsing, rules), `OracleStandbyView.swift`, linked from the Oracle Health screen. Checked on Oracle Free 23ai (stand-alone: no ASM, PRIMARY, nothing flagged) and in the UI. **Not live-tested:** ASM disk groups, lag, gaps and shipping errors (no ASM or standby here); those rules are unit-tested only.
 - **F8**: `ExecutionPlan.swift` (statement checks, the plan queries, hints), `ExecutionPlanView.swift`, buttons on the statement and session screens. The PostgreSQL plan is taken inside a `DO` block (PostgresNIO cannot send a `$1` statement without values) whose deliberate error carries the plan text, in a read-only transaction that is rolled back. Not tested: PostgreSQL older than 16 with parameters (refused with a message).
+- **F9**: `AutoRefresh.swift`, a Refresh menu and the last-updated line on the database screen. The pause switch is the Off choice; it also pauses by itself when the app leaves the foreground. Checked in the UI against a real PostgreSQL: the time stamp advances by itself every 5 s and stops after Off.

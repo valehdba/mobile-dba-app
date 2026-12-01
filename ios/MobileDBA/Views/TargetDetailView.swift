@@ -19,6 +19,9 @@ struct TargetDetailView: View {
     @State private var thresholdSeconds = 60
     @State private var error: String?
     @State private var loading = false
+    @State private var autoRefresh: AutoRefresh = .off
+    @State private var updatedAt: Date?
+    @Environment(\.scenePhase) private var scenePhase
 
     private var backend: Backend { settings.backend(for: target) }
 
@@ -67,6 +70,12 @@ struct TargetDetailView: View {
                     .pickerStyle(.menu)
                     .accessibilityIdentifier("stateFilterPicker")
                 }
+                Picker("Refresh", selection: $autoRefresh) {
+                    ForEach(AutoRefresh.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("refreshPicker")
+                Text(AutoRefresh.stamp(updatedAt)).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("lastUpdated")
                 if mode != .lockTree {
                     Picker("Sort", selection: $sort) {
                         ForEach(SessionSort.allCases) { Text($0.label).tag($0) }
@@ -130,7 +139,15 @@ struct TargetDetailView: View {
             }
         }
         .refreshable { await load() }
-        .task(id: "\(mode.rawValue)-\(thresholdSeconds)") { await load() }
+        .task(id: "\(mode.rawValue)-\(thresholdSeconds)-\(autoRefresh.rawValue)") {
+            await load()
+            // F9: reload on a timer while this tab is open; cancelled (and restarted) whenever the tab, the threshold or the interval changes
+            while let every = autoRefresh.seconds, !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(every * 1_000_000_000))
+                if Task.isCancelled { break }
+                if AutoRefresh.shouldReload(active: scenePhase == .active, listTab: mode != .ssh) { await load() }
+            }
+        }
     }
 
     private func load() async {
@@ -145,6 +162,7 @@ struct TargetDetailView: View {
             case .ssh: return
             }
             error = nil
+            updatedAt = Date()
         } catch {
             rows = []
             tree = []

@@ -641,6 +641,38 @@ final class DirectAccessTests: DirectUITestCase {
         shot("pghealth-4-healthy")
     }
 
+    /// F9: with a refresh interval chosen, the list reloads by itself; switching it off stops it.
+    func testAutoRefresh() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Orders PG", host: host, port: env["DIRECT_PG_PORT"]!, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Orders PG"), 10, "saved database not listed")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Orders PG"].tap()
+        let stamp = app.staticTexts["lastUpdated"]
+        require(stamp, 20, "no 'updated' line")
+        let first = stamp.label
+        XCTAssertTrue(first.hasPrefix("Updated "), first)
+        any("refreshPicker").tap()
+        app.buttons["Every 5 s"].tap()
+        let changed = NSPredicate(format: "label != %@", first)
+        let wait = XCTNSPredicateExpectation(predicate: changed, object: stamp)
+        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 20), .completed, "the list did not reload by itself")
+        shot("refresh-1-every-5s")
+        any("refreshPicker").tap()
+        app.buttons["Off"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        let frozen = stamp.label
+        Thread.sleep(forTimeInterval: 8)
+        XCTAssertEqual(stamp.label, frozen, "switched off: no more reloads")
+    }
+
     /// F8: Top SQL > a statement > Show execution plan (PostgreSQL, pg_stat_statements with a query on fx_big).
     func testExecutionPlanFromTopSql() throws {
         guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }
