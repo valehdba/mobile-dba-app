@@ -565,6 +565,53 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertEqual(level("Billing PG"), "critical")
     }
 
+    // MARK: PostgreSQL health overview
+
+    private func addPostgres(_ name: String, host: String, port: String, db: String, user: String, password: String) {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: name, host: host, port: port, database: db, user: user, password: password)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-\(name)"), 10, "\(name) was not saved")
+        app.buttons["settingsDoneButton"].tap()
+        require(app.staticTexts[name], 10, "\(name) is not listed")
+        app.staticTexts[name].tap()
+        require(app.buttons["healthButton"], 15, "the health button is missing")
+        app.buttons["healthButton"].tap()
+    }
+
+    /// A server with autovacuum off, a failing archiver, a table that is half dead rows, an orphaned prepared transaction and an inactive slot
+    /// (DIRECT_PG2_*, prepared by the caller): the overview names the problems and shows the figures behind them.
+    func testPostgresHealthScreenOnATroubledServer() throws {
+        guard let host = env["DIRECT_PG2_HOST"], env["HEALTH_TROUBLE"] != nil else { throw XCTSkip("DIRECT_PG2_* / HEALTH_TROUBLE not set") }
+        addPostgres("Billing PG", host: host, port: env["DIRECT_PG2_PORT"]!, db: env["DIRECT_PG2_DB"]!, user: env["DIRECT_PG2_USER"]!, password: env["DIRECT_PG2_PASSWORD"]!)
+        require(any("healthIssue"), 40, "the health overview did not load")
+        for phrase in ["WAL archiving is failing", "Autovacuum is switched off", "dead rows", "Replication: slot"] {
+            require(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch, 5, "the overview does not mention: \(phrase)")
+        }
+        Thread.sleep(forTimeInterval: 1)
+        shot("pghealth-1-overview")
+        for _ in 0 ..< 2 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 0.5)
+        shot("pghealth-2-connections")
+        for _ in 0 ..< 3 where !any("deadTable-public.health_dead").exists { app.swipeUp() }
+        require(any("deadTable-public.health_dead"), 10, "the dead-rows table is not listed")
+        Thread.sleep(forTimeInterval: 0.5)
+        shot("pghealth-3-vacuum")
+    }
+
+    func testPostgresHealthScreenOnAHealthyServer() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HEALTH_OK"] != nil else { throw XCTSkip("DIRECT_PG_* / HEALTH_OK not set") }
+        addPostgres("Orders PG", host: host, port: env["DIRECT_PG_PORT"]!, db: env["DIRECT_PG_DB"]!, user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        require(any("healthAllClear"), 40, "a healthy server should say so")
+        XCTAssertFalse(any("healthIssue").exists)
+        shot("pghealth-4-healthy")
+    }
+
     // MARK: the two engines
 
     func testPostgresDirectEndToEnd() throws {

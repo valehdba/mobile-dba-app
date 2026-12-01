@@ -518,6 +518,96 @@ final class DirectIntegrationTests: XCTestCase {
         XCTAssertTrue(status.summary.contains("ORA-01017"), status.summary)
     }
 
+    // MARK: PostgreSQL health overview (DIRECT_PG_* a normal server; DIRECT_PG2_* one with autovacuum off, max_prepared_transactions > 0 and a failing archiver)
+
+    func testPostgresFullHealthReadsEverythingOnANormalServer() async throws {
+        let (db, pw) = try pgDatabase()
+        let h = try await PostgresHealth.full(db, password: pw)
+        XCTAssertTrue(h.version.hasPrefix("PostgreSQL "), h.version)
+        XCTAssertGreaterThan(h.uptimeSeconds, 0)
+        XCTAssertNotNil(h.startedAt)
+        XCTAssertGreaterThanOrEqual(h.connections.total, 1)
+        XCTAssertEqual(h.connections.total, h.quick.connections - h.connections.other + h.connections.other, "the breakdown covers the same sessions")
+        XCTAssertFalse(h.databases.isEmpty)
+        XCTAssertEqual(h.databases.map(\.xidAge), h.databases.map(\.xidAge).sorted(by: >), "oldest first")
+        XCTAssertTrue(h.databases.allSatisfy { $0.wraparoundFraction >= 0 && $0.wraparoundFraction <= 1 })
+        XCTAssertTrue(h.autovacuumOn)
+        XCTAssertNotNil(h.walBytes, "a superuser can list the WAL directory")
+        XCTAssertGreaterThan(h.walBytes ?? 0, 0)
+        XCTAssertTrue(h.seesAllSessions)
+        XCTAssertEqual(h.replication?.role, "primary")
+        if let hit = h.cacheHitFraction { XCTAssertTrue((0 ... 1).contains(hit)) }
+        XCTAssertEqual(PostgresHealth.assess(h), [], "a quiet new server has nothing to report: \(PostgresHealth.assess(h).map(\.text))")
+        var asOracle = db
+        asOracle.kind = .oracle
+        let wrongEngine = try? await DirectBackend(db: asOracle, password: pw).postgresHealth()
+        XCTAssertNil(wrongEngine, "PostgreSQL only")
+    }
+
+    func testPostgresFullHealthFindsRealTrouble() async throws {
+        let (db, pw) = try pg2Database()
+        for leftover in ["ROLLBACK PREPARED 'mdba_orphan'", "DROP TABLE IF EXISTS health_dead"] {      // from an earlier run; one at a time, a failure must not skip the next
+            _ = try? await PostgresDirect._run(db, password: pw, sql: [leftover])
+        }
+        // dead rows (autovacuum is off, so nothing cleans them) and an orphaned prepared transaction
+        _ = try await PostgresDirect._run(db, password: pw, sql: [
+            "CREATE TABLE health_dead AS SELECT g AS id, md5(g::text) AS v FROM generate_series(1, 60000) g",
+            "DELETE FROM health_dead WHERE id % 2 = 0",
+        ])
+        _ = try await PostgresDirect._run(db, password: pw, sql: ["BEGIN", "SELECT 1", "PREPARE TRANSACTION 'mdba_orphan'"])
+        defer {
+            Task {
+                for cleanup in ["ROLLBACK PREPARED 'mdba_orphan'", "DROP TABLE IF EXISTS health_dead"] { _ = try? await PostgresDirect._run(db, password: pw, sql: [cleanup]) }
+            }
+        }
+        try await Task.sleep(nanoseconds: 3_000_000_000)      // the statistics collector flushes about once a second
+
+        let h = try await PostgresHealth.full(db, password: pw)
+        XCTAssertFalse(h.autovacuumOn)
+        XCTAssertEqual(h.preparedTransactions, 1)
+        XCTAssertGreaterThan(h.oldestPreparedSeconds ?? -1, 0)
+        let table = try XCTUnwrap(h.deadTables.first { $0.table == "health_dead" }, "tables: \(h.deadTables.map(\.id))")
+        XCTAssertEqual(table.dead, 30_000)
+        XCTAssertEqual(table.deadFraction, 0.5, accuracy: 0.05)
+        XCTAssertTrue(h.quick.archiverFailing)
+
+        let real = PostgresHealth.assess(h).map(\.text)
+        XCTAssertTrue(real.contains { $0.contains("WAL archiving is failing") }, "\(real)")
+        XCTAssertTrue(real.contains { $0.contains("Autovacuum is switched off") }, "\(real)")
+        XCTAssertTrue(real.contains { $0.hasPrefix("public.health_dead is 50 % dead rows") }, "dead rows: \(real)")
+        XCTAssertFalse(real.contains { $0.contains("prepared transaction") }, "a transaction prepared seconds ago is not orphaned yet")
+
+        var tiny = PostgresHealth.FullThresholds()
+        tiny.preparedWarn = 1; tiny.preparedCritical = 3600
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let strict = PostgresHealth.assess(try await PostgresHealth.full(db, password: pw), tiny).map(\.text)
+        XCTAssertTrue(strict.contains { $0.hasPrefix("1 prepared transaction left open") }, "\(strict)")
+    }
+
+    func testPostgresFullHealthSeesAnInactiveReplicationSlot() async throws {
+        let (db, pw) = try pg2Database()
+        _ = try? await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_drop_replication_slot('mdba_old_slot')"])
+        _ = try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_create_physical_replication_slot('mdba_old_slot', true)", "SELECT pg_switch_wal()"])
+        defer { Task { _ = try? await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_drop_replication_slot('mdba_old_slot')"]) } }
+        let h = try await PostgresHealth.full(db, password: pw)
+        XCTAssertEqual(h.replication?.slots.first { $0.slotName == "mdba_old_slot" }?.active, false)
+        let issues = PostgresHealth.assess(h)
+        XCTAssertTrue(issues.contains { $0.text.hasPrefix("Replication: slot ") && $0.text.hasSuffix("slot is inactive") }, "\(issues.map(\.text))")   // the first inactive slot is named; others may exist
+    }
+
+    func testPostgresFullHealthForAUserWhoCannotSeeEverything() async throws {
+        let (db, pw) = try pgDatabase()
+        let role = "health_low_\(UUID().uuidString.prefix(6).lowercased())"
+        _ = try await PostgresDirect._run(db, password: pw, sql: ["CREATE ROLE \(role) LOGIN"])
+        defer { Task { _ = try? await PostgresDirect._run(db, password: pw, sql: ["DROP ROLE IF EXISTS \(role)"]) } }
+        var low = db; low.username = role
+        let h = try await PostgresHealth.full(low, password: pw)                // still works, with what it may read
+        XCTAssertFalse(h.seesAllSessions, "this user cannot see other users' sessions")
+        XCTAssertNil(h.walBytes, "pg_ls_waldir needs pg_monitor")
+        XCTAssertFalse(h.databases.isEmpty)
+        XCTAssertFalse(h.version.isEmpty)
+    }
+
     // MARK: kill script shown to the user
 
     func testKillScriptIsTheExactStatementThatRuns() {
