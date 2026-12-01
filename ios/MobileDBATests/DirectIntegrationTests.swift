@@ -1,0 +1,150 @@
+import XCTest
+@testable import MobileDBA
+
+/// The direct drivers against REAL servers, from the iOS runtime. Skipped unless the databases are provided:
+///   TEST_RUNNER_DIRECT_PG_HOST/PORT/DB/USER/PASSWORD            a PostgreSQL 14+ with pg_stat_statements preloaded and installed
+///   TEST_RUNNER_DIRECT_ORA_HOST/PORT/SERVICE/USER/PASSWORD      an Oracle with SELECT on v$session / v$sqlstats / v$sqlarea + ALTER SYSTEM
+///   TEST_RUNNER_DIRECT_ORA_LOW_USER/LOW_PASSWORD                an Oracle user that can only log in (no grants)
+/// The Simulator shares the Mac's network, so localhost databases work. See scripts/direct_e2e.sh.
+final class DirectIntegrationTests: XCTestCase {
+    private let env = ProcessInfo.processInfo.environment
+
+    private func pgDatabase() throws -> (DirectDatabase, String) {
+        guard let host = env["DIRECT_PG_HOST"] else { throw XCTSkip("DIRECT_PG_* not set") }
+        var db = DirectDatabase()
+        db.kind = .postgres; db.host = host; db.port = Int(env["DIRECT_PG_PORT"]!)!; db.database = env["DIRECT_PG_DB"]!
+        db.username = env["DIRECT_PG_USER"]!; db.name = "pg"
+        return (db, env["DIRECT_PG_PASSWORD"]!)
+    }
+
+    private func oraDatabase(low: Bool = false) throws -> (DirectDatabase, String) {
+        guard let host = env["DIRECT_ORA_HOST"] else { throw XCTSkip("DIRECT_ORA_* not set") }
+        var db = DirectDatabase()
+        db.kind = .oracle; db.host = host; db.port = Int(env["DIRECT_ORA_PORT"]!)!; db.database = env["DIRECT_ORA_SERVICE"]!; db.name = "ora"
+        db.username = env[low ? "DIRECT_ORA_LOW_USER" : "DIRECT_ORA_USER"]!
+        return (db, env[low ? "DIRECT_ORA_LOW_PASSWORD" : "DIRECT_ORA_PASSWORD"]!)
+    }
+
+    // MARK: PostgreSQL
+
+    func testPostgresConnectionTestAuthenticationAndTLS() async throws {
+        let (db, pw) = try pgDatabase()
+        let report = try await PostgresDirect.test(db, password: pw)
+        XCTAssertTrue(report.contains("Connected to PostgreSQL"), report)
+        XCTAssertTrue(report.contains("pg_stat_statements is installed"), report)
+
+        do { _ = try await PostgresDirect.test(db, password: pw + "x"); XCTFail("a wrong password must be refused") } catch {}
+        var tlsDb = db
+        tlsDb.tls = .on
+        do { _ = try await PostgresDirect.test(tlsDb, password: pw); XCTFail("TLS against a server without TLS must fail, not silently downgrade") } catch {}
+    }
+
+    func testPostgresSessionsKillAndWaits() async throws {
+        let (db, pw) = try pgDatabase()
+        // an idle-in-transaction session, and a sleeping one
+        let idle = Task { try await PostgresDirect._run(db, password: pw, sql: ["BEGIN", "SELECT txid_current()"], holdSeconds: 30) }
+        let sleeper = Task { try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_sleep(6)"]) }
+        defer { idle.cancel(); sleeper.cancel() }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+
+        let sessions = try await PostgresDirect.sessions(db, password: pw)
+        let victim = try XCTUnwrap(sessions.first { $0.state == "idle in transaction" }, "idle-in-transaction session not listed: \(sessions.map(\.state))")
+        XCTAssertNotNil(sessions.first { $0.state == "active" && ($0.query ?? "").contains("pg_sleep") })
+
+        let waits = try await PostgresDirect.waitSummary(db, password: pw, samples: 3, intervalMs: 200)
+        XCTAssertEqual(waits.samples, 3)
+        XCTAssertNotNil(waits.groups.first { $0.waitType == "Timeout" }?.events.first { $0.waitEvent == "PgSleep" }, "\(waits.groups.map(\.waitType))")
+
+        let repl = try await PostgresDirect.replication(db, password: pw)
+        XCTAssertEqual(repl.role, "primary")
+
+        let message = try await PostgresDirect.kill(db, password: pw, sessionID: victim.id, mode: .terminate)
+        XCTAssertTrue(message.contains("pg_terminate_backend") && message.hasSuffix("true"), message)
+        try await Task.sleep(nanoseconds: 800_000_000)
+        let after = try await PostgresDirect.sessions(db, password: pw)
+        XCTAssertNil(after.first { $0.id == victim.id }, "the killed session is still there")
+    }
+
+    func testPostgresLockTreeFromARealPileUp() async throws {
+        let (db, pw) = try pgDatabase()
+        let key = Int.random(in: 70_000 ... 79_999)
+        // holder takes an advisory lock and keeps it; two waiters queue behind it
+        let holder = Task { try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_advisory_lock(\(key))"], holdSeconds: 12) }
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        let w1 = Task { try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_advisory_lock(\(key))"]) }
+        let w2 = Task { try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_advisory_lock(\(key))"]) }
+        defer { holder.cancel(); w1.cancel(); w2.cancel() }
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+
+        let sessions = try await PostgresDirect.sessions(db, password: pw)
+        let blocked = sessions.filter { !$0.blockedBy.isEmpty }
+        XCTAssertGreaterThanOrEqual(blocked.count, 2, "blockedBy not read: \(sessions.map { "\($0.id) \($0.state ?? "-") \($0.blockedBy)" })")
+        let tree = Analysis.buildLockTree(sessions)
+        XCTAssertEqual(tree.first?.descendants, 2, "tree: \(tree.map { "\($0.session.id)+\($0.descendants)" })")
+    }
+
+    func testPostgresTopSqlOrderingsAndSafety() async throws {
+        let (db, pw) = try pgDatabase()
+        for _ in 0 ..< 3 {
+            try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_sleep(0.3) /* xctest-topsql */"])
+        }
+        let top = try await PostgresDirect.topSql(db, password: pw, order: .totalTime, limit: 50)
+        XCTAssertTrue(top.available, top.reason ?? "")
+        XCTAssertEqual(top.source, "pg_stat_statements")
+        let sleep = try XCTUnwrap(top.statements.first { $0.query.contains("pg_sleep") }, "pg_sleep statement missing")
+        XCTAssertGreaterThanOrEqual(sleep.calls, 3)
+        XCTAssertGreaterThan(sleep.meanMs, 250)
+        for order in SqlOrder.supported(for: .postgres) {
+            let r = try await PostgresDirect.topSql(db, password: pw, order: order, limit: 5)
+            XCTAssertTrue(r.available, "\(order)")
+        }
+        do { _ = try await PostgresDirect.topSql(db, password: pw, order: .cpu, limit: 5); XCTFail("cpu is Oracle-only") }
+        catch let e as BackendError { XCTAssertTrue((e.errorDescription ?? "").contains("not available for PostgreSQL")) }
+        XCTAssertFalse(top.statements.contains { $0.query.contains("pg_stat_activity") }, "monitoring queries must be hidden by default")
+    }
+
+    // MARK: Oracle
+
+    func testOracleConnectionTestAuthenticationAndPrivileges() async throws {
+        let (db, pw) = try oraDatabase()
+        let report = try await OracleDirect.test(db, password: pw)
+        XCTAssertTrue(report.contains("Connected to Oracle"), report)
+        XCTAssertTrue(report.contains("✓ v$session") && report.contains("✓ v$sqlstats"), report)
+        do { _ = try await OracleDirect.test(db, password: pw + "x"); XCTFail("a wrong password must be refused") } catch {}
+
+        let (low, lowPw) = try oraDatabase(low: true)
+        let lowReport = try await OracleDirect.test(low, password: lowPw)  // connects fine, but says what it cannot do
+        XCTAssertTrue(lowReport.contains("Cannot read v$session"), lowReport)
+        let top = try await OracleDirect.topSql(low, password: lowPw, order: .totalTime, limit: 5)  // a REAL ORA-00942 becomes a setup message
+        XCTAssertFalse(top.available)
+        XCTAssertTrue((top.reason ?? "").contains("GRANT SELECT ON sys.v_$sqlstats"), top.reason ?? "")
+    }
+
+    func testOracleSessionsTopSqlAndKill() async throws {
+        let (db, pw) = try oraDatabase()
+        let (low, lowPw) = try oraDatabase(low: true)
+        // a second session to look at, then kill
+        let holder = Task { try await OracleDirect._run(low, password: lowPw, sql: ["SELECT /* xctest-ora-top */ COUNT(*) FROM dual"], holdSeconds: 30) }
+        defer { holder.cancel() }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+
+        let sessions = try await OracleDirect.sessions(db, password: pw)
+        let victim = try XCTUnwrap(sessions.first { ($0.user ?? "").uppercased() == low.username.uppercased() }, "second session not listed: \(sessions.map(\.user))")
+        XCTAssertTrue(victim.id.contains(","), "Oracle ids are sid,serial#")
+
+        let top = try await OracleDirect.topSql(db, password: pw, order: .totalTime, limit: 20)
+        XCTAssertTrue(top.available, top.reason ?? "")
+        XCTAssertEqual(top.source, "v$sqlstats")
+        XCTAssertFalse(top.statements.isEmpty)
+        for order in SqlOrder.supported(for: .oracle) { _ = try await OracleDirect.topSql(db, password: pw, order: order, limit: 5) }
+        do { _ = try await OracleDirect.topSql(db, password: pw, order: .wal, limit: 5); XCTFail("wal is PostgreSQL-only") }
+        catch let e as BackendError { XCTAssertTrue((e.errorDescription ?? "").contains("not available for Oracle")) }
+
+        let message = try await OracleDirect.kill(db, password: pw, sessionID: victim.id)
+        XCTAssertTrue(message.hasPrefix("ALTER SYSTEM KILL SESSION"), message)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let after = try await OracleDirect.sessions(db, password: pw)
+        XCTAssertNil(after.first { $0.id == victim.id && $0.state != "killed" }, "the killed session is still active")
+    }
+}
+
