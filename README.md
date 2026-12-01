@@ -81,12 +81,19 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td align="center"><img src="docs/screenshots/37-postgresql-health-ok.png" width="230"><br><sub><b>A healthy server</b><br>says so</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/38-groups-home.png" width="230"><br><sub><b>Groups</b><br>Production, Staging ... each with its worst status</sub></td>\n    <td align="center"><img src="docs/screenshots/39-groups-folded.png" width="230"><br><sub><b>A folded group</b><br>only its header and status stay</sub></td>\n    <td align="center"><img src="docs/screenshots/40-groups-manage.png" width="230"><br><sub><b>Manage groups</b><br>rename, merge, reorder, delete</sub></td>
+    <td align="center"><img src="docs/screenshots/38-groups-home.png" width="230"><br><sub><b>Groups</b><br>Production, Staging ... each with its worst status</sub></td>
+    <td align="center"><img src="docs/screenshots/39-groups-folded.png" width="230"><br><sub><b>A folded group</b><br>only its header and status stay</sub></td>
+    <td align="center"><img src="docs/screenshots/40-groups-manage.png" width="230"><br><sub><b>Manage groups</b><br>rename, merge, reorder, delete</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/41-group-field.png" width="230"><br><sub><b>Group field</b><br>type a name or pick an existing group</sub></td>
     <td></td>
     <td></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/42-ssh-form.png" width="230"><br><sub><b>SSH settings</b><br>host, port, user, password, and a login test that shows the server's key</sub></td>
+    <td align="center"><img src="docs/screenshots/43-ssh-trust-key.png" width="230"><br><sub><b>Trust the server's key</b><br>asked the first time; refused if it ever changes</sub></td>
+    <td align="center"><img src="docs/screenshots/44-ssh-terminal.png" width="230"><br><sub><b>SSH tab</b><br>a real terminal next to All / Long / Blocking / Tree</sub></td>
   </tr>
 </table>
 
@@ -222,6 +229,26 @@ PostgreSQL needs `logging_collector = on` (otherwise there are no files and the 
 cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v_$diag_alert_ext`. In a pluggable database you see only that
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
+
+### SSH terminal (the SSH tab)
+
+In the database form, **SSH terminal (optional)** takes an SSH host (empty means the database host), port (22), user name and password. The password is kept in the iPhone Keychain
+under its own item, never in the settings file, and is removed with the database or when SSH is switched off. **Test SSH login** logs in, runs `true`, and shows the server's key fingerprint.
+
+A database with SSH switched on gets an **SSH** tab beside All / Long / Blocking / Tree. It opens a real terminal (colours, `top`, `vi`, an Esc / Ctrl / Tab / arrows bar,
+resizing with the keyboard) and stays connected while you look at the other tabs; **Disconnect** ends it.
+
+- **Host key, trust on first use.** The first time, the server's `SHA256:` fingerprint is shown and you choose *Trust and connect*; it is remembered per host and port. If the key
+  ever differs, the connection is **refused before any password is sent**, with a warning, until you press *Forget the old key*. Without this a password login can be intercepted.
+- **Face ID** is asked before every session.
+- **One login attempt** per connection (no retry loop against the server). Only password login is supported, as requested: an SSH key would be safer, and the server's key must be
+  ed25519 or ECDSA (the library has no RSA host keys and no keyboard-interactive login).
+- A shell can do anything its user can. Use a limited account, not root.
+
+Left out: SSH keys, jump hosts, tunnelling the database connection, file transfer.
+
+Checked against a real OpenSSH server (Alpine, in Docker): login and command, an interactive shell with a window resize reaching the server, a wrong password, a rejected key, a changed key, a dead port, and the app's UI
+end to end (typing into the terminal created a file on the server). To run those yourself: `TEST_RUNNER_SSH_HOST/PORT/USER/PASSWORD/FINGERPRINT` for `SSHTests`.
 
 ### Lock tree
 

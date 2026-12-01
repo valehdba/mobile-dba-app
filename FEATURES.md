@@ -20,6 +20,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F12 | Azerbaijani and Turkish interface | both | todo | proposed |
 | F13 | iPad and landscape layout | both | todo | proposed |
 | F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
+| F16 | SSH terminal: SSH credentials on a database (host, port, user, password) and an SSH tab next to All / Long / Blocking / Tree that opens a terminal on the server | both | done | Valeh |
 | F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | parked | proposed |
 
 ## Definition of done (every feature)
@@ -93,3 +94,22 @@ a second confirmation) before any code.
 - **F15**: `DatabaseGroups.swift` (names, ordering, rename/merge, delete, the header summary), `Settings` (groups, order and folded state, with an injectable store so tests never touch real data), grouped home list, the Group field and `GroupsView`. Found by the real-UI test and fixed: a plain button
   ignores empty space, so folding only worked when tapping the text; the whole header row is tappable now. Checked on two real PostgreSQL servers (healthy / failing archiver) and a dead port: group order, membership by position, each
   group's status, folding, rename, delete, and that the databases survive a group delete. Not tested: drag-reordering through the UI (the move logic is unit-tested, including saving and reloading).
+
+---
+
+## F16. SSH terminal tab
+
+Per database: an optional **SSH** setup (host, port, user, password). When it is switched on, the database's tab strip gets an **SSH** tab that opens an interactive terminal on the server,
+which stays connected while you switch between the other tabs.
+
+- **Credentials:** SSH host (empty = the database host), port (22), user, password. The password goes in the Keychain (this device only), never in the settings file or the repo.
+- **Host keys:** the first connection shows the server's key fingerprint (`SHA256:...`) and asks you to trust it; it is remembered per host and port. If it ever changes the connection is
+  **refused**, with a warning, until you forget the old key on purpose. Without this a password login can be intercepted.
+- **Face ID** is asked before each session opens (this is a shell on the server).
+- **Terminal:** a real terminal emulator (colours, cursor keys, `top`, `vi`), with an Esc / Ctrl / Tab / arrows bar, copy, and resize when the phone rotates or the keyboard opens.
+- **Test SSH login** in the database form checks the login and shows the host key.
+
+Out of scope for now: SSH keys (password login only, as requested; a key is safer), jump hosts, port forwarding (tunnelling the database connection through SSH), file transfer.
+
+- **F16**: `SSHConnection.swift` (swift-nio-ssh engine, host-key trust on first use, one password attempt), `SSHSession.swift` (SwiftTerm terminal that survives tab switches), `SSHTerminalView.swift`, the SSH section of the database form. SwiftTerm is pinned to 1.11.2: 1.12+ needs the Metal toolchain and 1.19+ a build plugin with a trust prompt.
+  Checked against OpenSSH in Docker: login, command, interactive shell with window resize, wrong password, rejected key, changed key, dead port (all in `SSHTests`), and the UI up to typing into the terminal (a file was created on the server). Not tested: Face ID on the phone itself (bypassed in the Simulator), RSA-only servers (unsupported by the library).
