@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from app.models import DBSession, LockNode
+from app.models import DBSession, LockNode, ReplicationStatus
 
 
 class Adapter(ABC):
@@ -18,6 +18,10 @@ class Adapter(ABC):
 
     def wait_samples(self, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
         """Repeated snapshots of (wait_type, wait_event, sessions) for active sessions."""
+        raise NotImplementedError
+
+    def replication_status(self) -> ReplicationStatus:
+        """Replicas, slots and lag for this server."""
         raise NotImplementedError
 
 

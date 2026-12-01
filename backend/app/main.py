@@ -18,7 +18,7 @@ from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
 from app.db.waits import summarize
 from app.devices import TOKEN_RE, DeviceStore
-from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, TargetInfo, WaitSummary
+from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, ReplicationStatus, TargetInfo, WaitSummary
 from app.users import User, UserDirectory
 
 log = logging.getLogger("mobile-dba")
@@ -197,6 +197,18 @@ def wait_events(
         log.exception("wait sampling failed on %s", t.id)
         raise HTTPException(status_code=502, detail=f"database error: {type(exc).__name__}")
     return summarize(raw, interval_ms)
+
+
+@app.get("/api/targets/{target_id}/replication", response_model=ReplicationStatus)
+def replication(t: Target = Depends(get_target)) -> ReplicationStatus:
+    """Standbys, replication slots and lag. Works on a primary or a standby (PostgreSQL)."""
+    try:
+        return adapter_for(t).replication_status()
+    except NotImplementedError:
+        raise HTTPException(status_code=501, detail=f"replication status is not available for {t.kind} yet")
+    except Exception as exc:
+        log.exception("replication query failed on %s", t.id)
+        raise HTTPException(status_code=502, detail=f"database error: {type(exc).__name__}")
 
 
 @app.post("/api/targets/{target_id}/sessions/{session_id}/kill", response_model=KillResult)

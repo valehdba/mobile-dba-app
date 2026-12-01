@@ -106,3 +106,64 @@ struct WaitSummary: Codable {
     let avgActiveSessions: Double
     let groups: [WaitTypeGroup]
 }
+
+// MARK: - Replication (PostgreSQL)
+
+enum Severity: String, Codable, Comparable {
+    case ok, warning, critical
+
+    private var rank: Int { self == .ok ? 0 : (self == .warning ? 1 : 2) }
+    static func < (a: Severity, b: Severity) -> Bool { a.rank < b.rank }
+}
+
+struct ReplicaInfo: Codable, Identifiable, Hashable {
+    let name: String
+    let client: String?
+    let state: String?
+    let syncState: String?
+    let sentLagBytes: Int64?
+    let writeLagBytes: Int64?
+    let flushLagBytes: Int64?
+    let replayLagBytes: Int64?
+    let writeLagSeconds: Double?
+    let flushLagSeconds: Double?
+    let replayLagSeconds: Double?
+    let severity: Severity
+    let issues: [String]
+
+    var id: String { "\(name)|\(client ?? "")" }
+}
+
+struct SlotInfo: Codable, Identifiable, Hashable {
+    let slotName: String
+    let slotType: String
+    let active: Bool
+    let retainedBytes: Int64?
+    let walStatus: String?
+    let severity: Severity
+    let issues: [String]
+
+    var id: String { slotName }
+}
+
+struct StandbyInfo: Codable, Hashable {
+    let receiverStatus: String?
+    let senderHost: String?
+    let replayLagSeconds: Double?
+    let replayBacklogBytes: Int64?
+    let replayPaused: Bool
+    let severity: Severity
+    let issues: [String]
+}
+
+struct ReplicationStatus: Codable {
+    let role: String  // "primary" or "standby"
+    let severity: Severity
+    let replicas: [ReplicaInfo]
+    let slots: [SlotInfo]
+    let standby: StandbyInfo?
+}
+
+func formatBytes(_ n: Int64) -> String {
+    ByteCountFormatter.string(fromByteCount: n, countStyle: .binary)
+}

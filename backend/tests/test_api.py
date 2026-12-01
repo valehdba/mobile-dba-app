@@ -192,3 +192,19 @@ def test_wait_events_endpoint_validation_and_oracle_501(env):
     fake.wait_samples = lambda s, i: Adapter.wait_samples(fake, s, i)
     r = client.get("/api/targets/pg1/wait-events", headers=H("tok-bob"))
     assert r.status_code == 501 and "not available" in r.json()["detail"]
+
+
+def test_replication_endpoint_and_oracle_501(env):
+    from app.db.base import Adapter
+    from app.db.replication import build_status
+
+    client, fake, _ = env
+    fake.replication_status = lambda: build_status("primary", [], [], None)
+    r = client.get("/api/targets/pg1/replication", headers=H("tok-bob"))
+    assert r.status_code == 200 and r.json() == {"role": "primary", "severity": "ok", "replicas": [], "slots": [], "standby": None}
+    assert client.get("/api/targets/pg1/replication", headers=H("tok-carol")).status_code == 404
+    assert client.get("/api/targets/pg1/replication").status_code == 401
+
+    fake.replication_status = lambda: Adapter.replication_status(fake)  # the default every non-PostgreSQL adapter has
+    r = client.get("/api/targets/pg1/replication", headers=H("tok-bob"))
+    assert r.status_code == 501 and "not available" in r.json()["detail"]

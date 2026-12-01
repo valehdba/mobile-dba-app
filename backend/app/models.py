@@ -84,3 +84,56 @@ class WaitSummary(BaseModel):
     window_seconds: float  # span from first to last sample
     avg_active_sessions: float
     groups: list[WaitTypeGroup]
+
+
+Severity = Literal["ok", "warning", "critical"]
+
+
+class ReplicaInfo(BaseModel):
+    """A standby as seen from the server it streams from (pg_stat_replication)."""
+
+    name: str
+    client: str | None = None
+    state: str | None = None  # streaming, catchup, startup, backup, stopping
+    sync_state: str | None = None  # async, potential, sync, quorum
+    sent_lag_bytes: int | None = None
+    write_lag_bytes: int | None = None
+    flush_lag_bytes: int | None = None
+    replay_lag_bytes: int | None = None
+    write_lag_seconds: float | None = None
+    flush_lag_seconds: float | None = None
+    replay_lag_seconds: float | None = None
+    severity: Severity = "ok"
+    issues: list[str] = Field(default_factory=list)
+
+
+class SlotInfo(BaseModel):
+    slot_name: str
+    slot_type: str
+    active: bool
+    retained_bytes: int | None = None  # WAL kept on disk for this slot
+    wal_status: str | None = None  # reserved, extended, unreserved, lost
+    safe_wal_size: int | None = None
+    severity: Severity = "ok"
+    issues: list[str] = Field(default_factory=list)
+
+
+class StandbyInfo(BaseModel):
+    """This server's own view when it is a standby."""
+
+    receiver_status: str | None = None  # None: no WAL receiver running
+    sender_host: str | None = None
+    replay_lag_seconds: float | None = None  # 0 when everything received has been replayed
+    last_replay_age_seconds: float | None = None  # raw age of the last replayed commit (grows on an idle primary)
+    replay_backlog_bytes: int | None = None  # received but not yet replayed
+    replay_paused: bool = False
+    severity: Severity = "ok"
+    issues: list[str] = Field(default_factory=list)
+
+
+class ReplicationStatus(BaseModel):
+    role: Literal["primary", "standby"]
+    severity: Severity
+    replicas: list[ReplicaInfo] = Field(default_factory=list)
+    slots: list[SlotInfo] = Field(default_factory=list)
+    standby: StandbyInfo | None = None

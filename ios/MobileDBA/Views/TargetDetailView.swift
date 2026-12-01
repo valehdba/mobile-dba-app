@@ -43,8 +43,9 @@ struct TargetDetailView: View {
         .navigationTitle(target.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if target.kind == .postgres {  // wait-event summary is PostgreSQL-only for now
-                ToolbarItem(placement: .primaryAction) {
+            if target.kind == .postgres {  // wait events and replication are PostgreSQL-only for now
+                ToolbarItemGroup(placement: .primaryAction) {
+                    NavigationLink { ReplicationView(target: target) } label: { Image(systemName: "arrow.left.arrow.right") }
                     NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
                 }
             }

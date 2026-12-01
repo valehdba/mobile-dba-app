@@ -137,6 +137,28 @@ and closing S1 is the rollback. `v$session` is per instance: on RAC connect to o
 
 Without an Oracle server, `tests/test_oracle_rows.py` still covers the adapter's row mapping and the tree built from it.
 
+## Replication lag (PostgreSQL)
+
+`GET /api/targets/{id}/replication` works against a primary or a standby (the app shows it from the arrows icon in the
+database toolbar). On a **primary** it lists each standby (`pg_stat_replication`: state, sync mode, lag in bytes and
+seconds) and every replication slot with the WAL it retains (`pg_replication_slots`, including an inactive slot that
+holds WAL, the classic disk-full outage). On a **standby** it reports the WAL receiver status, the replay backlog, replay
+lag and whether replay is paused. "Caught up" (everything received is replayed) counts as zero lag even on an idle primary,
+so a quiet system does not look broken. The role needs `pg_monitor` to see all `pg_stat_replication` columns.
+
+Every item gets a severity from fixed thresholds in `app/db/replication.py`:
+
+| | warning | critical |
+|---|---|---|
+| replay lag | >= 10 s or >= 100 MiB behind | >= 60 s or >= 1 GiB behind |
+| standby | not streaming, receiver down, replay paused | |
+| slot | inactive; WAL needed may be removed (`unreserved`) | retains >= 10 GiB, inactive and retains >= 1 GiB, or WAL lost |
+
+`backend/scripts/replication_lab.py` proves it against real servers: it builds a throwaway primary and streaming standby
+from local PostgreSQL 14+ binaries (temp dir, 127.0.0.1 only, random ports, trust auth, all deleted afterwards), pauses
+replay while writing ~270 MB of WAL, resumes, then stops the standby to leave the slot inactive, and checks the gateway's
+real SQL at each stage (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
+
 ## Build the app
 
 Requires full Xcode (15+). Then:
@@ -155,6 +177,7 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 | GET | `/api/targets/{id}/long-running?min_seconds=60` | active / idle-in-transaction over threshold |
 | GET | `/api/targets/{id}/blocking` | blockers and blocked sessions (flat) |
 | GET | `/api/targets/{id}/wait-events?samples=5&interval_ms=200` | PostgreSQL: average active sessions by wait type/event, sampled (`samples * interval_ms <= 5000`); Oracle returns 501 |
+| GET | `/api/targets/{id}/replication` | PostgreSQL: standbys, replication slots and lag with a severity per item; works on a primary or a standby; Oracle returns 501 |
 | GET | `/api/targets/{id}/lock-tree` | blocking chains as a nested tree (root blocker → who it blocks → …) |
 | POST | `/api/targets/{id}/sessions/{sid}/kill` | `{mode, confirm, dry_run}` |
 | PUT | `/api/devices` | register APNs device token `{token, sandbox}` |
@@ -162,6 +185,6 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 
 ## Roadmap
 
-1. Replication lag, top SQL (wait-event summary is done for PostgreSQL; Oracle `v$session` wait classes next)
+1. Top SQL (`pg_stat_statements`); replication-lag push alerts; Oracle: wait classes and Data Guard lag
 2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

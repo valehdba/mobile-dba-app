@@ -94,6 +94,10 @@ struct APIClient {
         return try Self.decoder.decode(WaitSummary.self, from: await request(path))
     }
 
+    func replication(target: String) async throws -> ReplicationStatus {
+        try Self.decoder.decode(ReplicationStatus.self, from: await request("/api/targets/\(target)/replication"))
+    }
+
     func blocking(target: String) async throws -> [DBSession] {
         try Self.decoder.decode([DBSession].self, from: await request("/api/targets/\(target)/blocking"))
     }

@@ -7,7 +7,8 @@ from psycopg.rows import dict_row
 
 from app.config import Target
 from app.db.base import Adapter, link_blockers
-from app.models import DBSession
+from app.db.replication import build_status
+from app.models import DBSession, ReplicationStatus
 
 SESSIONS_SQL = """
 SELECT pid::text AS id,
@@ -52,6 +53,49 @@ def sample_waits(conn: psycopg.Connection, samples: int, interval_ms: int) -> li
     return out
 
 
+# {cur} is the server's own WAL position: pg_current_wal_lsn() on a primary, the replay LSN on a standby
+# (pg_current_wal_lsn() raises during recovery). pg_stat_replication needs pg_monitor or superuser for full detail.
+REPLICAS_SQL = """
+SELECT application_name AS name, client_addr::text AS client, state, sync_state,
+       pg_wal_lsn_diff({cur}, sent_lsn)::bigint   AS sent_lag_bytes,
+       pg_wal_lsn_diff({cur}, write_lsn)::bigint  AS write_lag_bytes,
+       pg_wal_lsn_diff({cur}, flush_lsn)::bigint  AS flush_lag_bytes,
+       pg_wal_lsn_diff({cur}, replay_lsn)::bigint AS replay_lag_bytes,
+       EXTRACT(EPOCH FROM write_lag)::float8      AS write_lag_seconds,
+       EXTRACT(EPOCH FROM flush_lag)::float8      AS flush_lag_seconds,
+       EXTRACT(EPOCH FROM replay_lag)::float8     AS replay_lag_seconds
+  FROM pg_stat_replication
+"""
+
+SLOTS_SQL = """
+SELECT slot_name, slot_type, active,
+       pg_wal_lsn_diff({cur}, restart_lsn)::bigint AS retained_bytes,
+       wal_status, safe_wal_size::bigint AS safe_wal_size
+  FROM pg_replication_slots
+"""
+
+# Caught up (everything received is replayed) means no lag, even if the last commit is old (idle primary).
+STANDBY_SQL = """
+SELECT (SELECT status FROM pg_stat_wal_receiver LIMIT 1)      AS receiver_status,
+       (SELECT sender_host FROM pg_stat_wal_receiver LIMIT 1) AS sender_host,
+       CASE WHEN pg_last_wal_receive_lsn() = pg_last_wal_replay_lsn() THEN 0
+            ELSE EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()) END::float8 AS replay_lag_seconds,
+       EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp())::float8 AS last_replay_age_seconds,
+       pg_wal_lsn_diff(pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn())::bigint AS replay_backlog_bytes,
+       pg_is_wal_replay_paused() AS replay_paused
+"""
+
+
+def fetch_replication(conn: psycopg.Connection) -> ReplicationStatus:
+    """Replication status of the server `conn` points at. `conn` must use dict_row."""
+    in_recovery = conn.execute("SELECT pg_is_in_recovery() AS r").fetchone()["r"]
+    cur = "pg_last_wal_replay_lsn()" if in_recovery else "pg_current_wal_lsn()"
+    replicas = conn.execute(REPLICAS_SQL.format(cur=cur)).fetchall()
+    slots = conn.execute(SLOTS_SQL.format(cur=cur)).fetchall()
+    standby = conn.execute(STANDBY_SQL).fetchone() if in_recovery else None
+    return build_status("standby" if in_recovery else "primary", replicas, slots, standby)
+
+
 class PostgresAdapter(Adapter):
     def __init__(self, target: Target) -> None:
         self.target = target
@@ -79,6 +123,10 @@ class PostgresAdapter(Adapter):
     def wait_samples(self, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
         with self._connect() as conn:
             return sample_waits(conn, samples, interval_ms)
+
+    def replication_status(self) -> ReplicationStatus:
+        with self._connect() as conn:
+            return fetch_replication(conn)
 
     def kill(self, session_id: str, mode: str) -> str:
         fn = "pg_cancel_backend" if mode == "cancel" else "pg_terminate_backend"
