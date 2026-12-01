@@ -19,6 +19,9 @@ Run the gateway next to the databases and reach it over VPN or a TLS reverse pro
 
 - Read-only by default. `allow_kill: true` must be set per target in `targets.yaml`.
 - Kill endpoint defaults to `dry_run: true`; the app only sends `dry_run: false` after an explicit confirmation dialog.
+- Cancel/terminate in the app needs confirmation **and** Face ID (device passcode as fallback), asked fresh every time.
+  It fails closed: a device with no passcode/biometrics cannot kill. This is a client-side gate against a lost or
+  borrowed unlocked phone; the gateway still trusts the bearer token (per-user tokens are on the roadmap).
 - DB passwords come from environment variables, never from files in git. The app token lives in the iOS Keychain.
 - Use a dedicated low-privilege DB role. PostgreSQL: `pg_monitor` (+ `pg_signal_backend` for kill).
   Oracle: `SELECT` on `v_$session`, `v_$sql` (+ `ALTER SYSTEM` for kill).
@@ -91,5 +94,5 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 ## Roadmap
 
 1. Lock tree view, wait-event summary, replication lag, top SQL
-2. Face ID gate before kill; per-user tokens and audit log
+2. Per-user tokens and audit log; server-side enforcement of the kill approval
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

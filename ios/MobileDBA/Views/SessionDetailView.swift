@@ -63,6 +63,10 @@ struct SessionDetailView: View {
         busy = true
         defer { busy = false }
         do {
+            if !dry {  // dry runs change nothing, so only the real thing is gated
+                let action = killMode == .cancel ? "Cancel query" : "Terminate session"
+                try await BiometricGate.authenticate(reason: "\(action) #\(session.id) on \(target.name)")
+            }
             let r = try await client.kill(target: target.id, sessionID: session.id, mode: killMode, dryRun: dry)
             message = r.message
             if r.executed { await onChanged(); dismiss() }
