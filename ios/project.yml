@@ -14,6 +14,7 @@ targets:
     info:
       path: MobileDBA/Info.plist
       properties:
+        NSLocalNetworkUsageDescription: "Connects to your DBA gateway on the local network."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true   # lets the app reach a gateway on localhost / the LAN over http while developing
     entitlements:

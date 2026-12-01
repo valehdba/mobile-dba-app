@@ -292,6 +292,58 @@ preload the gateway and `-skipPush YES` skips the notification prompt; the UI te
 `docs/screenshots/*.png`. It needs Xcode with an iOS Simulator runtime (`xcodebuild -downloadPlatform iOS`), XcodeGen and
 `backend/.venv`; on failure it keeps its logs and the test saves a `FAIL-*.png` plus the UI hierarchy (git-ignored).
 
+## Run on a real iPhone (with real push notifications)
+
+The app runs in the Simulator without any of this. To try it on your phone, including push, you need things only you can set
+up. Do these once:
+
+1. **Apple Developer Program membership** (paid). Push notifications do not work with a free account.
+2. **Your Team ID**: developer.apple.com > Account > Membership details (10 characters, like `ABCDE12345`).
+3. **Xcode signed in**: Xcode > Settings > Accounts > add your Apple ID. This Mac needs a signing identity; Xcode creates it.
+4. **The iPhone**: connect it by USB, unlock it, tap **Trust**. Turn on **Settings > Privacy & Security > Developer Mode** and
+   restart the phone (if the switch is missing, open Xcode > Window > Devices and Simulators with the phone connected, once).
+5. **An APNs key**: developer.apple.com > Certificates, Identifiers & Profiles > **Keys** > + > name it, tick **Apple Push
+   Notifications service (APNs)** > Continue > Register > **Download** the `.p8` (Apple lets you download it exactly once) and
+   note its **Key ID**. Keep the file outside this repo and private: `chmod 600 ~/AuthKey_XXXXXXXXXX.p8`.
+6. **Bundle ID**: `az.postgresql.mobiledba` must be free under your team. If Xcode says it is taken, change it in
+   `ios/project.yml` and pass `BUNDLE_ID=...` to the script. The same ID is the APNs topic.
+
+Then, with the phone and this Mac on the **same network** (no guest Wi-Fi / client isolation; a VPN can also get in the way):
+
+```bash
+export APNS_KEY_PATH=~/AuthKey_XXXXXXXXXX.p8 APNS_KEY_ID=XXXXXXXXXX
+scripts/run_on_device.sh --team ABCDE12345 --dry-run   # checks the phone, Developer Mode, key; builds nothing
+scripts/run_on_device.sh --team ABCDE12345             # build, install, start the demo lab, launch the app
+```
+
+`--no-push` skips the key and tries everything except notifications. On the phone, the first time: if iOS says the developer is
+untrusted, trust your Apple ID under Settings > General > VPN & Device Management; **Allow** Local Network (the app talks to the
+demo gateway on this Mac) and **Allow** Notifications. The app opens already pointed at the gateway (a debug-build hook; the
+URL and token are remembered, so you can reopen it later from the home screen while the lab is running).
+
+In push mode the lab waits for the phone to register and only then creates the trouble, so the alerts arrive while the phone is
+listening: replication (about 30 s), blocking (about 40 s), then long-running (about 70 s), each once, as notifications titled
+like `Blocking on Demo primary`. Tap into the app to see the same thing on screen; Ctrl-C stops everything and deletes the lab.
+
+The lab listens on **all interfaces** while it runs, so anyone on that network with the token can use it, including cancel and
+terminate on the *demo* primary. The database is a throwaway; stop it when you are done.
+
+If a push does not arrive, the lab prints the gateway's complaint as `[gateway] APNs <status> <reason>`:
+
+| Message | Usually means |
+|---|---|
+| `403 InvalidProviderToken` | wrong `APNS_KEY_ID` or team, or the key is not an APNs key, or the `.p8` is not the one for that Key ID |
+| `403 ExpiredProviderToken` | this Mac's clock is wrong |
+| `400 BadDeviceToken` | environment mismatch: Debug builds use the APNs sandbox, App Store / TestFlight builds use production |
+| `400 DeviceTokenNotForTopic` | `APNS_TOPIC` is not the app's bundle ID |
+| `410 Unregistered` | the app was deleted; the gateway forgets that device |
+| nothing at all | notifications not allowed on the phone, or Focus mode is on; or the phone never registered (look for "Phone registered") |
+
+Status: the chain **registration -> trouble created -> alert detected -> request sent to Apple** has been run end to end with a
+fake key (Apple answers `403 InvalidProviderToken`, as it should for a key it has never seen), and the script's refusals and the
+app's environment hook are verified in the Simulator. Build, install and launch on a physical phone, and real push delivery, have
+**not** been run yet.
+
 ## Build the app
 
 Requires full Xcode (15+). Then:

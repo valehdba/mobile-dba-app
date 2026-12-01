@@ -11,7 +11,13 @@ Two targets are served: "Demo primary" (operator token, kill enabled, so you can
 "Demo standby". Uses local PostgreSQL 14+ binaries, a temp directory, 127.0.0.1 only, trust auth. Ctrl-C stops and
 deletes everything. Nothing touches any real server.
 
-Usage: python scripts/demo_lab.py [--pg-bin DIR] [--gateway-port 18080] [--ready-file PATH] [--dry-run]
+Real-phone mode:  --lan makes the gateway reachable from your iPhone on the same network (it listens on all interfaces,
+so anyone on that network with the token could use it: the database is a throwaway, but be aware). --push also turns on
+alerts for "Demo primary" (blocking >= 30 s, long-running >= 60 s, replication warning; polled every 10 s) and waits for
+your phone to register BEFORE creating the trouble, so the pushes arrive while the phone is listening. It needs the APNS_*
+environment variables (see README, "Run on a real iPhone").
+
+Usage: python scripts/demo_lab.py [--pg-bin DIR] [--gateway-port 18080] [--ready-file PATH] [--lan] [--push] [--dry-run]
 """
 from __future__ import annotations
 
@@ -21,6 +27,7 @@ import os
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -116,6 +123,25 @@ class Activity:
             t.join(timeout=5)
 
 
+def lan_ip() -> str:
+    """The address other devices on this network can reach us at (the default-route interface)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))  # no packet is sent; this just picks the outgoing interface
+            return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
+def apns_problems() -> list[str]:
+    missing = [v for v in ("APNS_KEY_PATH", "APNS_KEY_ID", "APNS_TEAM_ID") if not os.environ.get(v)]
+    problems = [f"{v} is not set" for v in missing]
+    key = os.environ.get("APNS_KEY_PATH")
+    if key and not Path(key).is_file():
+        problems.append(f"APNS_KEY_PATH does not point at a file: {key}")
+    return problems
+
+
 def seed_replication(primary: rl.Cluster, standby: rl.Cluster) -> None:
     p = psycopg.connect(host="127.0.0.1", port=primary.port, user="postgres", dbname="postgres", autocommit=True)
     s = psycopg.connect(host="127.0.0.1", port=standby.port, user="postgres", dbname="postgres", autocommit=True)
@@ -160,8 +186,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pg-bin", help="directory with initdb, pg_ctl, pg_basebackup (default: auto-detect)")
     ap.add_argument("--gateway-port", type=int, default=18080)
     ap.add_argument("--ready-file", help="write {url, token} here (mode 600) once everything is up")
+    ap.add_argument("--lan", action="store_true", help="listen on all interfaces so a phone on this network can connect")
+    ap.add_argument("--push", action="store_true",
+                    help="enable push alerts and create the trouble only after a phone registers (needs APNS_* env)")
     ap.add_argument("--dry-run", action="store_true", help="show the plan; create nothing")
     args = ap.parse_args(argv)
+    if args.push and not args.lan:
+        args.lan = True  # a phone cannot reach 127.0.0.1
+    if args.push and (problems := apns_problems()):
+        log("--push needs the APNs settings: " + "; ".join(problems))
+        return 2
 
     pg_bin = rl.find_pg_bin(args.pg_bin)
     if pg_bin is None:
@@ -169,7 +203,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     log(f"Using {rl.run([pg_bin / 'initdb', '--version']).strip()} from {pg_bin}")
     log("Plan: temp dir, a primary and a standby on random 127.0.0.1 ports, activity and ~270 MB of scratch WAL,")
-    log(f"      the gateway on 127.0.0.1:{args.gateway_port}. Ctrl-C stops and deletes everything.")
+    where = f"{lan_ip()}:{args.gateway_port} (ALL interfaces, token-protected)" if args.lan else f"127.0.0.1:{args.gateway_port}"
+    log(f"      the gateway on {where}. Ctrl-C stops and deletes everything.")
+    if args.push:
+        log("      Push mode: the trouble is created only after a phone registers, then alerts arrive within about a minute.")
     if args.dry_run:
         log("Dry run: nothing created.")
         return 0
@@ -190,29 +227,46 @@ def main(argv: list[str] | None = None) -> int:
         standby.start(f"-c cluster_name=replica-1 {PRELOAD}")  # shows up as the standby's name on the primary
         log(f"primary :{primary.port}, standby :{standby.port}")
 
-        activity = Activity(primary)
-        activity.start()
-        seed_replication(primary, standby)
-        seed_workload(primary)
+        def create_trouble() -> None:
+            nonlocal activity
+            activity = Activity(primary)
+            activity.start()
+            seed_replication(primary, standby)
+            seed_workload(primary)
+
+        if not args.push:
+            create_trouble()  # normal mode: everything is already wrong when the app connects
 
         token = secrets.token_urlsafe(32)
         (tmp / "users.yaml").write_text(yaml.safe_dump({"users": [
             {"name": "demo", "role": "operator", "targets": ["*"], "token_sha256": hash_token(token)}]}))
         (tmp / "targets.yaml").write_text(yaml.safe_dump({"targets": [
             {"id": "demo-primary", "name": "Demo primary", "kind": "postgres", "host": "127.0.0.1", "port": primary.port,
-             "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD", "allow_kill": True},
+             "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD", "allow_kill": True,
+             **({"alert_blocking_seconds": 30, "alert_long_running_seconds": 60, "alert_replication": "warning"}
+                if args.push else {})},
             {"id": "demo-standby", "name": "Demo standby", "kind": "postgres", "host": "127.0.0.1", "port": standby.port,
              "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD"}]}))
         env = {**os.environ, "MOBILE_DBA_TARGETS": str(tmp / "targets.yaml"), "MOBILE_DBA_USERS": str(tmp / "users.yaml"),
-               "MOBILE_DBA_STATE_DIR": str(tmp / "state"), "DEMO_PG_PASSWORD": "unused-trust-auth"}
-        gateway = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
+               "MOBILE_DBA_STATE_DIR": str(tmp / "state"), "DEMO_PG_PASSWORD": "unused-trust-auth",
+               **({"MOBILE_DBA_POLL_SECONDS": "10",
+                   "APNS_TOPIC": os.environ.get("APNS_TOPIC", "az.postgresql.mobiledba")}  # the app's bundle id
+                  if args.push else {})}
+        gateway = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
+                                    "--host", "0.0.0.0" if args.lan else "127.0.0.1",
                                     "--port", str(args.gateway_port), "--log-level", "warning"],
                                    cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        url = f"http://127.0.0.1:{args.gateway_port}"
+        url = f"http://{lan_ip() if args.lan else '127.0.0.1'}:{args.gateway_port}"
+
+        def relay_gateway_output() -> None:  # warnings and errors (e.g. APNs rejections) would otherwise be invisible
+            for raw in iter(gateway.stderr.readline, b""):
+                log(f"[gateway] {raw.decode(errors='replace').rstrip()}")
+
+        threading.Thread(target=relay_gateway_output, daemon=True).start()
 
         def up() -> bool:
-            try:
-                return urllib.request.urlopen(f"{url}/healthz", timeout=1).status == 200
+            try:  # always probe loopback: it works whether or not we listen on the LAN
+                return urllib.request.urlopen(f"http://127.0.0.1:{args.gateway_port}/healthz", timeout=1).status == 200
             except OSError:
                 return False
 
@@ -226,9 +280,37 @@ def main(argv: list[str] | None = None) -> int:
         log(f"  Gateway URL : {url}")
         log(f"  Token       : {token}")
         log("Targets: 'Demo primary' (kill enabled, try it) and 'Demo standby'. Ctrl-C to stop and clean up.")
+        if args.lan:
+            log("NOTE: listening on all interfaces. The database is a throwaway, but anyone on this network with the token")
+            log("      can use this gateway (including cancel/terminate on the demo primary) until you press Ctrl-C.")
+        if args.push:
+            devices_file = tmp / "state" / "devices.json"
+
+            def registered() -> bool:
+                try:
+                    return bool(json.loads(devices_file.read_text()))
+                except (OSError, ValueError):
+                    return False
+
+            log("Push mode: open the app on your phone and ALLOW notifications. Waiting for it to register ...")
+            deadline = time.monotonic() + 900
+            while not registered() and not stop.is_set() and time.monotonic() < deadline:
+                if gateway.poll() is not None:
+                    log("gateway exited (see the [gateway] lines above)")
+                    return 2
+                stop.wait(1)
+            if stop.is_set():
+                return 0
+            if not registered():
+                log("No phone registered within 15 minutes; stopping.")
+                return 2
+            log("Phone registered. Creating the trouble now: expect pushes for blocking (~40 s), long-running (~70 s)")
+            log("and replication (~30 s), each once. Watch your lock screen.")
+            create_trouble()
+            log("Trouble created. Pull to refresh in the app to see it; Ctrl-C to stop and clean up.")
         while not stop.is_set():
             if gateway.poll() is not None:
-                log(f"gateway exited: {gateway.stderr.read().decode()[:500]}")
+                log("gateway exited (see the [gateway] lines above)")
                 return 2
             stop.wait(1)
         return 0

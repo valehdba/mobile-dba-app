@@ -26,6 +26,14 @@ final class Settings: ObservableObject {
         #if DEBUG
         // Demo / UI-test hook (debug builds only): launch with `-debugToken <token>` to preload the Keychain.
         if let t = UserDefaults.standard.string(forKey: "debugToken"), !t.isEmpty { Keychain.set(t, for: "apiToken") }
+        // Same, via environment (devicectl: DEVICECTL_CHILD_MOBILE_DBA_BASE_URL / _TOKEN). Unlike the launch arguments above,
+        // these are remembered, so opening the app from the home screen later still finds the gateway.
+        let env = ProcessInfo.processInfo.environment
+        if let url = env["MOBILE_DBA_BASE_URL"], !url.isEmpty {
+            baseURL = url
+            UserDefaults.standard.set(url, forKey: "baseURL")
+        }
+        if let t = env["MOBILE_DBA_TOKEN"], !t.isEmpty { Keychain.set(t, for: "apiToken") }
         #endif
         token = Keychain.get("apiToken") ?? ""
     }
