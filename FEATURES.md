@@ -10,7 +10,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F2 | Database log viewer: `tail -f` style live follow, and search | PG, Oracle | done | Valeh |
 | F3 | Session search and sort: by user, program, database, SQL text; sort by duration / state / user | PG, Oracle | done | proposed |
 | F4 | Status on the databases list: a health dot per saved database (reachable, worst issue) | PG, Oracle | done | proposed |
-| F5 | PostgreSQL health overview: connections vs `max_connections`, transaction ID wraparound age, archiver failures, slot lag, cache hit, longest transaction | PG | todo | proposed |
+| F5 | PostgreSQL health overview: connections vs `max_connections`, transaction ID wraparound age, archiver failures, slot lag, cache hit, longest transaction | PG | done | proposed |
 | F6 | PostgreSQL storage: biggest databases and tables, dead tuples / vacuum needs, unused indexes | PG | todo | proposed |
 | F7 | Oracle Data Guard lag and ASM disk group usage | Oracle | todo | proposed |
 | F8 | Execution plan for a statement (`DBMS_XPLAN.DISPLAY_CURSOR` by SQL_ID; `EXPLAIN` without running it on PG) | PG, Oracle | todo | proposed |
@@ -86,3 +86,6 @@ a second confirmation) before any code.
   the Health screen's, minus the dictionary scans. Checked on a healthy PostgreSQL, one with a failing archiver and a small connection limit, real idle-in-transaction and blocked sessions, Oracle Free 23ai (quick equals
   full, no grants is *limited*, wrong password is *unreachable*) and a dead port. Not testable here: transaction ID age near wraparound (the rule is unit-tested). **For F5:** the PostgreSQL Health screen
   should reuse `PostgresHealth.assess` and add the slower checks (replication slots, cache hit, vacuum).
+- **F5**: `PostgresFullHealth.swift` (model, rules, queries), `PostgresHealthView.swift`; the quick rules from F4 are reused unchanged. Added on top: oldest open transaction, orphaned prepared transactions,
+  dead rows per table, cache hit, deadlocks, autovacuum off, replication (the existing Replication check), WAL size, a note when the user cannot see everyone's sessions. Checked on a normal server and a deliberately
+  broken one (autovacuum off, failing archiver, 30,000 dead rows, an orphaned prepared transaction, an inactive slot) and with a restricted role. **Left for F6:** table and database sizes, bloat estimates, unused indexes.

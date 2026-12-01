@@ -75,6 +75,11 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td align="center"><img src="docs/screenshots/33-session-sort.png" width="230"><br><sub><b>Session sort</b><br>e.g. the session that blocks others, first</sub></td>
     <td align="center"><img src="docs/screenshots/34-status-dots.png" width="230"><br><sub><b>Status on the list</b><br>a dot and the worst problem per database</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/35-postgresql-health.png" width="230"><br><sub><b>PostgreSQL: Health</b><br>what needs attention, worst first</sub></td>
+    <td align="center"><img src="docs/screenshots/36-postgresql-health-vacuum.png" width="230"><br><sub><b>Dead rows, transactions</b><br>the figures behind it</sub></td>
+    <td align="center"><img src="docs/screenshots/37-postgresql-health-ok.png" width="230"><br><sub><b>A healthy server</b><br>says so</sub></td>
+  </tr>
 </table>
 
 ## How it works
@@ -123,7 +128,7 @@ so there is no libpq or Oracle client to install. The database must be reachable
 | Replication | standbys, slots, lag, severities | not available |
 | Top SQL | `pg_stat_statements` | `v$sqlstats` |
 | Tablespaces: usage chart, grow a datafile, add a datafile | not available | `dba_tablespaces`, `dba_data_files`, `dba_free_space`, `dba_temp_files` |
-| Health: instance, limits, recovery area, archiving | not available | `v$instance`, `v$database`, `v$resource_limit`, `v$recovery_file_dest`, `v$archive_dest` |
+| Health overview | connections, transaction ID age, dead rows, prepared transactions, replication, archiver (`pg_stat_*`, `pg_database`) | instance, limits, recovery area, archiving (`v$instance`, `v$resource_limit`, `v$recovery_file_dest`, `v$archive_dest`) |
 | Alert log errors | not available | `v$diag_alert_ext` |
 | RMAN backups | not available | `v$rman_backup_job_details` |
 | Long operations | not available | `v$session_longops` |
@@ -200,6 +205,31 @@ truncation, partial last lines, multi-byte text and refused path tricks.
 ### Lock tree
 
 Blocking chains as a nested tree: the root blocker, who it blocks, who waits on those. The root is the session you would terminate.
+
+### PostgreSQL health (heart icon in a PostgreSQL database's toolbar)
+
+Starts with **what needs attention, worst first**, then the figures: server (version, role, uptime, autovacuum, WAL on disk), connections by state with a
+bar against `max_connections`, transaction ID age of the oldest databases, open and prepared transactions, the tables with the most dead rows, cache hit,
+deadlocks, and a link to Replication. It never changes anything: it will not run a vacuum, roll back a prepared transaction or drop a slot.
+The checks behind the dot on the databases list are part of it; the screen adds the slower ones. Every rule is a fixed, unit-tested threshold:
+
+| Check | Warning | Critical |
+|---|---|---|
+| Connections | >= 80 % of `max_connections` | >= 90 % |
+| Idle in transaction (the oldest session) | 5 min | 30 min |
+| Blocked sessions (the longest wait) | 30 s | 5 min |
+| Transaction ID age (the oldest database) | 1,000 million | 1,500 million (wraparound is near 2,100 million) |
+| Oldest open transaction | 1 h | 6 h |
+| Prepared transactions left open | 1 h | 24 h |
+| Dead rows in a table | >= 20 % and >= 10,000 rows | >= 50 % and >= 100,000 rows |
+| Cache hit (with at least 100,000 block requests) | < 90 % | |
+| Autovacuum switched off | yes | |
+| WAL archiver | | failing (the last failure is newer than the last success) |
+| Replication | the Replication screen's own severity: inactive slot, standby lag, replay paused ... | |
+
+Without `pg_monitor` (or `pg_read_all_stats`) PostgreSQL hides other users' sessions and the WAL directory, so the session figures are lower and "WAL on disk"
+is left out; the screen says so and still works. Verified against PostgreSQL 18, including a server with autovacuum off, a failing archiver, a half-dead table,
+an orphaned prepared transaction and an inactive replication slot. Not verifiable here: transaction ID age near wraparound (the rule is unit-tested).
 
 ### Oracle health (heart icon in an Oracle database's toolbar)
 
