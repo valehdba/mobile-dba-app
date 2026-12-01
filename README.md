@@ -70,6 +70,11 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td></td>
     <td></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/32-session-search.png" width="230"><br><sub><b>Session search</b><br>words, field prefixes, exclusions</sub></td>
+    <td align="center"><img src="docs/screenshots/33-session-sort.png" width="230"><br><sub><b>Session sort</b><br>e.g. the session that blocks others, first</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 ## How it works
@@ -112,7 +117,7 @@ so there is no libpq or Oracle client to install. The database must be reachable
 
 | Screen | PostgreSQL | Oracle |
 |---|---|---|
-| Sessions: All / Long / Blocking / Tree, with a state filter | `pg_stat_activity`, `pg_blocking_pids()` | `v$session` |
+| Sessions: All / Long / Blocking / Tree, with a state filter, search and sort | `pg_stat_activity`, `pg_blocking_pids()` | `v$session` |
 | Database log: tail, follow, search | the server log files (`pg_ls_logdir()`, `pg_read_binary_file()`) | the alert log (`v$diag_alert_ext`) |
 | Wait events | sampled average active sessions by wait type | sampled from `v$session`, by wait class (`CPU` when not waiting) |
 | Replication | standbys, slots, lag, severities | not available |
@@ -133,6 +138,25 @@ On the **All** and **Blocking** lists, the *Show* menu picks which sessions to s
 something right now), **Inactive** (connected and idle, not in a transaction) and, on PostgreSQL, **Idle in transaction** (holding a transaction
 open while doing nothing: the usual cause of blocked vacuum and lock pile-ups). If the filter hides everything, the screen says how many sessions
 it is hiding. Long is already active / idle-in-transaction by definition, and the Tree shows blocking chains only, so the menu is not shown there.
+
+### Session search and sort
+
+The All, Long and Blocking lists have a search bar and a *Sort* menu. Both work on the sessions already fetched (no extra query), after the
+state filter, and a line says "12 of 80 sessions" when they narrow the list. Each matching row says where the search matched ("matches: program").
+
+**Search** looks for every word in the user, database, program, client, state, wait event, SQL text and id (case- and accent-insensitive,
+matched literally, so `%`, `(`, `*` are just characters). Words are ANDed; refine them with:
+
+| Type | Meaning |
+|---|---|
+| `user:app_orders` | only look in one field: `user`, `db`, `app` (`program`), `client` (`host`), `state`, `wait`, `sql` (`query`), `id` (`pid`, `sid`) |
+| `-pg_sleep`  `-user:postgres` | leave out sessions that match |
+| `"select count"` | a phrase with spaces (the keyboard's curly quotes work too) |
+| `id:223,` | part of an Oracle `sid,serial#` |
+
+**Sort**: Default (as fetched), Longest first, Shortest first, User, Database, State (active, then idle in transaction, then idle),
+Blocking others (the most blocked first, then the longest) and Session id (numeric). Sessions with no value for the field go last, and equal
+sessions keep their order.
 
 ### Database log viewer (document icon in the toolbar)
 

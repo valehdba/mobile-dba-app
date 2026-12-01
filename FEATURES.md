@@ -8,7 +8,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 |---|---|---|---|---|
 | F1 | Session state filter: a combobox to show All / Active / Inactive / Idle in transaction | PG, Oracle | done | Valeh |
 | F2 | Database log viewer: `tail -f` style live follow, and search | PG, Oracle | done | Valeh |
-| F3 | Session search and sort: by user, program, database, SQL text; sort by duration / state / user | PG, Oracle | todo | proposed |
+| F3 | Session search and sort: by user, program, database, SQL text; sort by duration / state / user | PG, Oracle | done | proposed |
 | F4 | Status on the databases list: a health dot per saved database (reachable, worst issue) | PG, Oracle | todo | proposed |
 | F5 | PostgreSQL health overview: connections vs `max_connections`, transaction ID wraparound age, archiver failures, slot lag, cache hit, longest transaction | PG | todo | proposed |
 | F6 | PostgreSQL storage: biggest databases and tables, dead tuples / vacuum needs, unused indexes | PG | todo | proposed |
@@ -77,3 +77,8 @@ a second confirmation) before any code.
 - **F2**: `LogViewer.swift` (parsing, severity, search, buffer), `PostgresLog.swift`, `OracleLog.swift`, `LogViewerView.swift`. Checked on PostgreSQL 18 (list, tail,
   follow, truncation reset, rotation notice, plain-text search, refused path tricks, both grant hints) and Oracle Free 23ai (tail, follow with a real `KILL SESSION`
   record, case-insensitive search). Left out on purpose: trace files, the listener log, downloading whole files.
+- **F3**: `SessionSearch.swift` (query parser, matcher, sort orders, one pipeline with the state filter), search bar and Sort menu on the session lists. Checked on a PostgreSQL with sessions
+  from several users, databases and programs, a lock holder and a blocked session (UI test `testSessionSearchAndSort` reads the real on-screen order). The Oracle side is the same
+  client-side code, covered by unit tests with Oracle-shaped sessions (upper-case users, `sid,serial#` ids, `inactive`), not by a live Oracle run this time.
+  Found on the way: iOS turns a typed `"` into curly quotes, so the parser accepts those. **Follow-up:** the database toolbar now holds 4 to 5 icons and the title truncates; group the
+  tools in a menu or a tool row (candidate for F13).
