@@ -12,6 +12,8 @@ Scenarios, each checked against the gateway's real SQL (app.db.postgres.fetch_re
   4. SLOT      standby stopped: the slot goes inactive and keeps WAL         -> warning "slot is inactive", retained grows
   5. ALERTS    throughout, the gateway's real alert poller watches the primary (only APNs is faked):
                healthy -> no push; lag -> exactly one push; recovery -> silence; inactive slot -> one more push.
+  6. MISSING   the standby is an *expected* one: stopping it shows as missing at once and alerts once after the 2-poll
+               grace period; restarting it is silent; stopping it again alerts again.
 
 Usage:  python scripts/replication_lab.py [--pg-bin DIR] [--dry-run]
 Exit codes: 0 pass, 1 a check failed, 2 setup problem (no binaries, initdb failed, ...).
@@ -42,11 +44,14 @@ from psycopg.rows import dict_row  # noqa: E402
 from app.alerts import run_poller  # noqa: E402
 from app.config import Target  # noqa: E402
 from app.db.postgres import PostgresAdapter, fetch_replication  # noqa: E402
+from app.db.replication import apply_expected  # noqa: E402
 from app.devices import DeviceStore  # noqa: E402
 from app.users import UserDirectory, hash_token  # noqa: E402
 
 MiB = 2**20
 SLOT = "lab_slot"
+STANDBY_NAME = "lab-replica"  # cluster_name: becomes the standby's application_name on the primary
+STANDBY_OPTS = f"-c cluster_name={STANDBY_NAME}"
 results: list[tuple[str, bool]] = []
 
 
@@ -119,7 +124,8 @@ class AlertProbe:
                 return True
 
         target = Target(id="lab", name="Lab primary", kind="postgres", user="postgres", password_env="LAB_PG_PASSWORD",
-                        host="127.0.0.1", port=primary.port, database="postgres", alert_replication="warning")
+                        host="127.0.0.1", port=primary.port, database="postgres", alert_replication="warning",
+                        expected_standbys=[STANDBY_NAME], standby_missing_polls=2)
         self._args = ([target], lambda t: PostgresAdapter(t), FakeApns(), devices, UserDirectory(tmp / "users.yaml"), 0.3)
         self._loop = asyncio.new_event_loop()
         self._task: asyncio.Task | None = None
@@ -215,10 +221,36 @@ def scenario(primary: Cluster, standby: Cluster, tmp: Path) -> None:
     check("primary: slot retained WAL grew by >= 50 MiB while inactive", sl.retained_bytes - before >= 50 * MiB,
           f"{before} -> {sl.retained_bytes}")
     check("primary: overall severity not ok", pv.severity != "ok", pv.severity)
-    wait_until(lambda: len(probe.sent) >= 2, 15, "a replication push for the inactive slot")
+    def pushes(text: str) -> list[tuple[str, str]]:
+        return [x for x in probe.sent if text in x[1]]
+
+    def missing_pushes() -> list[tuple[str, str]]:
+        return [x for x in probe.sent if "not connected" in x[1] and STANDBY_NAME in x[1]]
+
+    wait_until(lambda: bool(pushes("lab_slot")), 15, "a replication push for the inactive slot")
+    check("alerts: the inactive slot is reported exactly once", len(pushes("lab_slot")) == 1 and "inactive" in pushes("lab_slot")[0][1],
+          str(probe.sent))
+
+    log("6. MISSING standby (expected by configuration)")
+    view = apply_expected(fetch_replication(p), [STANDBY_NAME])
+    check("view: the stopped standby is shown as missing at once, and the overall severity is critical",
+          view.missing == [STANDBY_NAME] and view.severity == "critical", f"{view.missing} {view.severity}")
+    wait_until(lambda: bool(missing_pushes()), 20, "a push for the missing standby (after the 2-poll grace period)")
+    time.sleep(1.5)  # many more polls: the same problem must not repeat
+    check("alerts: the missing standby is reported exactly once, as critical",
+          len(missing_pushes()) == 1 and missing_pushes()[0][0] == "Replication critical on Lab primary", str(missing_pushes()))
+
+    standby.start(STANDBY_OPTS)  # bring it back
+    wait_until(lambda: any(r.state == "streaming" for r in fetch_replication(p).replicas), 40, "the standby to stream again")
+    view = apply_expected(fetch_replication(p), [STANDBY_NAME])
+    check("view: the returned standby is no longer missing", view.missing == [], str(view.missing))
+    time.sleep(2)
+    check("alerts: its return sends no further 'not connected' push", len(missing_pushes()) == 1, str(missing_pushes()))
+
+    standby.stop("fast")  # and lose it again
+    wait_until(lambda: len(missing_pushes()) == 2, 30, "a second 'not connected' push after it disappears again")
     time.sleep(1.5)
-    check("alerts: exactly one more push, for the inactive slot",
-          len(probe.sent) == 2 and "lab_slot" in probe.sent[1][1] and "inactive" in probe.sent[1][1], str(probe.sent))
+    check("alerts: it disappearing again alerts again, once", len(missing_pushes()) == 2, str(missing_pushes()))
     p.close()
     s.close()
 
@@ -258,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
         primary.start()
         run([pg_bin / "pg_basebackup", "-h", "127.0.0.1", "-p", primary.port, "-U", "postgres", "-D", standby.dir,
              "-R", "-C", "-S", SLOT, "-X", "stream", "--checkpoint=fast"])
-        standby.start()
+        standby.start(STANDBY_OPTS)
         log(f"primary :{primary.port}, standby :{standby.port}, slot {SLOT}")
         scenario(primary, standby, tmp)
     except (RuntimeError, OSError) as exc:

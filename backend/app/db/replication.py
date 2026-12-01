@@ -86,10 +86,40 @@ def rank(severity: str) -> int:
     return _ORDER[severity]
 
 
-def alert_items(status: ReplicationStatus, min_severity: str) -> dict[str, tuple[str, str]]:
-    """Problems worth a push: {key: (severity, description)} for items at or above `min_severity`."""
+def apply_expected(status: ReplicationStatus, expected: list[str] | None) -> ReplicationStatus:
+    """Mark expected standbys that are not connected. A standby matches by application_name or client address
+    (case-insensitive). Missing ones make the overall severity critical. Returns a new status."""
+    if not expected:
+        return status
+    seen = {x.lower() for r in status.replicas for x in (r.name, r.client) if x}
+    missing: list[str] = []
+    for name in expected:
+        if name.strip().lower() not in seen and name not in missing:
+            missing.append(name)
+    if not missing:
+        return status
+    return status.model_copy(update={"missing": missing, "severity": worst([status.severity, "critical"])})
+
+
+def confirm_missing(streaks: dict[str, int], missing: list[str], polls: int) -> list[str]:
+    """Update consecutive-miss counters in place and return the names missing for at least `polls` polls in a row.
+    A name that is present again drops out, so the next disappearance starts counting from zero."""
+    for name in [n for n in streaks if n not in missing]:
+        del streaks[name]
+    for name in missing:
+        streaks[name] = streaks.get(name, 0) + 1
+    return [n for n in missing if streaks[n] >= polls]
+
+
+def alert_items(status: ReplicationStatus, min_severity: str, missing: list[str] | None = None) -> dict[str, tuple[str, str]]:
+    """Problems worth a push: {key: (severity, description)} for items at or above `min_severity`.
+
+    `missing` overrides which missing standbys count (the poller passes only those confirmed over several polls);
+    a missing standby is always critical."""
     floor = max(rank(min_severity), 1)  # an "ok" item is never a problem
     out: dict[str, tuple[str, str]] = {}
+    for name in status.missing if missing is None else missing:
+        out[f"missing:{name}"] = ("critical", f"standby {name} is not connected (expected)")
     for r in status.replicas:
         if rank(r.severity) >= floor:
             label = r.name or r.client or "unnamed"
@@ -138,5 +168,5 @@ def build_status(role: str, replica_rows: list[dict], slot_rows: list[dict], sta
 
     replicas.sort(key=lambda x: (-_ORDER[x.severity], -(x.replay_lag_bytes or 0)))
     slots.sort(key=lambda x: (-_ORDER[x.severity], -(x.retained_bytes or 0)))
-    overall = worst([x.severity for x in replicas] + [x.severity for x in slots] + ([standby.severity] if standby else []))
+    overall = worst([x.severity for x in replicas] + [x.severity for x in slots] + ([standby.severity] if standby else []))  # missing is added later by apply_expected
     return ReplicationStatus(role=role, severity=overall, replicas=replicas, slots=slots, standby=standby)  # type: ignore[arg-type]

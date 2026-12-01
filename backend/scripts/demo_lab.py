@@ -4,7 +4,8 @@
 Point the iPhone app (or the Simulator) at the URL and token it prints. You get, all on localhost:
   * a lock pile-up: orders-api holds a lock; nightly-etl, billing-worker and metabase queue behind it
   * a CPU-bound dashboard query, a sleeping compaction job, and a forgotten idle-in-transaction session
-  * replication lag (standby replay paused, ~270 MB of WAL behind) and an inactive replication slot
+  * replication lag (standby replay paused, ~270 MB of WAL behind), an inactive replication slot, and a configured
+    standby (replica-2) that never connected, shown as missing
   * pg_stat_statements with a small workload: point lookups, updates, a reporting aggregate and a spilling sort
 
 Two targets are served: "Demo primary" (operator token, kill enabled, so you can try cancel/terminate) and
@@ -243,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         (tmp / "targets.yaml").write_text(yaml.safe_dump({"targets": [
             {"id": "demo-primary", "name": "Demo primary", "kind": "postgres", "host": "127.0.0.1", "port": primary.port,
              "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD", "allow_kill": True,
+             "expected_standbys": ["replica-1", "replica-2"],  # replica-2 was "provisioned" but never connects: shows as missing
              **({"alert_blocking_seconds": 30, "alert_long_running_seconds": 60, "alert_replication": "warning"}
                 if args.push else {})},
             {"id": "demo-standby", "name": "Demo standby", "kind": "postgres", "host": "127.0.0.1", "port": standby.port,

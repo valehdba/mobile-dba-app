@@ -63,10 +63,10 @@ echo "Starting the demo lab ..."
 DEMO_PID=$!
 for _ in $(seq 1 90); do
   [[ -s "$WORK/ready.json" ]] && break
-  kill -0 "$DEMO_PID" 2>/dev/null || { cat "$WORK/demo.log"; die "demo lab exited early"; }
+  kill -0 "$DEMO_PID" 2>/dev/null || { KEEP_WORK=1; cat "$WORK/demo.log"; die "demo lab exited early (logs kept)"; }
   sleep 1
 done
-[[ -s "$WORK/ready.json" ]] || die "demo lab did not become ready"
+[[ -s "$WORK/ready.json" ]] || { KEEP_WORK=1; tail -20 "$WORK/demo.log"; die "demo lab did not become ready (logs kept)"; }
 GATEWAY_URL="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['url'])" "$WORK/ready.json")"
 GATEWAY_TOKEN="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])" "$WORK/ready.json")"
 

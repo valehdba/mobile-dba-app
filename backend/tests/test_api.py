@@ -33,7 +33,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         return {"id": i, "name": i.upper(), "kind": "postgres", "user": "u", "password_env": "X",
                 "host": "h", "database": "d", "allow_kill": True}
 
-    (tmp_path / "targets.yaml").write_text(yaml.safe_dump({"targets": [target("pg1"), target("pg2")]}))
+    (tmp_path / "targets.yaml").write_text(yaml.safe_dump({"targets": [
+        target("pg1"), {**target("pg2"), "expected_standbys": ["replica-1", "10.0.0.9"]}]}))
     (tmp_path / "users.yaml").write_text(yaml.safe_dump({"users": [
         _user("alice", "operator", "tok-alice"),
         _user("bob", "viewer", "tok-bob"),
@@ -201,7 +202,8 @@ def test_replication_endpoint_and_oracle_501(env):
     client, fake, _ = env
     fake.replication_status = lambda: build_status("primary", [], [], None)
     r = client.get("/api/targets/pg1/replication", headers=H("tok-bob"))
-    assert r.status_code == 200 and r.json() == {"role": "primary", "severity": "ok", "replicas": [], "slots": [], "standby": None}
+    assert r.status_code == 200 and r.json() == {"role": "primary", "severity": "ok", "replicas": [], "slots": [], "standby": None,
+                                                 "missing": []}
     assert client.get("/api/targets/pg1/replication", headers=H("tok-carol")).status_code == 404
     assert client.get("/api/targets/pg1/replication").status_code == 401
 
@@ -255,3 +257,16 @@ def test_top_sql_accepts_new_orderings_and_maps_unsupported_to_422(env):
     fake.top_sql = unsupported
     r = client.get("/api/targets/pg1/top-sql?order_by=wal", headers=H("tok-bob"))
     assert r.status_code == 422 and "not available for Oracle" in r.json()["detail"]
+
+
+def test_replication_endpoint_marks_expected_standbys_that_are_missing(env):
+    from app.db.replication import build_status
+
+    client, fake, _ = env
+    replica = {"name": "replica-1", "client": "10.0.0.2", "state": "streaming", "sync_state": "async",
+               "sent_lag_bytes": 0, "write_lag_bytes": 0, "flush_lag_bytes": 0, "replay_lag_bytes": 0,
+               "write_lag_seconds": None, "flush_lag_seconds": None, "replay_lag_seconds": None}
+    fake.replication_status = lambda: build_status("primary", [replica], [], None)
+    j = client.get("/api/targets/pg2/replication", headers=H("tok-bob")).json()  # pg2 expects replica-1 and 10.0.0.9
+    assert j["missing"] == ["10.0.0.9"] and j["severity"] == "critical"  # replica-1 is connected; the other is not
+    assert client.get("/api/targets/pg1/replication", headers=H("tok-bob")).json()["missing"] == []  # pg1 expects nothing

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from app.apns import ApnsClient
 from app.config import Target
 from app.db.base import Adapter, filter_long_running
-from app.db.replication import new_alerts, rank, alert_items, worst
+from app.db.replication import alert_items, apply_expected, confirm_missing, new_alerts, rank, worst
 from app.devices import DeviceStore
 from app.fmt import fmt_duration
 from app.models import DBSession, ReplicationStatus
@@ -106,6 +106,7 @@ class PollState:
     blocking: dict[str, set[str]] = field(default_factory=dict)  # root blocker ids
     long: dict[str, set[str]] = field(default_factory=dict)  # session ids
     replication: dict[str, dict[str, str]] = field(default_factory=dict)  # item key -> worst severity notified
+    missing_streak: dict[str, dict[str, int]] = field(default_factory=dict)  # target -> expected standby -> polls missing
 
 
 async def _poll_sessions(t: Target, adapter: Adapter, st: PollState, apns: ApnsClient, devices: DeviceStore,
@@ -141,7 +142,9 @@ async def _poll_replication(t: Target, adapter: Adapter, st: PollState, apns: Ap
     except Exception as exc:
         log.warning("replication poll failed on %s: %s", t.id, type(exc).__name__)
         return  # keep `seen`: a failed poll is not a recovery
-    fresh, st.replication[t.id] = new_alerts(alert_items(status, t.alert_replication or "critical"),
+    status = apply_expected(status, t.expected_standbys)
+    confirmed = confirm_missing(st.missing_streak.setdefault(t.id, {}), status.missing, t.standby_missing_polls)
+    fresh, st.replication[t.id] = new_alerts(alert_items(status, t.alert_replication or "critical", confirmed),
                                              st.replication.get(t.id, {}))
     if fresh:  # one push per target per poll for everything new
         log.info("replication alert target=%s items=%d", t.id, len(fresh))
@@ -162,7 +165,7 @@ async def run_poller(
             adapter = adapter_for(t)
             if t.alert_blocking_seconds is not None or t.alert_long_running_seconds is not None:
                 await _poll_sessions(t, adapter, st, apns, devices, directory)
-            if t.alert_replication is not None:
+            if t.alert_replication is not None or t.expected_standbys:
                 await _poll_replication(t, adapter, st, apns, devices, directory)
         await asyncio.sleep(interval)
 

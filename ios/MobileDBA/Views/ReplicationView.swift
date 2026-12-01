@@ -22,6 +22,19 @@ struct ReplicationView: View {
                         Text(st.severity.rawValue.capitalized).foregroundStyle(st.severity.color)
                     }
                 }
+                if !st.missing.isEmpty {
+                    Section("Missing standbys") {
+                        ForEach(st.missing, id: \.self) { name in
+                            HStack {
+                                Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(name).font(.headline)
+                                    Text("Expected by the gateway configuration, but not connected").font(.footnote).foregroundStyle(.red)
+                                }
+                            }
+                        }
+                    }
+                }
                 if let sb = st.standby {
                     Section("This server is a standby") {
                         LabeledContent("WAL receiver", value: sb.receiverStatus ?? "not running")

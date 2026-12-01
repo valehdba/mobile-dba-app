@@ -137,6 +137,7 @@ class ReplicationStatus(BaseModel):
     replicas: list[ReplicaInfo] = Field(default_factory=list)
     slots: list[SlotInfo] = Field(default_factory=list)
     standby: StandbyInfo | None = None
+    missing: list[str] = Field(default_factory=list)  # expected standbys (target config) that are not connected
 
 
 # gets = logical reads (both engines); cpu = CPU time (Oracle only); temp / wal = PostgreSQL only.

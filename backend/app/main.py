@@ -16,6 +16,7 @@ from app.config import Target, load_targets
 from app.db.base import Adapter, UnsupportedOrder, build_lock_tree, filter_blocking, filter_long_running
 from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
+from app.db.replication import apply_expected
 from app.db.waits import summarize
 from app.devices import TOKEN_RE, DeviceStore
 from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, OrderBy, ReplicationStatus, TargetInfo, TopSql, WaitSummary
@@ -58,6 +59,7 @@ async def lifespan(_: FastAPI):
         if t.alert_blocking_seconds is not None
         or t.alert_long_running_seconds is not None
         or t.alert_replication is not None
+        or bool(t.expected_standbys)
     ]
     cfg = ApnsConfig.from_env()
     if watched and cfg is None:
@@ -205,7 +207,7 @@ def wait_events(
 def replication(t: Target = Depends(get_target)) -> ReplicationStatus:
     """Standbys, replication slots and lag. Works on a primary or a standby (PostgreSQL)."""
     try:
-        return adapter_for(t).replication_status()
+        return apply_expected(adapter_for(t).replication_status(), t.expected_standbys)  # shown at once, no grace period
     except NotImplementedError:
         raise HTTPException(status_code=501, detail=f"replication status is not available for {t.kind} yet")
     except Exception as exc:

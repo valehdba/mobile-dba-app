@@ -14,7 +14,7 @@ queries, find blocking chains, and (optionally) cancel/terminate a session.
   <tr>
     <td align="center"><img src="docs/screenshots/04-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-gated cancel/terminate</sub></td>
     <td align="center"><img src="docs/screenshots/05-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
-    <td align="center"><img src="docs/screenshots/06-replication.png" width="230"><br><sub><b>Replication</b><br>standbys and slots with severity</sub></td>
+    <td align="center"><img src="docs/screenshots/06-replication.png" width="230"><br><sub><b>Replication</b><br>standbys, slots, and expected standbys that are missing</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/07-top-sql.png" width="230"><br><sub><b>Top SQL</b><br>costliest statements, ranked by total time, calls, spills ...</sub></td>
@@ -99,8 +99,23 @@ slot first reaches that level, or escalates from warning to critical. A problem 
 between warning and critical stays quiet; once it clears, a recurrence alerts again. Several new problems found in one poll
 are batched into one push per target, titled with the worst severity, e.g. `Replication critical on PG prod` /
 `slot lab_slot: slot is inactive; retains 2.1 GiB of WAL`. A failed poll (database unreachable) is not treated as a recovery.
-Pushes name standbys and slots (infrastructure), never SQL. Not covered: a standby that disappears entirely with no
-replication slot behind it, because the gateway has no list of expected standbys; an inactive slot is caught.
+Pushes name standbys and slots (infrastructure), never SQL.
+
+**A standby that disappears** is caught by listing the standbys you expect on the target (the gateway cannot otherwise know
+which should exist):
+
+```yaml
+- id: pg-prod-1
+  expected_standbys: [replica-1, 10.0.0.12]   # application_name (cluster_name) or client address, case-insensitive
+  standby_missing_polls: 2                    # consecutive polls it must be missing before a push (default 2)
+```
+
+A listed standby that is not in `pg_stat_replication` shows on the replication screen as a critical **missing standby** at once.
+The push waits for `standby_missing_polls` polls in a row (about a minute at the default 30 s), so a reconnect blip pages
+nobody; a failed poll counts as neither a miss nor a recovery. It alerts once, stays quiet while it is still gone and when it
+returns, and alerts again if it disappears again. A missing standby is always critical, and `expected_standbys` alone is enough
+to turn the alert on (`alert_replication` is then only needed for the warning-level lag and slot alerts). Name the standby by
+setting `cluster_name` (or `application_name` in `primary_conninfo`) on it; otherwise it appears as `walreceiver`.
 All three alert types are optional and independent per target.
 
 Setup (needs a paid Apple Developer account):
@@ -189,7 +204,9 @@ Every item gets a severity from fixed thresholds in `app/db/replication.py`:
 from local PostgreSQL 14+ binaries (temp dir, 127.0.0.1 only, random ports, trust auth, all deleted afterwards), pauses
 replay while writing ~270 MB of WAL, resumes, then stops the standby to leave the slot inactive, and checks the gateway's
 real SQL at each stage. The real alert poller runs against the primary throughout (only APNs is faked) and the lab asserts
-exactly one push for the lag, silence on recovery, and one more for the inactive slot (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
+exactly one push for the lag, silence on recovery, one for the inactive slot, one for the standby it is told to expect once
+that standby is gone, silence when it returns, and a second push when it disappears again (27 checks; `--dry-run` shows the plan;
+`--pg-bin DIR` or `PG_BIN` picks the binaries).
 
 ## Top SQL (PostgreSQL and Oracle)
 
@@ -371,6 +388,6 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 
 ## Roadmap
 
-1. Alert when a standby disappears (expected-standby list); Oracle: wait classes, Data Guard lag, RAC (`gv$`); test other Oracle versions (12c, 19c)
+1. Oracle: wait classes, Data Guard lag, RAC (`gv$`); test other Oracle versions (12c, 19c)
 2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

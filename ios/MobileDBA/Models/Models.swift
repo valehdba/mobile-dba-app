@@ -162,6 +162,7 @@ struct ReplicationStatus: Codable {
     let replicas: [ReplicaInfo]
     let slots: [SlotInfo]
     let standby: StandbyInfo?
+    let missing: [String]       // expected standbys (configured on the gateway) that are not connected
 }
 
 /// Binary units spelled like the gateway's own messages ("253.1 MiB"), so the app and the server text agree.

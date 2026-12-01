@@ -13,6 +13,8 @@ targets:
     alert_blocking_seconds: 30   # push alert when a session waits on a blocker >= 30s
     alert_long_running_seconds: 600   # push alert when a session runs / idles in a txn >= 10 min
     alert_replication: warning        # push when a standby or replication slot reaches warning (or: critical)
+    expected_standbys: [replica-1]    # application_name or client address; shown as missing, and a push after 2 polls
+    standby_missing_polls: 2          # consecutive polls a standby must be missing before it alerts (default 2)
 
   - id: ora-prod-1
     name: Oracle prod
