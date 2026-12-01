@@ -67,6 +67,8 @@ struct OracleHealthView: View {
                             subtitle: h.lastBackupAgeSeconds.map { "last success \(Backups.age($0)) ago" } ?? (h.backupsReadable ? "none recorded" : nil))
                     }
                     .accessibilityIdentifier("link-backups")
+                    NavigationLink { OracleStandbyView(target: target) } label: { Label("Data Guard and ASM", systemImage: "externaldrive.connected.to.line.below") }
+                        .accessibilityIdentifier("link-standby")
                     NavigationLink { LongOpsView(target: target) } label: { Label("Long operations", systemImage: "hourglass") }
                         .accessibilityIdentifier("link-longOps")
                     NavigationLink { AccountsView(target: target) } label: {

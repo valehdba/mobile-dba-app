@@ -12,7 +12,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F4 | Status on the databases list: a health dot per saved database (reachable, worst issue) | PG, Oracle | done | proposed |
 | F5 | PostgreSQL health overview: connections vs `max_connections`, transaction ID wraparound age, archiver failures, slot lag, cache hit, longest transaction | PG | done | proposed |
 | F6 | PostgreSQL storage: biggest databases and tables, dead tuples / vacuum needs, unused indexes | PG | done | proposed |
-| F7 | Oracle Data Guard lag and ASM disk group usage | Oracle | todo | proposed |
+| F7 | Oracle Data Guard lag and ASM disk group usage | Oracle | done | proposed |
 | F8 | Execution plan for a statement (`DBMS_XPLAN.DISPLAY_CURSOR` by SQL_ID; `EXPLAIN` without running it on PG) | PG, Oracle | todo | proposed |
 | F9 | Auto-refresh (5 / 10 / 30 s) on the session lists, with a pause switch | PG, Oracle | todo | proposed |
 | F10 | Share a snapshot: copy sessions or the lock tree as text for a ticket or chat | PG, Oracle | todo | proposed |
@@ -114,3 +114,4 @@ Out of scope for now: SSH keys (password login only, as requested; a key is safe
 - **F16**: `SSHConnection.swift` (swift-nio-ssh engine, host-key trust on first use, one password attempt), `SSHSession.swift` (SwiftTerm terminal that survives tab switches), `SSHTerminalView.swift`, the SSH section of the database form. SwiftTerm is pinned to 1.11.2: 1.12+ needs the Metal toolchain and 1.19+ a build plugin with a trust prompt.
   Checked against OpenSSH in Docker: login, command, interactive shell with window resize, wrong password, rejected key, changed key, dead port (all in `SSHTests`), and the UI up to typing into the terminal (a file was created on the server). Not tested: Face ID on the phone itself (bypassed in the Simulator), RSA-only servers (unsupported by the library).
 - **F6**: `PostgresStorage.swift` (queries and the pure rules), `PostgresStorageView.swift`, linked from the PostgreSQL Health screen. Checked on a real PostgreSQL 18 with a 30 MiB table, a table with 43 % dead rows and autovacuum off, an unused, a used and a primary-key index (only the unused one is offered), and in the UI. Bloat is the dead-row share, not a byte estimate (that needs `pgstattuple`).
+- **F7**: `OracleStandby.swift` (queries, interval parsing, rules), `OracleStandbyView.swift`, linked from the Oracle Health screen. Checked on Oracle Free 23ai (stand-alone: no ASM, PRIMARY, nothing flagged) and in the UI. **Not live-tested:** ASM disk groups, lag, gaps and shipping errors (no ASM or standby here); those rules are unit-tested only.

@@ -200,6 +200,35 @@ final class DirectAccessTests: DirectUITestCase {
     /// The Oracle health overview and the screens it links to, on a real Oracle. Connects as SYS AS SYSDBA (the only login that works
     /// when the recovery area is full), and checks the overview names what is wrong.
     /// Needs DIRECT_ORA_HOST/PORT/SERVICE and DIRECT_ORA_SYS_PASSWORD; DIRECT_ORA_EXPECT_ISSUE is a phrase the overview must show.
+    /// F7: Health > Data Guard and ASM on a stand-alone Oracle (no ASM, no standby): says so plainly.
+    func testOracleDataGuardAndAsmScreen() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["STANDBY_SCREEN"] != nil else { throw XCTSkip("DIRECT_ORA_* / STANDBY_SCREEN not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Oracle prod", host: host, port: env["DIRECT_ORA_PORT"]!, database: env["DIRECT_ORA_SERVICE"]!,
+                 user: env["DIRECT_ORA_USER"]!, password: env["DIRECT_ORA_PASSWORD"]!)
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Oracle prod"), 10, "saved database not listed")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Oracle prod"].tap()
+        require(app.buttons["healthButton"], 15, "health button missing")
+        app.buttons["healthButton"].tap()
+        let link = any("link-standby")
+        for _ in 0 ..< 8 where !link.exists || !link.isHittable { app.swipeUp() }
+        require(link, 30, "the Data Guard and ASM link is missing")
+        link.tap()
+        require(any("asmNone"), 30, "the screen did not say there is no ASM")
+        require(any("dgRole"), 10, "the Data Guard role is missing")
+        require(any("dgNone"), 10, "the screen did not say there is no standby")
+        require(any("standbyAllClear"), 10, "a stand-alone database should have nothing to flag")
+        Thread.sleep(forTimeInterval: 0.5)
+        shot("standby-1-standalone")
+    }
+
     func testOracleHealthScreens() throws {
         guard let host = env["DIRECT_ORA_HOST"], let sysPassword = env["DIRECT_ORA_SYS_PASSWORD"] else { throw XCTSkip("DIRECT_ORA_SYS_PASSWORD not set") }
         app.launch()

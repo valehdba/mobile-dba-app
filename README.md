@@ -98,7 +98,7 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
   <tr>
     <td align="center"><img src="docs/screenshots/45-storage-tables.png" width="230"><br><sub><b>PostgreSQL storage</b><br>biggest databases and tables</sub></td>
     <td align="center"><img src="docs/screenshots/46-storage-vacuum-unused.png" width="230"><br><sub><b>Vacuum and unused indexes</b><br>what to look at first</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/47-oracle-dataguard-asm.png" width="230"><br><sub><b>Data Guard and ASM</b><br>says plainly when there is neither</sub></td>
   </tr>
 </table>
 
@@ -319,6 +319,13 @@ is granted to `DBA` only). Limits in a pluggable database: `v$resource_limit` is
 `v$session` / `v$process` against the instance parameters, and the screen says so. All of this is read-only. Verified against Oracle Free
 23ai, including a real archiver failure (ORA-19809 / ORA-00257), row-lock waits, locked/expired accounts and a registered long operation.
 The slim test image has no RMAN, so non-empty backup jobs are checked through the row mapping only, not against real RMAN output.
+
+### Data Guard and ASM (Oracle: Health > Data Guard and ASM)
+
+ASM disk groups with used and **usable** space (after mirroring and the reserve to rebuild a failed disk), offline disks and dismounted groups; and Data Guard: role, protection mode, switchover status, transport and apply lag, archive gaps,
+log-shipping errors, and whether the managed recovery process is running on a standby. Thresholds: a lag of 5 minutes warns and 1 hour is critical; under 20 % usable ASM space warns and under 10 % is critical; negative usable space
+(no room to rebuild after a disk failure) is critical. A stand-alone database says so instead of showing empty tables. Needs `SELECT_CATALOG_ROLE`; missing grants are named on the screen.
+Verified on Oracle Free 23ai (a stand-alone database: no ASM, PRIMARY, no standby). The ASM and lag rules are unit-tested with made-up values; there was no real ASM or standby to test them on.
 
 ### Tablespaces (Oracle)
 
