@@ -2,7 +2,7 @@
 # Build MobileDBA, install it on your iPhone, and run the demo lab so the phone can try everything for real,
 # including push notifications.
 #
-#   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--no-push] [--require-proof] [--release] [--dry-run]
+#   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--no-push] [--require-proof] [--release] [--no-lab] [--dry-run]
 #
 # One-time setup you must do yourself is in the README ("Run on a real iPhone"): a paid Apple Developer account, Xcode signed
 # in with your Apple ID, Developer Mode on the phone, and (for push) an APNs key. For push export:
@@ -11,6 +11,10 @@
 #
 # --no-push builds WITHOUT the push entitlement, which is what a free (Personal Team) Apple ID needs; everything but push works.
 # --require-proof makes 'Demo primary' demand a Face ID-signed approval for kills, and prints a one-time enrollment code.
+# --no-lab only builds, installs and launches the app: no demo lab is started and nothing is preloaded, so the app keeps its existing
+# gateway settings and kill-approval enrollment (use it to ship a new build while a lab or a real gateway is already running).
+# With --no-lab, set GATEWAY_URL and GATEWAY_TOKEN in the environment to launch a Debug build already pointed at that gateway (never
+# as arguments: they would show up in the process list). Release builds ignore them (no debug hooks).
 # --release builds the Release configuration (optimized, no debug hooks): the app cannot be preloaded with the gateway, so you
 # type the URL and token (printed below) into its Settings once.
 # The demo lab listens on all interfaces so the phone can reach it; Ctrl-C stops it and deletes everything.
@@ -20,7 +24,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 BUNDLE_ID="${BUNDLE_ID:-az.postgresql.mobiledba}"
 PY="$ROOT/backend/.venv/bin/python"
-TEAM=""; DEVICE=""; PUSH=1; PROOF=0; RELEASE=0; DRY_RUN=0
+TEAM=""; DEVICE=""; PUSH=1; PROOF=0; RELEASE=0; NO_LAB=0; DRY_RUN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -29,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     --no-push) PUSH=0; shift ;;
     --require-proof) PROOF=1; shift ;;
     --release) RELEASE=1; shift ;;
+    --no-lab) NO_LAB=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -95,6 +100,22 @@ APP="$WORK/dd/Build/Products/$CONFIG-iphoneos/MobileDBA.app"
 [[ -d "$APP" ]] || die "built app not found at $APP"
 echo "Installing ..."
 xcrun devicectl device install app --device "$UDID" "$APP" >"$WORK/install.log" 2>&1 || { tail -8 "$WORK/install.log"; die "install failed"; }
+
+if [[ $NO_LAB -eq 1 ]]; then
+  if [[ -n "${GATEWAY_URL:-}" && -n "${GATEWAY_TOKEN:-}" ]]; then
+    [[ $RELEASE -eq 0 ]] || echo "note: Release builds have no debug hooks, so GATEWAY_URL / GATEWAY_TOKEN are ignored; enter them in Settings."
+    echo "Launching the app on $NAME preloaded with the gateway $GATEWAY_URL (no demo lab started) ..."
+    export DEVICECTL_CHILD_MOBILE_DBA_BASE_URL="$GATEWAY_URL" DEVICECTL_CHILD_MOBILE_DBA_TOKEN="$GATEWAY_TOKEN"
+    export DEVICECTL_CHILD_MOBILE_DBA_SKIP_PUSH="$([[ $PUSH -eq 0 ]] && echo 1 || echo 0)"
+  else
+    echo "Launching the app on $NAME (no demo lab started: it keeps its gateway settings and enrollment) ..."
+  fi
+  xcrun devicectl device process launch --device "$UDID" --terminate-existing "$BUNDLE_ID" >"$WORK/launch.log" 2>&1 || {
+    tail -6 "$WORK/launch.log"
+    die "launch failed. If iOS says the developer is untrusted: Settings > General > VPN & Device Management > trust your Apple ID"; }
+  echo "Done: the new build is on $NAME."
+  exit 0
+fi
 
 # ---- demo lab -----------------------------------------------------------------------------
 echo "Starting the demo lab ..."
