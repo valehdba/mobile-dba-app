@@ -124,6 +124,293 @@ final class DirectIntegrationTests: XCTestCase {
         }
     }
 
+    // MARK: Oracle health (a user with SELECT_CATALOG_ROLE; the data-dependent ones need the state described in each test)
+
+    func testOracleHealthReadsTheInstanceLimitsAndRecoveryArea() async throws {
+        let (db, pw) = try oraDatabase()
+        let h = try await OracleDirect.health(db, password: pw)
+        XCTAssertEqual(h.status, "OPEN")
+        XCTAssertFalse(h.databaseName.isEmpty)
+        XCTAssertTrue(h.version.hasPrefix("2") || h.version.hasPrefix("1"), h.version)
+        XCTAssertGreaterThan(h.uptimeSeconds, 0)
+        let sessions = try XCTUnwrap(h.sessions), processes = try XCTUnwrap(h.processes)
+        XCTAssertGreaterThan(sessions.current, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(sessions.limit), sessions.current)
+        XCTAssertGreaterThan(try XCTUnwrap(processes.limit), 0)
+        XCTAssertGreaterThanOrEqual(sessions.peak ?? sessions.current, sessions.current)
+        XCTAssertTrue(sessions.counted == (env["DIRECT_ORA_SERVICE"] != "FREE"), "in a PDB the limits are counted by hand, in the root they come from v$resource_limit")
+        XCTAssertNotNil(h.invalidObjects)
+        if env["DIRECT_ORA_EXPECT_FRA"] != nil {
+            let fra = try XCTUnwrap(h.recoveryArea, "the recovery area is configured but was not read")
+            XCTAssertGreaterThan(fra.limitBytes, 0)
+            XCTAssertGreaterThan(fra.usedBytes, 0)
+            XCTAssertEqual(h.logMode, "ARCHIVELOG")
+        }
+        if env["DIRECT_ORA_EXPECT_ACCOUNT_PROBLEMS"] != nil { XCTAssertGreaterThanOrEqual(h.problemAccounts ?? 0, 3) }
+    }
+
+    func testOracleHealthNeedsTheCatalogRoleAndSaysSo() async throws {
+        let (db, pw) = try oraDatabase(low: true)
+        do {
+            _ = try await OracleDirect.health(db, password: pw)
+            XCTFail("a user with no grants must not read v$instance")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("SELECT_CATALOG_ROLE"), error.localizedDescription)
+        }
+    }
+
+    func testOracleAlertLogListsRecentErrorsNewestFirst() async throws {
+        guard env["DIRECT_ORA_EXPECT_ALERT_ERRORS"] != nil else { throw XCTSkip("DIRECT_ORA_EXPECT_ALERT_ERRORS not set") }
+        let (db, pw) = try oraDatabase()
+        let log = try await OracleDirect.alertLog(db, password: pw, hours: 24 * 7)
+        let entries = log.entries
+        XCTAssertEqual(log.isPluggable, env["DIRECT_ORA_SERVICE"] != "FREE", "container: \(log.container)")
+        XCTAssertFalse(entries.isEmpty, "the alert log has errors but none were read")
+        XCTAssertTrue(entries.allSatisfy { $0.text.contains("ORA-") || $0.text.contains("TNS-") })
+        let times = entries.compactMap(\.time)
+        let outOfOrder = zip(times, times.dropFirst()).enumerated().filter { $0.element.0 < $0.element.1 }.map { "#\($0.offset): \($0.element.0.timeIntervalSince1970) < \($0.element.1.timeIntervalSince1970)" }
+        XCTAssertTrue(outOfOrder.isEmpty, "not newest first: \(outOfOrder.prefix(3))")
+        do { _ = try await OracleDirect.alertLog(db, password: pw, hours: 0); XCTFail("hours must be validated") } catch {}
+    }
+
+    func testOracleAlertLogNeedsItsOwnGrantAndSaysWhich() async throws {
+        let (db, pw) = try oraDatabase(low: true)
+        do {
+            _ = try await OracleDirect.alertLog(db, password: pw, hours: 24)
+            XCTFail("a user with no grants must not read the alert log")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("v_$diag_alert_ext"), error.localizedDescription)   // SELECT_CATALOG_ROLE is not enough for this view
+        }
+    }
+
+    func testOracleBackupJobsQueryRunsAndTheRowShapeDecodes() async throws {
+        let (db, pw) = try oraDatabase()
+        _ = try await OracleDirect.backupJobs(db, password: pw)   // the real view (empty when RMAN never ran)
+        // the same column types as v$rman_backup_job_details, produced by hand, through the same mapping
+        let job = try await OracleDirect.withConnection(db, password: pw) { conn in
+            let r = try await OracleDirect.rows(conn, """
+            SELECT 7 AS ID, 'COMPLETED WITH WARNINGS' AS STATUS, 'DB FULL' AS INPUT_TYPE, SYSDATE - 1 AS START_TIME,
+                   125.5 AS ELAPSED, 1073741824 AS OUT_BYTES FROM dual
+            """)
+            return try OracleDirect.backupJob(from: try XCTUnwrap(r.first))
+        }
+        XCTAssertEqual(job.id, 7)
+        XCTAssertEqual(job.status, "COMPLETED WITH WARNINGS")
+        XCTAssertEqual(job.severity, .warning)
+        XCTAssertEqual(job.elapsedSeconds, 125.5, accuracy: 0.001)
+        XCTAssertEqual(job.outputBytes, 1_073_741_824)
+        let start = try XCTUnwrap(job.start)
+        XCTAssertEqual(Date().timeIntervalSince(start), 86400, accuracy: 3600)
+    }
+
+    func testOracleLongOperationsShowsARegisteredOperationWithProgress() async throws {
+        let (db, pw) = try oraDatabase()
+        let block = """
+        DECLARE rindex BINARY_INTEGER := DBMS_APPLICATION_INFO.SET_SESSION_LONGOPS_NOHINT; slno BINARY_INTEGER;
+        BEGIN
+          FOR i IN 1 .. 12 LOOP
+            DBMS_APPLICATION_INFO.SET_SESSION_LONGOPS(rindex, slno, op_name => 'Nightly batch load', target_desc => 'ORDERS_STAGE', sofar => i * 5, totalwork => 100, units => 'batches');
+            DBMS_SESSION.SLEEP(1);
+          END LOOP;
+        END;
+        """
+        let job = Task { try await OracleDirect._run(db, password: pw, sql: [block]) }
+        defer { job.cancel() }
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        let ops = try await OracleDirect.longOperations(db, password: pw)
+        let op = try XCTUnwrap(ops.first { $0.operation == "Nightly batch load" }, "not listed: \(ops.map(\.operation))")
+        XCTAssertEqual(op.user?.uppercased(), db.username.uppercased())
+        XCTAssertEqual(op.total, 100)
+        XCTAssertTrue((0.01 ..< 1.0).contains(op.fraction), "fraction \(op.fraction)")
+        XCTAssertTrue(op.id.contains(","))
+        try await job.value
+        let after = try await OracleDirect.longOperations(db, password: pw)
+        XCTAssertNil(after.first { $0.operation == "Nightly batch load" && $0.done >= $0.total }, "a finished operation must not be listed")
+    }
+
+    func testOracleAccountIssuesFindLockedExpiredAndExpiringAccounts() async throws {
+        guard env["DIRECT_ORA_EXPECT_ACCOUNT_PROBLEMS"] != nil else { throw XCTSkip("DIRECT_ORA_EXPECT_ACCOUNT_PROBLEMS not set") }
+        let (db, pw) = try oraDatabase()
+        let list = try await OracleDirect.accountIssues(db, password: pw)
+        let batch = try XCTUnwrap(list.first { $0.username == "APP_BATCH" })
+        XCTAssertTrue(batch.isLocked)
+        XCTAssertEqual(batch.unlockScript, "ALTER USER \"APP_BATCH\" ACCOUNT UNLOCK;")
+        let report = try XCTUnwrap(list.first { $0.username == "APP_REPORT" })
+        XCTAssertTrue(report.isExpired)
+        XCTAssertNil(report.unlockScript)
+        let web = try XCTUnwrap(list.first { $0.username == "APP_WEB" }, "an open account whose password expires within 7 days")
+        XCTAssertEqual(web.status, "OPEN")
+        XCTAssertNotNil(web.expiryDate)
+        XCTAssertNil(list.first { $0.username == "SYS" }, "Oracle-maintained accounts are left out")
+    }
+
+    func testOracleWaitEventsSeeRowLockWaitsAsApplicationClass() async throws {
+        guard env["DIRECT_ORA_EXPECT_LOCK_TABLE"] != nil else { throw XCTSkip("DIRECT_ORA_EXPECT_LOCK_TABLE (mdba.t_lock) not set") }
+        let (db, pw) = try oraDatabase()
+        let holder = Task { try await OracleDirect._run(db, password: pw, sql: ["UPDATE mdba.t_lock SET v = v + 1 WHERE id = 1"], holdSeconds: 12) }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let waiter = Task { try await OracleDirect._run(db, password: pw, sql: ["UPDATE mdba.t_lock SET v = v + 1 WHERE id = 1"]) }
+        defer { holder.cancel(); waiter.cancel() }
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        let summary = try await OracleDirect.waitSummary(db, password: pw, samples: 4, intervalMs: 250)
+        XCTAssertEqual(summary.samples, 4)
+        let app = try XCTUnwrap(summary.groups.first { $0.waitType == "Application" }, "groups: \(summary.groups.map(\.waitType))")
+        XCTAssertTrue(app.events.contains { $0.waitEvent.contains("row lock") }, "\(app.events.map(\.waitEvent))")
+        XCTAssertTrue(app.hint.contains("row lock"))
+        XCTAssertGreaterThanOrEqual(app.avgSessions, 0.5)
+    }
+
+    // MARK: database log viewer (PostgreSQL: needs logging_collector = on and DIRECT_PG_LOGGING=1)
+
+    private func logLine(_ marker: String, in db: DirectDatabase, _ pw: String) async {
+        _ = try? await PostgresDirect._run(db, password: pw, sql: ["SELECT 1/0 /* \(marker) */"])   // fails on purpose: it is what gets logged
+    }
+
+    func testPostgresLogListTailFollowRotationAndSearch() async throws {
+        guard env["DIRECT_PG_LOGGING"] != nil else { throw XCTSkip("DIRECT_PG_LOGGING not set") }
+        let (db, pw) = try pgDatabase()
+        let first = "mdba-log-\(UUID().uuidString.prefix(8))"
+        await logLine(first, in: db, pw)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+
+        let files = try await PostgresDirect.logFiles(db, password: pw)
+        let current = try XCTUnwrap(files.first)
+        XCTAssertGreaterThan(current.size ?? 0, 0)
+        XCTAssertEqual(files.map(\.id), files.sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }.map(\.id), "newest file first")
+
+        // tail: the failing statement is there, classified, with its STATEMENT line, and the cursor is at the end of the file
+        let tail = try await PostgresDirect.logTail(db, password: pw, file: current.id, lines: 100)
+        let error = try XCTUnwrap(tail.entries.first { $0.text.contains("division by zero") }, "tail: \(tail.entries.suffix(3).map(\.text))")
+        XCTAssertEqual(error.severity, .warning)
+        XCTAssertTrue(tail.entries.contains { $0.text.contains(first) })
+        XCTAssertLessThanOrEqual(tail.entries.count, 100)
+        guard case let .offset(end) = tail.cursor else { return XCTFail("cursor must be a byte offset") }
+        XCTAssertGreaterThan(end, 0)
+
+        // follow: only what was appended, each line once
+        let second = "mdba-log-\(UUID().uuidString.prefix(8))"
+        await logLine(second, in: db, pw)
+        var appended: [LogEntry] = [], cursor = end
+        for _ in 0 ..< 10 where !appended.contains(where: { $0.text.contains(second) }) {
+            try await Task.sleep(nanoseconds: 500_000_000)
+            let chunk = try await PostgresDirect.logFollow(db, password: pw, file: current.id, offset: cursor, tailLines: 100)
+            appended += chunk.entries
+            guard case let .offset(next) = chunk.cursor else { return XCTFail("cursor") }
+            XCTAssertGreaterThanOrEqual(next, cursor)
+            cursor = next
+        }
+        XCTAssertTrue(appended.contains { $0.text.contains(second) }, "the new line never arrived")
+        XCTAssertFalse(appended.contains { $0.text.contains(first) }, "follow must not repeat what was already read")
+        let quiet = try await PostgresDirect.logFollow(db, password: pw, file: current.id, offset: cursor, tailLines: 100)
+        XCTAssertTrue(quiet.entries.isEmpty, "nothing new: nothing returned")
+
+        // a cursor beyond the end means the file was truncated or replaced: reset to a fresh tail
+        let reset = try await PostgresDirect.logFollow(db, password: pw, file: current.id, offset: cursor + 10_000_000, tailLines: 50)
+        XCTAssertTrue(reset.reset)
+        XCTAssertTrue(reset.entries.contains { $0.text.contains(second) })
+
+        // search: plain text, newest first, a miss is an honest empty answer
+        let hit = try await PostgresDirect.logSearch(db, password: pw, file: current.id, query: "mdba-log-", limit: 50)
+        XCTAssertGreaterThanOrEqual(hit.matches.count, 2)
+        XCTAssertTrue(hit.matches.allSatisfy { $0.text.lowercased().contains("mdba-log-") })
+        XCTAssertTrue(hit.matches.first?.text.contains(second) ?? false, "newest match first")
+        XCTAssertTrue(hit.reachedStart)
+        let slash = try await PostgresDirect.logSearch(db, password: pw, file: current.id, query: "1/0 /*", limit: 5)
+        XCTAssertFalse(slash.matches.isEmpty, "characters like / and * are plain text")
+        let miss = try await PostgresDirect.logSearch(db, password: pw, file: current.id, query: "no-such-text-\(UUID().uuidString)", limit: 5)
+        XCTAssertTrue(miss.matches.isEmpty)
+        XCTAssertTrue(miss.reachedStart)
+        let capped = try await PostgresDirect.logSearch(db, password: pw, file: current.id, query: "mdba-log-", limit: 1)
+        XCTAssertEqual(capped.matches.count, 1)
+        XCTAssertTrue(capped.limitHit)
+        do { _ = try await PostgresDirect.logSearch(db, password: pw, file: current.id, query: "  ", limit: 5); XCTFail("empty search") } catch {}
+
+        // rotation: a new file appears, and the old one says so
+        _ = try await PostgresDirect._run(db, password: pw, sql: ["SELECT pg_rotate_logfile()"])
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        await logLine("mdba-log-after-rotation", in: db, pw)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let after = try await PostgresDirect.logFiles(db, password: pw)
+        XCTAssertGreaterThan(after.count, files.count, "pg_rotate_logfile should have started a new file")
+        let notice = try await PostgresDirect.logFollow(db, password: pw, file: current.id, offset: cursor, tailLines: 100)
+        XCTAssertEqual(notice.newerFile, after.first?.id)
+
+        // a name that was never listed cannot be read (no path tricks)
+        for bad in ["../postgresql.conf", "/etc/passwd", "nope.log"] {
+            do { _ = try await PostgresDirect.logTail(db, password: pw, file: bad, lines: 10); XCTFail("\(bad) must be refused") } catch {}
+        }
+    }
+
+    func testPostgresLogNeedsPrivilegesAndSaysWhich() async throws {
+        guard env["DIRECT_PG_LOGGING"] != nil else { throw XCTSkip("DIRECT_PG_LOGGING not set") }
+        let (db, pw) = try pgDatabase()
+        let suffix = UUID().uuidString.prefix(6).lowercased()
+        let none = "log_none_\(suffix)", mon = "log_mon_\(suffix)"
+        _ = try await PostgresDirect._run(db, password: pw, sql: ["CREATE ROLE \(none) LOGIN", "CREATE ROLE \(mon) LOGIN IN ROLE pg_monitor"])
+        defer { Task { _ = try? await PostgresDirect._run(db, password: pw, sql: ["DROP ROLE IF EXISTS \(none)", "DROP ROLE IF EXISTS \(mon)"]) } }
+
+        var low = db; low.username = none
+        do { _ = try await PostgresDirect.logFiles(low, password: pw); XCTFail("no privilege") } catch {
+            XCTAssertTrue(error.localizedDescription.contains("pg_monitor"), error.localizedDescription)
+        }
+        var monitor = db; monitor.username = mon
+        let files = try await PostgresDirect.logFiles(monitor, password: pw)      // pg_monitor may list
+        do { _ = try await PostgresDirect.logTail(monitor, password: pw, file: try XCTUnwrap(files.first).id, lines: 10); XCTFail("pg_monitor alone must not read") } catch {
+            XCTAssertTrue(error.localizedDescription.contains("pg_read_server_files"), error.localizedDescription)
+        }
+    }
+
+    // MARK: Oracle alert log viewer (a user that can read v$diag_alert_ext)
+
+    func testOracleAlertLogTailFollowAndSearch() async throws {
+        guard env["DIRECT_ORA_EXPECT_ALERT_LOG"] != nil else { throw XCTSkip("DIRECT_ORA_EXPECT_ALERT_LOG not set") }
+        let (db, pw) = try oraDatabase()
+        let tail = try await OracleDirect.logTail(db, password: pw, lines: 100)
+        XCTAssertFalse(tail.entries.isEmpty)
+        XCTAssertLessThanOrEqual(tail.entries.count, 100)
+        XCTAssertTrue(tail.entries.allSatisfy { $0.time != nil })
+        let times = tail.entries.compactMap(\.time)
+        XCTAssertEqual(times, times.sorted(), "oldest first, like a file")
+        guard case let .record(last) = tail.cursor else { return XCTFail("cursor must be a record id") }
+        XCTAssertGreaterThan(last, 0)
+
+        // end a session on purpose: the alert log records it ("KILL SESSION")
+        let holder = Task { try await OracleDirect._run(db, password: pw, sql: ["BEGIN DBMS_APPLICATION_INFO.SET_MODULE('mdba-log-test', NULL); END;"], holdSeconds: 20) }
+        defer { holder.cancel() }
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        let live = try await OracleDirect.sessions(db, password: pw)
+        let victim = try XCTUnwrap(live.first { $0.user?.uppercased() == db.username.uppercased() }, "the holder session was not listed: \(live.map { $0.user ?? "?" })")
+        _ = try await OracleDirect.kill(db, password: pw, sessionID: victim.id)
+        var appended: [LogEntry] = [], cursor = last
+        for _ in 0 ..< 10 where !appended.contains(where: { $0.text.contains("KILL SESSION") }) {
+            try await Task.sleep(nanoseconds: 700_000_000)
+            let chunk = try await OracleDirect.logFollow(db, password: pw, after: cursor)
+            appended += chunk.entries
+            guard case let .record(next) = chunk.cursor else { return XCTFail("cursor") }
+            XCTAssertGreaterThanOrEqual(next, cursor)
+            cursor = next
+        }
+        XCTAssertTrue(appended.contains { $0.text.contains("KILL SESSION") }, "the kill never reached the alert log: \(appended.map(\.text))")
+        let quiet = try await OracleDirect.logFollow(db, password: pw, after: cursor)
+        XCTAssertTrue(quiet.entries.filter { $0.text.contains("KILL SESSION") }.isEmpty, "each record is returned once")
+
+        let hit = try await OracleDirect.logSearch(db, password: pw, query: "kill session", limit: 20)   // case-insensitive
+        XCTAssertFalse(hit.matches.isEmpty)
+        XCTAssertTrue(hit.matches.allSatisfy { $0.text.uppercased().contains("KILL SESSION") })
+        let percent = try await OracleDirect.logSearch(db, password: pw, query: "100%_", limit: 5)          // % and _ are plain characters
+        XCTAssertTrue(percent.matches.allSatisfy { $0.text.contains("100%_") })
+        let capped = try await OracleDirect.logSearch(db, password: pw, query: "a", limit: 2)
+        XCTAssertEqual(capped.matches.count, 2)
+        XCTAssertTrue(capped.limitHit)
+    }
+
+    func testOracleAlertLogViewerNeedsItsOwnGrant() async throws {
+        let (db, pw) = try oraDatabase(low: true)
+        do { _ = try await OracleDirect.logTail(db, password: pw, lines: 10); XCTFail("no grant") } catch {
+            XCTAssertTrue(error.localizedDescription.contains("v_$diag_alert_ext"), error.localizedDescription)
+        }
+    }
+
     // MARK: kill script shown to the user
 
     func testKillScriptIsTheExactStatementThatRuns() {

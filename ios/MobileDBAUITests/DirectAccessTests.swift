@@ -195,6 +195,237 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertTrue(app.staticTexts["storageResult"].label.hasPrefix("Done:"), app.staticTexts["storageResult"].label)
     }
 
+    // MARK: Oracle health screens
+
+    /// The Oracle health overview and the screens it links to, on a real Oracle. Connects as SYS AS SYSDBA (the only login that works
+    /// when the recovery area is full), and checks the overview names what is wrong.
+    /// Needs DIRECT_ORA_HOST/PORT/SERVICE and DIRECT_ORA_SYS_PASSWORD; DIRECT_ORA_EXPECT_ISSUE is a phrase the overview must show.
+    func testOracleHealthScreens() throws {
+        guard let host = env["DIRECT_ORA_HOST"], let sysPassword = env["DIRECT_ORA_SYS_PASSWORD"] else { throw XCTSkip("DIRECT_ORA_SYS_PASSWORD not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Oracle prod", host: host, port: env["DIRECT_ORA_PORT"]!, database: env["DIRECT_ORA_SERVICE"]!,
+                 user: "SYS", password: sysPassword)
+        let picker = any("dbOracleRolePicker")
+        for _ in 0 ..< 4 where !picker.isHittable { app.swipeDown() }
+        picker.tap()
+        require(app.buttons["SYSDBA"], 10, "SYSDBA option missing")
+        app.buttons["SYSDBA"].tap()
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Oracle prod"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Oracle prod"].tap()
+
+        // overview
+        require(app.buttons["healthButton"], 15, "health button missing")
+        app.buttons["healthButton"].tap()
+        require(any("healthIssue").exists ? any("healthIssue") : any("healthAllClear"), 30, "the health overview did not load")
+        if let phrase = env["DIRECT_ORA_EXPECT_ISSUE"] {
+            let issue = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch
+            require(issue, 5, "the overview does not mention: \(phrase)")
+        }
+        Thread.sleep(forTimeInterval: 1)
+        shot("oracle-health-1-overview")
+        for _ in 0 ..< 2 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 0.5)
+        shot("oracle-health-2-limits")
+        for _ in 0 ..< 4 where !any("link-alertLog").isHittable { app.swipeUp() }
+
+        // alert log
+        any("link-alertLog").tap()
+        require(any("alertEntry").exists ? any("alertEntry") : any("alertEmpty"), 30, "the alert log did not load")
+        Thread.sleep(forTimeInterval: 1)
+        shot("oracle-health-3-alert-log\(env["DIRECT_ORA_ROOT"] != nil ? "-root" : "")")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // accounts (skipped on the root service: only common users live there)
+        if env["DIRECT_ORA_ROOT"] == nil {
+            for _ in 0 ..< 4 where !any("link-accounts").isHittable { app.swipeUp() }
+            any("link-accounts").tap()
+            require(any("account-APP_BATCH"), 30, "the account list did not load")
+            Thread.sleep(forTimeInterval: 1)
+            shot("oracle-health-4-accounts")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+
+        // long operations (the caller starts a long operation shortly before this test)
+        for _ in 0 ..< 4 where !any("link-longOps").isHittable { app.swipeUp() }
+        any("link-longOps").tap()
+        require(any("longOp").exists ? any("longOp") : any("longOpsEmpty"), 30, "the long operations screen did not load")
+        Thread.sleep(forTimeInterval: 1)
+        shot("oracle-health-5-long-operations")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // RMAN
+        for _ in 0 ..< 4 where !any("link-backups").isHittable { app.swipeUp() }
+        any("link-backups").tap()
+        require(any("backupJob").exists ? any("backupJob") : any("backupsEmpty"), 30, "the backups screen did not load")
+        shot("oracle-health-6-backups")
+    }
+
+    // MARK: session state filter
+
+    /// The "Show" menu on the All list: Active, Inactive and Idle in transaction, on a PostgreSQL that has one session in each state
+    /// (DIRECT_PG_* plus HOLD_STATES: a script holds an active, an idle and an idle-in-transaction session).
+    func testSessionStateFilterMenu() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_STATES"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_STATES not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Filter PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Filter PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Filter PG"].tap()
+        openTab("All")
+
+        let picker = any("stateFilterPicker")
+        require(picker, 20, "the state menu is missing on the All list")
+        // the holder's three sessions are listed under All, with their three states
+        let activeBadge = app.staticTexts["active"], idleBadge = app.staticTexts["idle"], txBadge = app.staticTexts["idle in transaction"]
+        require(activeBadge, 20, "the active session is not listed")
+        XCTAssertTrue(idleBadge.exists && txBadge.exists, "all three states should be listed under All")
+        shot("session-filter-1-all")
+
+        func choose(_ prefix: String) {
+            picker.tap()
+            let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+            require(option, 10, "menu option \(prefix) missing")
+            option.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+
+        choose("Active")
+        XCTAssertTrue(app.staticTexts["active"].exists)
+        XCTAssertFalse(app.staticTexts["idle"].exists, "Active must hide idle sessions")
+        XCTAssertFalse(app.staticTexts["idle in transaction"].exists, "Active must hide idle-in-transaction sessions")
+        shot("session-filter-2-active")
+
+        choose("Inactive")
+        XCTAssertTrue(app.staticTexts["idle"].exists)
+        XCTAssertFalse(app.staticTexts["active"].exists, "Inactive must hide active sessions")
+        XCTAssertFalse(app.staticTexts["idle in transaction"].exists, "idle in transaction is its own choice")
+
+        choose("Idle in transaction")
+        XCTAssertTrue(app.staticTexts["idle in transaction"].exists)
+        XCTAssertFalse(app.staticTexts["idle"].exists)
+        XCTAssertFalse(app.staticTexts["active"].exists)
+        shot("session-filter-3-idle-in-transaction")
+
+        choose("All")
+        XCTAssertTrue(app.staticTexts["active"].exists && app.staticTexts["idle"].exists && app.staticTexts["idle in transaction"].exists)
+
+        // the menu is not offered where it makes no sense
+        openTab("Tree")
+        XCTAssertFalse(any("stateFilterPicker").exists, "the Tree shows blocking chains only")
+    }
+
+    // MARK: log viewer
+
+    /// The log screen on a real PostgreSQL that is being written to while the test runs (DIRECT_PG_* plus LOG_LIVE: a shell loop logs
+    /// errors with a counter): tail, colours, search with highlighting, follow, and the whole-log search.
+    func testPostgresLogViewer() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["LOG_LIVE"] != nil else { throw XCTSkip("DIRECT_PG_* / LOG_LIVE not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Log PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Log PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Log PG"].tap()
+
+        require(app.buttons["logButton"], 15, "the log button is missing")
+        app.buttons["logButton"].tap()
+        let lines = app.descendants(matching: .any).matching(identifier: "logLine")
+        require(lines.firstMatch, 30, "the log did not load")
+        Thread.sleep(forTimeInterval: 1)
+        shot("log-1-tail")
+
+        // search the lines on screen: only matches stay, with their count
+        let search = app.searchFields.firstMatch
+        require(search, 10, "the search field is missing")
+        search.tap()
+        search.typeText("division")
+        if app.keyboards.buttons["Search"].exists { app.keyboards.buttons["Search"].tap() }   // hide the keyboard, keep the text
+        require(any("logMatchCount"), 10, "the match count is missing")
+        XCTAssertTrue(any("logMatchCount").label.contains("lines match"), any("logMatchCount").label)
+        shot("log-2-search")
+        // the whole-log search goes back through the file
+        any("searchWholeLogButton").tap()
+        require(any("wholeSearchSummary"), 30, "the whole-log search did not finish")
+        XCTAssertTrue(any("wholeSearchSummary").label.contains("matches for \"division\""), any("wholeSearchSummary").label)
+        shot("log-3-whole-search")
+        any("backToLiveButton").tap()
+        // leave search mode (the clear/close control at the top), so the toolbar is reachable again
+        let leave = app.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Close', 'Clear text'}")).firstMatch
+        if leave.exists { leave.tap() }
+        if !app.buttons["followButton"].waitForExistence(timeout: 3) {
+            let cancel = app.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Close'}")).firstMatch
+            if cancel.exists { cancel.tap() }
+        }
+
+        // follow: new lines arrive without touching the screen
+        let before = lines.count
+        app.buttons["followButton"].tap()
+        let deadline = Date().addingTimeInterval(40)
+        let live = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'mdba-live-'"))
+        var first = -1
+        while Date() < deadline, live.count == first || first < 0 {
+            if first < 0, live.count > 0 { first = live.count }
+            Thread.sleep(forTimeInterval: 2)
+        }
+        _ = before
+        let seen = live.count
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertGreaterThan(live.count, 0, "no live line was ever shown")
+        XCTAssertGreaterThanOrEqual(live.count, seen, "following must not lose lines")
+        shot("log-4-follow")
+        app.buttons["followButton"].tap()   // stop
+    }
+
+    /// The Oracle alert log in the same viewer (DIRECT_ORA_* with a user that can read v$diag_alert_ext).
+    func testOracleLogViewer() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["DIRECT_ORA_LOG_VIEWER"] != nil else { throw XCTSkip("DIRECT_ORA_* / DIRECT_ORA_LOG_VIEWER not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Log Oracle", host: host, port: env["DIRECT_ORA_PORT"]!, database: env["DIRECT_ORA_SERVICE"]!,
+                 user: env["DIRECT_ORA_USER"]!, password: env["DIRECT_ORA_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Log Oracle"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Log Oracle"].tap()
+        require(app.buttons["logButton"], 15, "the log button is missing")
+        app.buttons["logButton"].tap()
+        require(app.descendants(matching: .any).matching(identifier: "logLine").firstMatch, 30, "the alert log did not load")
+        Thread.sleep(forTimeInterval: 1)
+        shot("log-oracle-1-alert-log")
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("kill")
+        if app.keyboards.buttons["Search"].exists { app.keyboards.buttons["Search"].tap() }
+        any("searchWholeLogButton").tap()
+        require(any("wholeSearchSummary"), 30, "the whole-log search did not finish")
+        XCTAssertTrue(any("wholeSearchSummary").label.contains("matches for \"kill\""), any("wholeSearchSummary").label)
+        shot("log-oracle-2-search")
+    }
+
     // MARK: the two engines
 
     func testPostgresDirectEndToEnd() throws {
