@@ -22,6 +22,15 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
 | F16 | SSH terminal: SSH credentials on a database (host, port, user, password) and an SSH tab next to All / Long / Blocking / Tree that opens a terminal on the server | both | done | Valeh |
 | F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | done | proposed |
+| F17 | SSH key login (Ed25519 / RSA key in the Keychain) as an alternative to the SSH password | both | todo | proposed |
+| F18 | Alerts: a local notification when a database turns *critical* (checked on iOS background refresh) | both | todo | proposed |
+| F19 | Home-screen widget with the status dots of the saved databases or one group | both | todo | proposed |
+| F20 | Progress of long jobs: `pg_stat_progress_*` (vacuum, create index, base backup) and Oracle `v$session_longops` with a bar and time left | PG, Oracle | todo | proposed |
+| F21 | History on the phone: keep the last day of connections / cache hit / waits as small charts, so "is it getting worse" has an answer | both | todo | proposed |
+| F22 | Read-only query runner: run a `SELECT` in a read-only transaction with a row cap, a timeout and saved snippets | PG, Oracle | todo | proposed |
+| F23 | Move databases between phones: encrypted export / import of the connection list (passwords only if chosen, protected by a passphrase) | both | todo | proposed |
+| F24 | Siri Shortcuts: "Is production healthy?" reads the status aloud without opening the app | both | todo | proposed |
+| F25 | Native review of the Azerbaijani and Turkish strings, and translate the messages built in code (errors, counts, durations) | both | todo | proposed |
 
 ## Definition of done (every feature)
 
@@ -69,6 +78,22 @@ Out of scope: downloading whole log files, trace files, and the listener log.
 ## F14. Bulk actions (done)
 
 Tools > Bulk actions, only on databases with "Allow cancel / terminate sessions" on. See the Done notes.
+
+---
+
+## F17 to F25: ideas, not started
+
+Each one must still meet the definition of done above (read-only by default, tested against a real database, a UI test, README).
+
+- **F17 SSH key login.** F16 is password-only on purpose (smallest surface). Keys: paste or import an OpenSSH Ed25519 key, keep it in the Keychain behind Face ID, optional passphrase. Needs key parsing and a clear "never leaves the phone" note.
+- **F18 Alerts.** iOS decides when background work runs, so this is "best effort, about every 15 minutes or less often", not a monitoring system. Say so in the UI. Notification text must not contain SQL or data, only the database name and the level.
+- **F19 Widget.** Shows the dots from F4. Needs an app group to share the last status; passwords stay in the app's Keychain and the widget never connects.
+- **F20 Long job progress.** PostgreSQL 12+ for `pg_stat_progress_vacuum / create_index / basebackup / cluster`; Oracle `v$session_longops` already feeds the Health screen, this gives it its own live view.
+- **F21 History.** Stored only on the phone, capped in size, with a clear-history switch. Samples are taken while the app is open (and by F18 if it exists).
+- **F22 Query runner.** The riskiest idea after F14: forced read-only (`SET TRANSACTION READ ONLY` / a read-only Oracle transaction), statement allow-list check, row cap, timeout, and the result is not stored. Needs its own design first.
+- **F23 Export / import.** Encrypted with a passphrase (not sent anywhere), importable by file or AirDrop. Passwords excluded by default.
+- **F24 Shortcuts.** Uses the same status check as F4; read-only.
+- **F25 Translations.** Needs a native speaker; the machine-written strings are unreviewed today.
 
 ---
 
