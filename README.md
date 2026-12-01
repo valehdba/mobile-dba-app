@@ -5,26 +5,44 @@ queries, find blocking chains, and (optionally) cancel/terminate a session.
 
 ## Screenshots
 
+**Gateway mode** (first ten) and **direct mode** (last eight), in dark theme.
+
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/01-databases.png" width="230"><br><sub><b>Databases</b><br>what your account may do on each</sub></td>
     <td align="center"><img src="docs/screenshots/02-long-running.png" width="230"><br><sub><b>Long-running</b><br>active and idle-in-transaction</sub></td>
-    <td align="center"><img src="docs/screenshots/03-lock-tree.png" width="230"><br><sub><b>Lock tree</b><br>root blocker and who waits on whom</sub></td>
+    <td align="center"><img src="docs/screenshots/03-blocking.png" width="230"><br><sub><b>Blocking</b><br>blockers first, then who they hold up</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/04-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-approved cancel/terminate</sub></td>
-    <td align="center"><img src="docs/screenshots/05-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
-    <td align="center"><img src="docs/screenshots/06-replication.png" width="230"><br><sub><b>Replication</b><br>standbys, slots, and expected standbys that are missing</sub></td>
+    <td align="center"><img src="docs/screenshots/04-lock-tree.png" width="230"><br><sub><b>Lock tree</b><br>root blocker and who waits on whom</sub></td>
+    <td align="center"><img src="docs/screenshots/05-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-approved cancel/terminate</sub></td>
+    <td align="center"><img src="docs/screenshots/06-kill-confirm.png" width="230"><br><sub><b>Kill confirmation</b><br>nothing runs until you confirm</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/07-top-sql.png" width="230"><br><sub><b>Top SQL</b><br>costliest statements, ranked by total time, calls, spills ...</sub></td>
-    <td align="center"><img src="docs/screenshots/08-statement-detail.png" width="230"><br><sub><b>Statement detail</b><br>cost, rows, I/O, and Copy query</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/07-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
+    <td align="center"><img src="docs/screenshots/08-replication.png" width="230"><br><sub><b>Replication</b><br>standbys, slots, and expected standbys that are missing</sub></td>
+    <td align="center"><img src="docs/screenshots/09-top-sql.png" width="230"><br><sub><b>Top SQL</b><br>costliest statements, ranked by total time, calls, spills ...</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/10-statement-detail.png" width="230"><br><sub><b>Statement detail</b><br>cost, rows, I/O, and Copy query</sub></td>
+    <td align="center"><img src="docs/screenshots/11-direct-empty.png" width="230"><br><sub><b>No gateway needed</b><br>first launch: add a database yourself</sub></td>
+    <td align="center"><img src="docs/screenshots/12-direct-add-database.png" width="230"><br><sub><b>Add a database</b><br>type, host, port, name, user, password</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/13-direct-test-connection.png" width="230"><br><sub><b>Test connection</b><br>login and privilege check before saving</sub></td>
+    <td align="center"><img src="docs/screenshots/14-direct-settings.png" width="230"><br><sub><b>Settings</b><br>databases kept on the phone; gateway is optional</sub></td>
+    <td align="center"><img src="docs/screenshots/15-direct-postgresql-lock-tree.png" width="230"><br><sub><b>Direct: PostgreSQL</b><br>live lock tree, straight from the phone</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/16-direct-postgresql-top-sql.png" width="230"><br><sub><b>Direct: PostgreSQL</b><br>Top SQL from pg_stat_statements</sub></td>
+    <td align="center"><img src="docs/screenshots/17-direct-oracle-lock-tree.png" width="230"><br><sub><b>Direct: Oracle</b><br>live lock tree from v$session</sub></td>
+    <td align="center"><img src="docs/screenshots/18-direct-oracle-top-sql.png" width="230"><br><sub><b>Direct: Oracle</b><br>Top SQL from v$sqlstats</sub></td>
   </tr>
 </table>
 
-Captured from the real app in the iOS Simulator (iPhone 17 Pro, iOS 27.2) against the [demo lab](#try-it-locally-no-real-database-needed);
-the data is synthetic. Regenerate them with `scripts/take_screenshots.sh`.
+Captured from the real app in the iOS Simulator (iPhone 17 Pro, iOS 27.2), dark appearance. The first ten run against the
+[demo lab](#try-it-locally-no-real-database-needed) (synthetic data): `scripts/take_screenshots.sh`. The direct-mode ones come from
+`scripts/direct_e2e.sh` against a local PostgreSQL and Oracle. Both take `APPEARANCE=light` for light screenshots.
 
 ## Two ways to connect
 
