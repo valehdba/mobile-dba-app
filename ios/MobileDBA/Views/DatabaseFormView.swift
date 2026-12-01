@@ -13,7 +13,7 @@ struct DatabasesSection: View {
                     // (identifier on the label's own container so the row is addressable apart from the list behind the sheet)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(db.name.isEmpty ? db.host : db.name)
-                        Text(db.summary).font(.caption).foregroundStyle(.secondary)
+                        Text(db.summary + (db.group.isEmpty ? "" : " · \(db.group)")).font(.caption).foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("dbRow-\(db.name)")
@@ -26,6 +26,10 @@ struct DatabasesSection: View {
                 Label("Add database", systemImage: "plus.circle.fill")
             }
             .accessibilityIdentifier("addDatabaseButton")
+            if !settings.groupNames.isEmpty {
+                NavigationLink { GroupsView() } label: { Label("Manage groups", systemImage: "folder.badge.gearshape") }
+                    .accessibilityIdentifier("manageGroupsButton")
+            }
         } header: {
             Text("Databases")
         } footer: {
@@ -85,6 +89,20 @@ struct DatabaseFormView: View {
                     }
                     .accessibilityIdentifier("dbOracleRolePicker")
                 }
+            }
+            Section {
+                HStack {
+                    TextField("e.g. Production", text: $draft.group)
+                        .textInputAutocapitalization(.words)
+                        .accessibilityIdentifier("dbGroupField")
+                    Menu {
+                        Button("No group") { draft.group = "" }
+                        ForEach(settings.groupNames, id: \.self) { name in Button(name) { draft.group = name } }
+                    } label: { Image(systemName: "folder") }
+                        .accessibilityLabel("Choose a group").accessibilityIdentifier("dbGroupMenu")
+                }
+            } header: { Text("Group (optional)") } footer: {
+                Text("Databases in the same group are listed together on the home screen, and the group shows its worst status.")
             }
             Section("Login") {
                 TextField("User name", text: $draft.username)

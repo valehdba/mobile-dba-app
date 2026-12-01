@@ -8,9 +8,19 @@ struct TargetsView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(settings.databases) { db in
-                    row(db.asTarget, subtitle: db.summary + (db.allowKill ? " · kill enabled" : " · read-only"), name: db.name.isEmpty ? db.host : db.name,
-                        status: statusStore.status(for: db.id), refreshing: statusStore.refreshing.contains(db.id))
+                let groups = settings.groups
+                let showHeaders = groups.contains { !$0.isUngrouped }          // no groups at all: the list looks as it always did
+                ForEach(groups) { group in
+                    Section {
+                        if !showHeaders || !settings.isCollapsed(group.name) {
+                            ForEach(group.databases) { db in
+                                row(db.asTarget, subtitle: db.summary + (db.allowKill ? " · kill enabled" : " · read-only"), name: db.name.isEmpty ? db.host : db.name,
+                                    status: statusStore.status(for: db.id), refreshing: statusStore.refreshing.contains(db.id))
+                            }
+                        }
+                    } header: {
+                        if showHeaders { groupHeader(group) }
+                    }
                 }
             }
             .refreshable { await statusStore.refresh(settings, force: true) }
@@ -39,6 +49,27 @@ struct TargetsView: View {
             .toolbar { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityIdentifier("settingsButton") }
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
+    }
+
+    private func groupHeader(_ group: DatabaseGroup) -> some View {
+        let summary = GroupStatus.summarize(group.databases.map { statusStore.status(for: $0.id).level })
+        let collapsed = settings.isCollapsed(group.name)
+        return Button { withAnimation { settings.toggleCollapsed(group.name) } } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.right").rotationEffect(.degrees(collapsed ? 0 : 90)).font(.caption.bold()).frame(width: 14)
+                Text(group.title).font(.headline).foregroundStyle(.primary)
+                Text("\(group.databases.count)").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: summary.level.symbol).foregroundStyle(summary.level.color).font(.caption)
+                Text(summary.text).font(.caption).foregroundStyle(summary.level.textColor)
+                    .accessibilityIdentifier("groupStatus-\(group.title)")
+            }
+            .textCase(nil)
+            .contentShape(Rectangle())           // the whole row folds the group, not just the text (a plain button ignores empty space)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("groupHeader-\(group.title)")
+        .accessibilityValue(collapsed ? "collapsed" : "expanded")
     }
 
     private func row(_ t: Target, subtitle: String, name: String, status: DatabaseStatus, refreshing: Bool) -> some View {

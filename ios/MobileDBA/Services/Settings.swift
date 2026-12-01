@@ -1,45 +1,107 @@
 import Foundation
 
-/// The databases the user added in Settings. Their passwords are in the Keychain, never here or in UserDefaults.
+/// The databases the user added in Settings, and how they are grouped. Their passwords are in the Keychain, never here or in UserDefaults.
 @MainActor
 final class Settings: ObservableObject {
     @Published private(set) var databases: [DirectDatabase] = []
+    @Published private(set) var groupOrder: [String] = []     // the order the user gave the groups; new groups follow alphabetically
+    @Published private(set) var collapsedGroups: [String] = []   // groups folded on the home list ("" is Ungrouped)
 
-    init() {
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "resetDirectDatabases") {  // UI tests: start from no saved databases
-            for db in Self.loadDatabases() { Keychain.delete(db.keychainAccount) }
-            UserDefaults.standard.removeObject(forKey: Self.databasesKey)
+        if defaults.bool(forKey: "resetDirectDatabases") {  // UI tests: start from no saved databases
+            for db in Self.loadDatabases(defaults) { Keychain.delete(db.keychainAccount) }
+            defaults.removeObject(forKey: Self.databasesKey)
+            defaults.removeObject(forKey: Self.groupOrderKey)
+            defaults.removeObject(forKey: Self.collapsedKey)
         }
         #endif
-        databases = Self.loadDatabases()
+        databases = Self.loadDatabases(defaults)
+        groupOrder = defaults.stringArray(forKey: Self.groupOrderKey) ?? []
+        collapsedGroups = defaults.stringArray(forKey: Self.collapsedKey) ?? []
     }
 
     private static let databasesKey = "directDatabases"
+    private static let groupOrderKey = "databaseGroupOrder"
+    private static let collapsedKey = "collapsedDatabaseGroups"
 
-    private static func loadDatabases() -> [DirectDatabase] {
-        guard let data = UserDefaults.standard.data(forKey: databasesKey),
+    private static func loadDatabases(_ defaults: UserDefaults) -> [DirectDatabase] {
+        guard let data = defaults.data(forKey: databasesKey),
               let list = try? JSONDecoder().decode([DirectDatabase].self, from: data) else { return [] }
         return list
     }
 
-    private func persistDatabases() {
-        if let data = try? JSONEncoder().encode(databases) { UserDefaults.standard.set(data, forKey: Self.databasesKey) }
+    private func persist() {
+        if let data = try? JSONEncoder().encode(databases) { defaults.set(data, forKey: Self.databasesKey) }
+        groupOrder = DatabaseGrouping.pruned(groupOrder, databases)
+        defaults.set(groupOrder, forKey: Self.groupOrderKey)
+        let live = Set(databases.map { $0.group })       // a folded group nobody is in any more is forgotten
+        collapsedGroups = collapsedGroups.filter { name in live.contains { DatabaseGrouping.same($0, name) } }
+        defaults.set(collapsedGroups, forKey: Self.collapsedKey)
     }
 
     func password(for db: DirectDatabase) -> String { Keychain.get(db.keychainAccount) ?? "" }
 
+    // MARK: databases
+
     /// Adds or updates a database. The password goes to the Keychain; everything else to UserDefaults.
     func save(_ db: DirectDatabase, password: String) {
+        var db = db
+        db.group = DatabaseGrouping.canonical(db.group, existing: databases.filter { $0.id != db.id }.map(\.group).filter { !$0.isEmpty })
         Keychain.set(password, for: db.keychainAccount)
         if let i = databases.firstIndex(where: { $0.id == db.id }) { databases[i] = db } else { databases.append(db) }
-        persistDatabases()
+        persist()
     }
 
     func delete(_ db: DirectDatabase) {
         Keychain.delete(db.keychainAccount)
         databases.removeAll { $0.id == db.id }
-        persistDatabases()
+        persist()
+    }
+
+    // MARK: groups
+
+    /// Groups in display order, databases inside sorted by name; the ones without a group last.
+    var groups: [DatabaseGroup] { DatabaseGrouping.groups(databases, order: groupOrder) }
+    /// The names of the groups in use, in display order (for menus and the management screen).
+    var groupNames: [String] { DatabaseGrouping.names(databases, order: groupOrder) }
+
+    /// Renames a group; if the new name is already a group, the two are merged.
+    func renameGroup(from old: String, to new: String) {
+        let target = DatabaseGrouping.normalize(new)
+        guard !target.isEmpty, target != old else { return }       // nothing typed, or the same name
+        let before = groupNames
+        let wasCollapsed = isCollapsed(old)
+        databases = DatabaseGrouping.renamed(databases, from: old, to: target)
+        let renamed = databases.first(where: { DatabaseGrouping.same($0.group, target) })?.group ?? target
+        groupOrder = before.map { DatabaseGrouping.same($0, old) ? renamed : $0 }      // the renamed group keeps its place
+        collapsedGroups.removeAll { DatabaseGrouping.same($0, old) }
+        if wasCollapsed { collapsedGroups.append(renamed) }                              // and stays folded
+        persist()
+    }
+
+    /// The databases of a deleted group are kept, without a group.
+    func deleteGroup(_ name: String) {
+        databases = DatabaseGrouping.deleted(databases, group: name)
+        persist()
+    }
+
+    /// Drag-and-drop in the management screen: `groupNames` as moved.
+    func moveGroups(from source: IndexSet, to destination: Int) {
+        var names = groupNames
+        names.move(fromOffsets: source, toOffset: destination)
+        groupOrder = names
+        persist()
+    }
+
+    func isCollapsed(_ group: String) -> Bool { collapsedGroups.contains { DatabaseGrouping.same($0, group) } }
+
+    func toggleCollapsed(_ group: String) {
+        if isCollapsed(group) { collapsedGroups.removeAll { DatabaseGrouping.same($0, group) } } else { collapsedGroups.append(group) }
+        defaults.set(collapsedGroups, forKey: Self.collapsedKey)
     }
 
     func database(for target: Target) -> DirectDatabase? { databases.first(where: { $0.targetId == target.id }) }
