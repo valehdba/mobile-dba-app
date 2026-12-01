@@ -42,6 +42,8 @@ final class Settings: ObservableObject {
         persistDatabases()
     }
 
+    func database(for target: Target) -> DirectDatabase? { databases.first(where: { $0.targetId == target.id }) }
+
     /// Where the data for this database comes from: straight from it, over the network.
     func backend(for target: Target) -> Backend {
         guard let db = databases.first(where: { $0.targetId == target.id }) else { return MissingBackend() }
@@ -60,4 +62,7 @@ struct MissingBackend: Backend {
     func replication() async throws -> ReplicationStatus { throw gone }
     func topSql(order: SqlOrder, limit: Int) async throws -> TopSql { throw gone }
     func kill(sessionID: String, mode: KillMode, dryRun: Bool) async throws -> KillResult { throw gone }
+    func tablespaces() async throws -> [TablespaceInfo] { throw gone }
+    func datafiles(tablespace: String) async throws -> [DataFileInfo] { throw gone }
+    func changeStorage(_ change: StorageChange) async throws -> String { throw gone }
 }

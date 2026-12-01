@@ -47,6 +47,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     var username = ""
     var tls: TLSMode = .off
     var allowKill = false
+    var allowStorageChanges = false   // Oracle only: resize a datafile / add a datafile from the Tablespaces screen
 
     var keychainAccount: String { "dbpw.\(id.uuidString)" }
     var targetId: String { "direct-\(id.uuidString)" }
@@ -92,7 +93,7 @@ enum BackendError: LocalizedError {
 
 /// Databases saved before the Oracle login role existed have no such key: they load as a normal login.
 extension DirectDatabase {
-    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowStorageChanges }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -107,5 +108,6 @@ extension DirectDatabase {
         username = try c.decode(String.self, forKey: .username)
         tls = try c.decodeIfPresent(TLSMode.self, forKey: .tls) ?? .off
         allowKill = try c.decodeIfPresent(Bool.self, forKey: .allowKill) ?? false
+        allowStorageChanges = try c.decodeIfPresent(Bool.self, forKey: .allowStorageChanges) ?? false
     }
 }

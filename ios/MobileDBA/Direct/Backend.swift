@@ -14,6 +14,9 @@ protocol Backend: Sendable {
     func replication() async throws -> ReplicationStatus
     func topSql(order: SqlOrder, limit: Int) async throws -> TopSql
     func kill(sessionID: String, mode: KillMode, dryRun: Bool) async throws -> KillResult
+    func tablespaces() async throws -> [TablespaceInfo]
+    func datafiles(tablespace: String) async throws -> [DataFileInfo]
+    func changeStorage(_ change: StorageChange) async throws -> String
 }
 
 /// Straight from the phone to the database. Each call opens a short-lived connection (sessions are cheap to list and this keeps
@@ -67,6 +70,24 @@ struct DirectBackend: Backend {
                                       : try await OracleDirect.kill(self.db, password: self.password, sessionID: sessionID)
         }
         return KillResult(dryRun: false, executed: true, mode: mode.rawValue, session: session, message: message)
+    }
+
+    func tablespaces() async throws -> [TablespaceInfo] {
+        guard db.kind == .oracle else { throw BackendError.unsupported("Tablespaces are only available for Oracle.") }
+        return try await guarded { try await OracleDirect.tablespaces(self.db, password: self.password) }
+    }
+
+    func datafiles(tablespace: String) async throws -> [DataFileInfo] {
+        guard db.kind == .oracle else { throw BackendError.unsupported("Tablespaces are only available for Oracle.") }
+        return try await guarded { try await OracleDirect.datafiles(self.db, password: self.password, tablespace: tablespace) }
+    }
+
+    func changeStorage(_ change: StorageChange) async throws -> String {
+        guard db.kind == .oracle else { throw BackendError.unsupported("Tablespaces are only available for Oracle.") }
+        guard db.allowStorageChanges else {
+            throw BackendError.unsupported("Storage changes are turned off for this database. Turn on \"Allow storage changes\" in its settings.")
+        }
+        return try await guarded { try await OracleDirect.apply(self.db, password: self.password, change: change) }
     }
 
     /// For the "Test connection" button: what the role can and cannot do.

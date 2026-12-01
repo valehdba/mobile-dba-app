@@ -50,6 +50,10 @@ struct TargetDetailView: View {
                     NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
                         .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
                 }
+                if target.kind == .oracle {
+                    NavigationLink { TablespacesView(target: target) } label: { Image(systemName: "chart.pie") }
+                        .accessibilityLabel("Tablespaces").accessibilityIdentifier("tablespacesButton")
+                }
                 NavigationLink { TopSqlView(target: target) } label: { Image(systemName: "list.number") }  // PostgreSQL and Oracle
                     .accessibilityLabel("Top SQL").accessibilityIdentifier("topSqlButton")
             }

@@ -8,7 +8,7 @@ import OracleNIO
 /// Oracle straight from the phone (OracleNIO speaks Oracle's wire protocol in pure Swift: no OCI client needed). The SQL matches
 /// backend/app/db/oracle.py, the row mapping is the Swift port. Single instance: v$ views, not gv$.
 enum OracleDirect {
-    private static let logger: Logger = {
+    static let logger: Logger = {
         var l = Logger(label: "mobiledba.ora")
         l.logLevel = .critical
         return l
@@ -43,14 +43,14 @@ enum OracleDirect {
         }
     }
 
-    private static func rows(_ conn: OracleConnection, _ sql: String) async throws -> [OracleRandomAccessRow] {
+    static func rows(_ conn: OracleConnection, _ sql: String) async throws -> [OracleRandomAccessRow] {
         var out: [OracleRandomAccessRow] = []
         for try await row in try await conn.execute(OracleStatement(unsafeSQL: sql), logger: logger) { out.append(row.makeRandomAccess()) }
         return out
     }
 
     /// ORA-00942 (no such view / no access) and ORA-01031 (insufficient privileges): a setup problem, not a failure.
-    private static func isMissingPrivilege(_ error: Error) -> Bool {
+    static func isMissingPrivilege(_ error: Error) -> Bool {
         guard let e = error as? OracleSQLError, let number = e.serverInfo?.number else { return false }
         return number == 942 || number == 1031
     }
@@ -173,10 +173,14 @@ enum OracleDirect {
             let sessions = await can("SELECT COUNT(*) AS N FROM v$session WHERE 1 = 0")
             let stats = await can("SELECT COUNT(*) AS N FROM v$sqlstats WHERE 1 = 0")
             let kill = (try? await rows(conn, "SELECT COUNT(*) AS N FROM session_privs WHERE privilege = 'ALTER SYSTEM'").first?["N"].decode(Int.self)) ?? 0 > 0
+            let space = await can("SELECT COUNT(*) AS N FROM dba_data_files WHERE 1 = 0")
+            let storage = (try? await rows(conn, "SELECT COUNT(*) AS N FROM session_privs WHERE privilege IN ('ALTER DATABASE', 'ALTER TABLESPACE')").first?["N"].decode(Int.self)) ?? 0 > 0
             let role = db.oracleRole == .normal ? "" : " AS \(db.oracleRole.label)"
             return "Connected to Oracle\(version) (database \(name)) as \(who)\(role).\n"
                 + (sessions ? "✓ v$session: sessions, blocking and the lock tree.\n" : "• Cannot read v$session: grant SELECT on sys.v_$session (and v_$sql).\n")
                 + (stats ? "✓ v$sqlstats: Top SQL.\n" : "• Cannot read v$sqlstats: Top SQL will show the grant to run.\n")
+                + (space ? "✓ DBA views: tablespace usage.\n" : "• Cannot read the DBA views: grant SELECT_CATALOG_ROLE for the Tablespaces screen.\n")
+                + (storage ? "✓ ALTER DATABASE / ALTER TABLESPACE: can resize and add datafiles.\n" : "• No ALTER DATABASE / ALTER TABLESPACE privilege: resizing or adding a datafile will fail.\n")
                 + (kill ? "✓ ALTER SYSTEM: can kill sessions." : "• No ALTER SYSTEM privilege: killing a session will fail.")
         }
     }

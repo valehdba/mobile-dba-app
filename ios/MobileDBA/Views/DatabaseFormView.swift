@@ -108,6 +108,10 @@ struct DatabaseFormView: View {
                 }
                 Toggle("Allow cancel / terminate sessions", isOn: $draft.allowKill)
                     .accessibilityIdentifier("dbAllowKillToggle")
+                if draft.kind == .oracle {
+                    Toggle("Allow storage changes (resize / add datafile)", isOn: $draft.allowStorageChanges)
+                        .accessibilityIdentifier("dbAllowStorageToggle")
+                }
             } header: {
                 Text("Security")
             } footer: {
