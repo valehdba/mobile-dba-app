@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, replication, tablespaces, waitEvents, log, topSql
+    case health, replication, tablespaces, waitEvents, log, topSql, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -12,6 +12,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .waitEvents: return "Wait events"
         case .log: return "Log"
         case .topSql: return "Top SQL"
+        case .bulk: return "Bulk actions"
         }
     }
     var symbol: String {
@@ -22,6 +23,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .waitEvents: return "chart.bar.xaxis"
         case .log: return "doc.text.magnifyingglass"
         case .topSql: return "list.number"
+        case .bulk: return "checklist"
         }
     }
     var identifier: String {
@@ -32,6 +34,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .waitEvents: return "waitEventsButton"
         case .log: return "logButton"
         case .topSql: return "topSqlButton"
+        case .bulk: return "bulkButton"
         }
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
@@ -85,7 +88,7 @@ struct TargetDetailView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tool: DatabaseTool?
 
-    private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind) }
+    private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind).filter { $0 != .bulk || target.allowKill } }
 
     @ViewBuilder private func destination(_ t: DatabaseTool) -> some View {
         switch t {
@@ -95,6 +98,7 @@ struct TargetDetailView: View {
         case .waitEvents: WaitEventsView(target: target)
         case .log: LogViewerView(target: target)
         case .topSql: TopSqlView(target: target)
+        case .bulk: BulkActionView(target: target)
         }
     }
 

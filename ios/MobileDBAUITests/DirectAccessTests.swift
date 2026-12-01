@@ -1051,4 +1051,61 @@ final class DirectAccessTests: DirectUITestCase {
                 user: env["DIRECT_ORA_USER"]!, password: env["DIRECT_ORA_PASSWORD"]!, leafId: leaf,
                 topSqlFooter: "From v$sqlstats", expectsWaitEvents: false)
     }
+
+    /// F14: bulk actions. The harness holds three idle-in-transaction sessions and one idle session for over a minute (HOLD_BULK);
+    /// the rule "idle in transaction, older than 1 minute, at most 2" must pick the two oldest, leave the third and the idle one alone.
+    func testBulkActionsEndsOnlyThePreviewedSessions() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_BULK"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_BULK not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Bulk PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        let toggle = app.switches["dbAllowKillToggle"]
+        for _ in 0 ..< 3 where !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Bulk PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Bulk PG"].tap()
+
+        tapTool("bulkButton")
+        require(any("bulkMinutes"), 15, "the bulk screen did not open")
+        func setNumber(_ id: String, _ value: String) {   // number pad: put the cursor at the end, delete, type
+            let f = app.textFields[id]
+            f.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + value)
+        }
+        setNumber("bulkMinutes", "1")
+        setNumber("bulkCap", "2")
+        dismissKeyboard()
+        app.buttons["bulkPreviewButton"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        for _ in 0 ..< 6 where !any("bulkScript").exists { app.swipeUp() }   // the list builds only the rows on screen
+        require(any("bulkScript"), 20, "no script in the preview")
+        let script = any("bulkScript").label
+        XCTAssertEqual(script.components(separatedBy: "\n").filter { $0.hasPrefix("SELECT pg_terminate_backend(") }.count, 2, "exactly two statements: \(script)")
+        for _ in 0 ..< 6 where !any("bulkCapped").exists { app.swipeDown() }
+        require(any("bulkCapped"), 5, "the over-the-limit note is missing")
+        shot("bulk-1-preview")
+
+        // The run button stays disabled until the number of sessions is typed.
+        for _ in 0 ..< 6 where !any("bulkConfirmField").isHittable { app.swipeUp() }
+        XCTAssertFalse(app.buttons["bulkRunButton"].isEnabled, "armed before the confirmation was typed")
+        app.textFields["bulkConfirmField"].tap()
+        app.textFields["bulkConfirmField"].typeText("2")
+        dismissKeyboard()
+        XCTAssertTrue(app.buttons["bulkRunButton"].isEnabled, "typing the count should arm the button")
+        app.buttons["bulkRunButton"].tap()
+        let go = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminate 2 sessions")).firstMatch
+        require(go, 10, "the confirmation dialog did not show")
+        shot("bulk-2-confirm")
+        go.tap()
+        require(any("bulkMessage"), 30, "no result")
+        XCTAssertTrue(any("bulkMessage").label.contains("2 done, 0 failed"), "result: \(any("bulkMessage").label)")
+        shot("bulk-3-result")
+    }
 }

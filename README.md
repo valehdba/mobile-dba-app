@@ -431,6 +431,17 @@ It needs Oracle 12.1+ and `SELECT` on `sys.v_$sqlstats` and `sys.v_$sqlarea` (or
 shows the grant to run. Single instance (`v$`, not `gv$`). `ELAPSED_TIME` is *database time*, so idle waits such as
 `DBMS_SESSION.SLEEP` are not counted. Verified against Oracle Free 23ai (23.26.4); other versions are untested.
 
+### Bulk actions (end many sessions by a rule)
+
+Tools > **Bulk actions** (only shown for a database with "Allow cancel / terminate sessions" turned on). Choose a rule: *idle in transaction* (PostgreSQL),
+*idle*, or *running a query*; how many minutes old; optionally one user; and a limit (default 10, at most 50). **Preview** lists the exact sessions (oldest first) and
+the exact SQL, which you can copy. Then type the number of sessions, confirm the dialog (it shows the SQL again) and pass Face ID. Just before the kill the session
+list is read again and only sessions that still match are touched; the result is shown per session. A **Dry run** changes nothing.
+Only user sessions are ever listed; background processes are never touched. On Oracle there is no per-query cancel, so every rule ends the session.
+Verified on PostgreSQL 18; Oracle is unit-tested only.
+
+![Bulk preview](docs/screenshots/56-bulk-preview.png) ![Bulk confirm](docs/screenshots/57-bulk-confirm.png) ![Bulk result](docs/screenshots/58-bulk-result.png)
+
 ## Run on a real iPhone
 
 The app has no push or other special capability, so a **free Apple ID** (a "Personal Team") can sign it. A free team's profile

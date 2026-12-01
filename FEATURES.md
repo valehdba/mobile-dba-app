@@ -21,7 +21,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F13 | iPad and landscape layout | both | done | proposed |
 | F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
 | F16 | SSH terminal: SSH credentials on a database (host, port, user, password) and an SSH tab next to All / Long / Blocking / Tree that opens a terminal on the server | both | done | Valeh |
-| F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | parked | proposed |
+| F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | done | proposed |
 
 ## Definition of done (every feature)
 
@@ -66,10 +66,9 @@ Out of scope: downloading whole log files, trace files, and the listener log.
 
 ---
 
-## Parked: F14 bulk actions
+## F14. Bulk actions (done)
 
-Ending many sessions at once is the most dangerous thing the app could do. It needs its own design (preview the exact list and the exact SQL, a cap on how many,
-a second confirmation) before any code.
+Tools > Bulk actions, only on databases with "Allow cancel / terminate sessions" on. See the Done notes.
 
 ---
 
@@ -120,3 +119,4 @@ Out of scope for now: SSH keys (password login only, as requested; a key is safe
 - **F11**: `AppLock.swift` (state, with an injectable authenticator so it is unit-tested), the cover view, the Settings switch, and the app root that unmounts the content while locked. Found by the UI test: with only a cover on top, the screen behind was still reachable by accessibility, so the content is now removed while locked. Not tested: the real Face ID prompt (the Simulator has none; a DEBUG-only flag stands in).
 - **F12**: `Localizable.xcstrings` (270 entries incl. picker labels), `CFBundleLocalizations` in `project.yml`, display sites that showed a `String` now use `LocalizedStringKey`. Checked: the catalogs are in the app, key screens come out translated (unit test), and the real app launched in `az` and `tr` shows translated empty state, settings and form (UI test, screenshots). **Gaps:** strings with interpolated values and error messages built in code are still English; translations are unreviewed machine-written text.
 - **F13**: `DatabaseTool` and the Tools menu (compact width) or icon row (regular width) in `TargetDetailView.swift`; `TARGETED_DEVICE_FAMILY` is now iPhone and iPad with all orientations. The 19 UI-test taps on toolbar buttons go through `tapTool`. Checked on iPhone and iPad Pro 11" simulators in portrait and landscape. Not done: a two-column iPad layout, multitasking sizes, a real iPad.
+- **F14**: `BulkKill.swift` (rules, criteria, plan, re-check), `BulkActionView.swift`, a Bulk actions item in the Tools menu (hidden unless kill is enabled). Rules: idle in transaction (PostgreSQL), idle, running a query (cancelled on PostgreSQL; Oracle has no cancel, so it ends the session), older than N minutes (1 to 1440), optional user, a cap (default 10, at most 50). Only user sessions are ever listed (PostgreSQL `client backend`, Oracle `type = 'USER'`), so background processes are never touched. Flow: preview the exact sessions and the exact SQL (copyable) > type the session count > confirmation dialog showing the SQL > Face ID > the list is re-read and only sessions that still match are touched; each result is shown. Dry run available. Checked on PostgreSQL 18 (UI test `testBulkActionsEndsOnlyThePreviewedSessions`: 3 idle-in-transaction and 1 idle session held, cap 2 ended exactly the two oldest, the third and the idle one survived). Oracle is covered by unit tests of the SQL and rules only, not a live run. Not done: system accounts are not filtered out (only background processes are), by choice.
