@@ -70,6 +70,10 @@ flowchart LR
 | DB credentials | in this iPhone's Keychain (this device only, never in UserDefaults or the repo) | not on the phone |
 | Network | the database must be reachable from the phone (same network or VPN) | only the gateway must be |
 
+**Oracle login role.** The add-database form has **Connect as: Normal / SYSDBA / SYSOPER** for Oracle. `SYS` can only log in as
+SYSDBA (or SYSOPER); with Normal the app explains ORA-28009 and says to change "Connect as". SYSDBA is full administrative
+access: prefer a dedicated monitoring user, and keep **Allow cancel / terminate** off unless you need it.
+
 Direct-mode advice: use a dedicated monitoring role (`pg_monitor`, plus `pg_signal_backend` only if you turn kill on; on Oracle
 `SELECT` on `v$session`, `v$sqlstats`, `v$sqlarea`, plus `ALTER SYSTEM` only for kill), and use TLS where the server has it.
 The Swift port of the analysis code is checked against the Python original: `backend/scripts/make_swift_fixtures.py` runs the real
