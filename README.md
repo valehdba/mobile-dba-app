@@ -91,6 +91,34 @@ export MOBILE_DBA_POLL_SECONDS=30
 
 If `alert_blocking_seconds` is set but the `APNS_*` variables are missing, the gateway logs a warning and runs without alerts.
 
+## Integration test: real lock pile-up
+
+`backend/scripts/pileup_test.py` builds a real 3-level blocking chain on PostgreSQL 14+ and checks the lock tree against it:
+
+```
+S1 holds K1  ->  S2 (holds K2, waits K1) -> S3 (waits K2)
+             \->  S4 (waits K1)
+```
+
+It uses session-level **advisory locks**, so it creates no tables and touches no data. Test sessions are tagged
+`application_name='mobile-dba-pileup-<id>'`, use a random lock namespace, and have `lock_timeout` / `idle_session_timeout`
+so they clean up on their own even if the script is killed. Rollback = close S1; nothing else to undo.
+
+```bash
+cd backend
+export PGHOST=... PGPORT=5432 PGUSER=... PGDATABASE=postgres      # libpq env or ~/.pgpass: no password on the command line
+.venv/bin/python scripts/pileup_test.py --dry-run                 # connect, show the plan, create nothing
+.venv/bin/python scripts/pileup_test.py                           # asks to confirm (or pass --yes)
+
+# also verify the gateway endpoint (it must watch the same server)
+MOBILE_DBA_TOKEN=... .venv/bin/python scripts/pileup_test.py --gateway-url https://gw.example --target pg-prod-1
+
+MOBILE_DBA_PILEUP=1 .venv/bin/python -m pytest tests/test_pileup_integration.py -s   # opt-in pytest wrapper
+```
+
+Exit codes: 0 pass, 1 a check failed, 2 setup/usage problem. Checks: tree shape, sizes, child order and `blocked_by`
+(direct, and via the gateway if given), then that the tree is empty of test sessions once released.
+
 ## Build the app
 
 Requires full Xcode (15+). Then:
