@@ -164,6 +164,13 @@ struct ReplicationStatus: Codable {
     let standby: StandbyInfo?
 }
 
+/// Binary units spelled like the gateway's own messages ("253.1 MiB"), so the app and the server text agree.
+/// (ByteCountFormatter would say "MB" for a binary count, and "Zero KB" for 0.)
 func formatBytes(_ n: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: n, countStyle: .binary)
+    var v = Double(n)
+    for unit in ["B", "KiB", "MiB"] {
+        if abs(v) < 1024 { return unit == "B" ? "\(Int(v)) B" : String(format: "%.1f %@", v, unit) }
+        v /= 1024
+    }
+    return String(format: "%.1f GiB", v)
 }

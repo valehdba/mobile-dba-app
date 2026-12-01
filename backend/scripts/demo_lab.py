@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Self-contained demo: a throwaway PostgreSQL primary + standby with realistic trouble, and the gateway on top.
+
+Point the iPhone app (or the Simulator) at the URL and token it prints. You get, all on localhost:
+  * a lock pile-up: orders-api holds a lock; nightly-etl, billing-worker and metabase queue behind it
+  * a CPU-bound dashboard query, a sleeping compaction job, and a forgotten idle-in-transaction session
+  * replication lag (standby replay paused, ~270 MB of WAL behind) and an inactive replication slot
+
+Two targets are served: "Demo primary" (operator token, kill enabled, so you can try cancel/terminate) and
+"Demo standby". Uses local PostgreSQL 14+ binaries, a temp directory, 127.0.0.1 only, trust auth. Ctrl-C stops and
+deletes everything. Nothing touches any real server.
+
+Usage: python scripts/demo_lab.py [--pg-bin DIR] [--gateway-port 18080] [--ready-file PATH] [--dry-run]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+import pileup_common as common
+from pileup_common import log, wait_until
+
+import psycopg  # noqa: E402
+import yaml  # noqa: E402
+
+import replication_lab as rl  # noqa: E402
+from app.users import hash_token  # noqa: E402
+
+BACKEND = Path(__file__).resolve().parents[1]
+CLASSID = 4242
+OPTS = "-c lock_timeout=0"
+
+
+def connect_as(cluster: rl.Cluster, user: str, app: str) -> psycopg.Connection:
+    return psycopg.connect(host="127.0.0.1", port=cluster.port, user=user, dbname="postgres", autocommit=True,
+                           application_name=app, connect_timeout=5, options=OPTS)
+
+
+class Activity:
+    """Long-lived sessions that make the primary look busy and in trouble."""
+
+    def __init__(self, primary: rl.Cluster) -> None:
+        self.primary = primary
+        self.conns: list[psycopg.Connection] = []
+        self.threads: list[threading.Thread] = []
+
+    def _open(self, user: str, app: str) -> psycopg.Connection:
+        c = connect_as(self.primary, user, app)
+        self.conns.append(c)
+        return c
+
+    def _background(self, conn: psycopg.Connection, sql: str, *params: object) -> None:
+        def work() -> None:
+            try:
+                conn.execute(sql, params)  # blocks (lock wait / sleep / CPU) until cleanup closes it
+            except psycopg.Error:
+                pass
+
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        self.threads.append(t)
+
+    def _wait_blocked(self, conn: psycopg.Connection, monitor: psycopg.Connection, what: str) -> None:
+        pid = conn.info.backend_pid
+        wait_until(lambda: monitor.execute("SELECT cardinality(pg_blocking_pids(%s))", (pid,)).fetchone()[0] > 0, 15, what)
+
+    def start(self) -> None:
+        su = psycopg.connect(host="127.0.0.1", port=self.primary.port, user="postgres", dbname="postgres", autocommit=True)
+        for role in ("app_orders", "etl_job", "reporting", "billing_worker"):
+            su.execute(f"CREATE ROLE {role} LOGIN")
+
+        # lock pile-up:  orders-api -> nightly-etl -> metabase ;  orders-api -> billing-worker
+        holder = self._open("app_orders", "orders-api")
+        holder.execute("SELECT pg_advisory_lock(%s, 1)", (CLASSID,))
+        etl = self._open("etl_job", "nightly-etl")
+        etl.execute("SELECT pg_advisory_lock(%s, 2)", (CLASSID,))
+        self._background(etl, "/* nightly export: orders to warehouse */ SELECT pg_advisory_lock(%s, 1)", CLASSID)
+        self._wait_blocked(etl, su, "nightly-etl to block")
+        meta = self._open("reporting", "metabase")
+        self._background(meta, "/* weekly revenue report */ SELECT pg_advisory_lock(%s, 2)", CLASSID)
+        self._wait_blocked(meta, su, "metabase to block")
+        bill = self._open("billing_worker", "billing-worker")
+        self._background(bill, "/* settle pending invoices */ SELECT pg_advisory_lock(%s, 1)", CLASSID)
+        self._wait_blocked(bill, su, "billing-worker to block")
+
+        # other trouble: a CPU hog, a sleeper, and a forgotten open transaction
+        self._background(self._open("reporting", "metabase"),
+                         "/* revenue dashboard */ SELECT count(*) FROM generate_series(1, 5000000000)")
+        self._background(self._open("etl_job", "nightly-etl"), "/* compaction */ SELECT pg_sleep(100000)")
+        idle = self._open("billing_worker", "billing-worker")
+        idle.execute("BEGIN")
+        idle.execute("SELECT txid_current()")
+        su.close()
+
+    def stop(self) -> None:
+        for c in self.conns:
+            try:
+                c.close()
+            except psycopg.Error:
+                pass
+        for t in self.threads:
+            t.join(timeout=5)
+
+
+def seed_replication(primary: rl.Cluster, standby: rl.Cluster) -> None:
+    p = psycopg.connect(host="127.0.0.1", port=primary.port, user="postgres", dbname="postgres", autocommit=True)
+    s = psycopg.connect(host="127.0.0.1", port=standby.port, user="postgres", dbname="postgres", autocommit=True)
+    p.execute("SELECT pg_create_physical_replication_slot('analytics_old', true)")  # nobody will ever consume this
+    s.execute("SELECT pg_wal_replay_pause()")  # the standby keeps receiving but stops applying
+    p.execute("CREATE TABLE orders_archive AS SELECT g AS id, repeat('x', 200) AS payload FROM generate_series(1, 1000000) g")
+    p.close()
+    s.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--pg-bin", help="directory with initdb, pg_ctl, pg_basebackup (default: auto-detect)")
+    ap.add_argument("--gateway-port", type=int, default=18080)
+    ap.add_argument("--ready-file", help="write {url, token} here (mode 600) once everything is up")
+    ap.add_argument("--dry-run", action="store_true", help="show the plan; create nothing")
+    args = ap.parse_args(argv)
+
+    pg_bin = rl.find_pg_bin(args.pg_bin)
+    if pg_bin is None:
+        log("PostgreSQL binaries not found. Install PostgreSQL 14+ or pass --pg-bin DIR (or set PG_BIN).")
+        return 2
+    log(f"Using {rl.run([pg_bin / 'initdb', '--version']).strip()} from {pg_bin}")
+    log("Plan: temp dir, a primary and a standby on random 127.0.0.1 ports, activity and ~270 MB of scratch WAL,")
+    log(f"      the gateway on 127.0.0.1:{args.gateway_port}. Ctrl-C stops and deletes everything.")
+    if args.dry_run:
+        log("Dry run: nothing created.")
+        return 0
+
+    tmp = Path(tempfile.mkdtemp(prefix="mobile-dba-demo-"))
+    primary = rl.Cluster(pg_bin, tmp / "primary", rl.free_port(), tmp / "primary.log")
+    standby = rl.Cluster(pg_bin, tmp / "standby", rl.free_port(), tmp / "standby.log")
+    activity: Activity | None = None
+    gateway: subprocess.Popen | None = None
+    stop = threading.Event()
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    try:
+        rl.run([pg_bin / "initdb", "-D", primary.dir, "-A", "trust", "-U", "postgres"])
+        primary.start()
+        rl.run([pg_bin / "pg_basebackup", "-h", "127.0.0.1", "-p", primary.port, "-U", "postgres", "-D", standby.dir,
+                "-R", "-C", "-S", "replica_1_slot", "-X", "stream", "--checkpoint=fast"])
+        standby.start("-c cluster_name=replica-1")  # shows up as the standby's name on the primary
+        log(f"primary :{primary.port}, standby :{standby.port}")
+
+        activity = Activity(primary)
+        activity.start()
+        seed_replication(primary, standby)
+
+        token = secrets.token_urlsafe(32)
+        (tmp / "users.yaml").write_text(yaml.safe_dump({"users": [
+            {"name": "demo", "role": "operator", "targets": ["*"], "token_sha256": hash_token(token)}]}))
+        (tmp / "targets.yaml").write_text(yaml.safe_dump({"targets": [
+            {"id": "demo-primary", "name": "Demo primary", "kind": "postgres", "host": "127.0.0.1", "port": primary.port,
+             "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD", "allow_kill": True},
+            {"id": "demo-standby", "name": "Demo standby", "kind": "postgres", "host": "127.0.0.1", "port": standby.port,
+             "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD"}]}))
+        env = {**os.environ, "MOBILE_DBA_TARGETS": str(tmp / "targets.yaml"), "MOBILE_DBA_USERS": str(tmp / "users.yaml"),
+               "MOBILE_DBA_STATE_DIR": str(tmp / "state"), "DEMO_PG_PASSWORD": "unused-trust-auth"}
+        gateway = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
+                                    "--port", str(args.gateway_port), "--log-level", "warning"],
+                                   cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        url = f"http://127.0.0.1:{args.gateway_port}"
+
+        def up() -> bool:
+            try:
+                return urllib.request.urlopen(f"{url}/healthz", timeout=1).status == 200
+            except OSError:
+                return False
+
+        wait_until(up, 20, "the gateway to start")
+        if args.ready_file:
+            fd = os.open(args.ready_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"url": url, "token": token}, f)
+        log("")
+        log("Demo is up. In the app's Settings enter:")
+        log(f"  Gateway URL : {url}")
+        log(f"  Token       : {token}")
+        log("Targets: 'Demo primary' (kill enabled, try it) and 'Demo standby'. Ctrl-C to stop and clean up.")
+        while not stop.is_set():
+            if gateway.poll() is not None:
+                log(f"gateway exited: {gateway.stderr.read().decode()[:500]}")
+                return 2
+            stop.wait(1)
+        return 0
+    except (RuntimeError, OSError, psycopg.Error, common.Failure) as exc:
+        log(f"Demo setup failed: {exc}")
+        return 2
+    finally:
+        log("Cleaning up ...")
+        if gateway is not None and gateway.poll() is None:
+            gateway.terminate()
+            try:
+                gateway.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                gateway.kill()
+        if activity is not None:
+            activity.stop()
+        standby.stop("immediate")
+        primary.stop("immediate")
+        if tmp.name.startswith("mobile-dba-demo-"):  # only ever delete the directory we created
+            shutil.rmtree(tmp, ignore_errors=True)
+        log("Done.")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

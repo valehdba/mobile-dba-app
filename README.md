@@ -3,6 +3,24 @@
 iPhone app for on-call DBA tasks on **PostgreSQL** and **Oracle**: list sessions, find long-running
 queries, find blocking chains, and (optionally) cancel/terminate a session.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-databases.png" width="230"><br><sub><b>Databases</b><br>what your account may do on each</sub></td>
+    <td align="center"><img src="docs/screenshots/02-long-running.png" width="230"><br><sub><b>Long-running</b><br>active and idle-in-transaction</sub></td>
+    <td align="center"><img src="docs/screenshots/03-lock-tree.png" width="230"><br><sub><b>Lock tree</b><br>root blocker and who waits on whom</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/04-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-gated cancel/terminate</sub></td>
+    <td align="center"><img src="docs/screenshots/05-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
+    <td align="center"><img src="docs/screenshots/06-replication.png" width="230"><br><sub><b>Replication</b><br>standbys and slots with severity</sub></td>
+  </tr>
+</table>
+
+Captured from the real app in the iOS Simulator (iPhone 17 Pro, iOS 27.2) against the [demo lab](#try-it-locally-no-real-database-needed);
+the data is synthetic. Regenerate them with `scripts/take_screenshots.sh`.
+
 ## Architecture
 
 ```mermaid
@@ -167,6 +185,27 @@ from local PostgreSQL 14+ binaries (temp dir, 127.0.0.1 only, random ports, trus
 replay while writing ~270 MB of WAL, resumes, then stops the standby to leave the slot inactive, and checks the gateway's
 real SQL at each stage. The real alert poller runs against the primary throughout (only APNs is faked) and the lab asserts
 exactly one push for the lag, silence on recovery, and one more for the inactive slot (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
+
+## Try it locally (no real database needed)
+
+`backend/scripts/demo_lab.py` starts a throwaway PostgreSQL primary and standby on localhost, fills them with realistic
+trouble (a lock pile-up `orders-api -> nightly-etl -> metabase` plus `billing-worker`, a CPU-bound dashboard query, a sleeping
+job, a forgotten open transaction, a standby 250 MB behind, an inactive replication slot) and runs the gateway on top. It prints a URL and an
+operator token to enter in the app's Settings. Targets: "Demo primary" (kill enabled, so you can try cancel/terminate)
+and "Demo standby". Temp directory, 127.0.0.1 only, trust auth, deleted on Ctrl-C.
+
+```bash
+cd backend && .venv/bin/python scripts/demo_lab.py --dry-run   # show the plan
+cd backend && .venv/bin/python scripts/demo_lab.py             # needs local PostgreSQL 14+ binaries; --pg-bin DIR if not auto-found
+```
+
+The app allows plain `http` to localhost / local-network addresses (App Transport Security `NSAllowsLocalNetworking`) so it can
+reach this gateway; use HTTPS for anything else. In **debug builds only**, launch arguments `-baseURL <url> -debugToken <token>`
+preload the gateway and `-skipPush YES` skips the notification prompt; the UI test and screenshot script use these.
+
+`scripts/take_screenshots.sh` boots a Simulator, starts the demo lab, runs the `MobileDBAUITests` screenshot test and writes
+`docs/screenshots/*.png`. It needs Xcode with an iOS Simulator runtime (`xcodebuild -downloadPlatform iOS`), XcodeGen and
+`backend/.venv`; on failure it keeps its logs and the test saves a `FAIL-*.png` plus the UI hierarchy (git-ignored).
 
 ## Build the app
 

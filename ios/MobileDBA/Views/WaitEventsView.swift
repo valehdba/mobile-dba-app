@@ -36,9 +36,13 @@ struct WaitEventsView: View {
                         BarMark(x: .value("Avg sessions", g.avgSessions), y: .value("Type", g.waitType))
                             .foregroundStyle(WaitColor.color(for: g.waitType))
                             .annotation(position: .trailing) { Text(String(format: "%.1f", g.avgSessions)).font(.caption2) }
+                            .annotation(position: .top, alignment: .leading, spacing: 2) {  // label rides on its own bar
+                                Text(g.waitType).font(.caption).foregroundStyle(.secondary)
+                            }
                     }
                     .chartLegend(.hidden)
-                    .frame(height: CGFloat(s.groups.count) * 34 + 24)
+                    .chartYAxis(.hidden)  // names are annotations on the bars; axis labels collide with them on iOS 26
+                    .frame(height: CGFloat(s.groups.count) * 48 + 28)
                 }
                 ForEach(s.groups) { g in
                     Section {

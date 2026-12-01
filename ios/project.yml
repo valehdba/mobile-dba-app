@@ -9,6 +9,13 @@ targets:
     type: application
     platform: iOS
     sources: [MobileDBA]
+    scheme:
+      testTargets: [MobileDBAUITests]
+    info:
+      path: MobileDBA/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true   # lets the app reach a gateway on localhost / the LAN over http while developing
     entitlements:
       path: MobileDBA/MobileDBA.entitlements
       properties:
@@ -16,8 +23,21 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba
+        TARGETED_DEVICE_FAMILY: "1"   # iPhone only
         SWIFT_VERSION: "5.10"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Confirm that it's you before cancelling or terminating a database session."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  MobileDBAUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MobileDBAUITests]
+    dependencies:
+      - target: MobileDBA
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"

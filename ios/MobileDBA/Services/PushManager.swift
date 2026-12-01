@@ -42,6 +42,9 @@ final class PushManager: ObservableObject {
     #endif
 
     func requestAuthorization() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "skipPush") { return }  // demo / UI tests: no permission prompt
+        #endif
         let granted = (try? await UNUserNotificationCenter.current()
             .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         if granted {

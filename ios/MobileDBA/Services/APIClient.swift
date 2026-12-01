@@ -23,6 +23,10 @@ final class Settings: ObservableObject {
 
     init() {
         baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? ""
+        #if DEBUG
+        // Demo / UI-test hook (debug builds only): launch with `-debugToken <token>` to preload the Keychain.
+        if let t = UserDefaults.standard.string(forKey: "debugToken"), !t.isEmpty { Keychain.set(t, for: "apiToken") }
+        #endif
         token = Keychain.get("apiToken") ?? ""
     }
 }

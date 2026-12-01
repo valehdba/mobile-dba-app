@@ -46,7 +46,9 @@ struct TargetDetailView: View {
             if target.kind == .postgres {  // wait events and replication are PostgreSQL-only for now
                 ToolbarItemGroup(placement: .primaryAction) {
                     NavigationLink { ReplicationView(target: target) } label: { Image(systemName: "arrow.left.arrow.right") }
+                        .accessibilityLabel("Replication").accessibilityIdentifier("replicationButton")
                     NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
+                        .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
                 }
             }
         }

@@ -78,9 +78,9 @@ class Cluster:
     def __init__(self, pg_bin: Path, datadir: Path, port: int, log_file: Path) -> None:
         self.bin, self.dir, self.port, self.log_file = pg_bin, datadir, port, log_file
 
-    def start(self) -> None:
-        opts = (f"-p {self.port} -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c max_connections=30 "
-                "-c wal_level=replica -c max_wal_senders=5 -c max_replication_slots=5 -c hot_standby=on")
+    def start(self, extra: str = "") -> None:
+        opts = (f"-p {self.port} -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c max_connections=60 "
+                f"-c wal_level=replica -c max_wal_senders=5 -c max_replication_slots=5 -c hot_standby=on {extra}").strip()
         run([self.bin / "pg_ctl", "-D", self.dir, "-w", "-l", self.log_file, "-o", opts, "start"])
 
     def stop(self, mode: str = "fast") -> None:
