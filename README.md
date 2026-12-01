@@ -12,7 +12,7 @@ queries, find blocking chains, and (optionally) cancel/terminate a session.
     <td align="center"><img src="docs/screenshots/03-lock-tree.png" width="230"><br><sub><b>Lock tree</b><br>root blocker and who waits on whom</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/04-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-gated cancel/terminate</sub></td>
+    <td align="center"><img src="docs/screenshots/04-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-approved cancel/terminate</sub></td>
     <td align="center"><img src="docs/screenshots/05-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
     <td align="center"><img src="docs/screenshots/06-replication.png" width="230"><br><sub><b>Replication</b><br>standbys, slots, and expected standbys that are missing</sub></td>
   </tr>
@@ -45,10 +45,11 @@ Run the gateway next to the databases and reach it over VPN or a TLS reverse pro
   to specific targets. Revoking a user takes effect on their next request, no restart.
 - Audit log: every kill outcome, device registration and failed login is appended to `audit.jsonl` (hash-chained, no SQL text).
 - Kill endpoint defaults to `dry_run: true`; the app only sends `dry_run: false` after an explicit confirmation dialog.
-- Cancel/terminate in the app needs confirmation **and** Face ID (device passcode as fallback), asked fresh every time.
-  It fails closed: a device with no passcode/biometrics cannot kill. This is a client-side gate against a lost or
-  borrowed unlocked phone. The gateway cannot verify it was used: a leaked *operator* token can still call the API
-  directly, but the audit log names whose token it was and you can revoke it instantly.
+- Cancel/terminate in the app needs confirmation **and** Face ID (device passcode as fallback), asked fresh every time, and it
+  fails closed: a device with no passcode/biometrics cannot kill. On its own that is a client-side gate against a lost or
+  borrowed unlocked phone. For a gate the **server** enforces, set `require_kill_proof: true` on a target (next section):
+  then a real kill needs a signature from an enrolled phone's Secure Enclave key, which only signs after Face ID, so a leaked
+  operator token by itself can no longer terminate anything.
 - DB passwords come from environment variables, never from files in git. The app token lives in the iOS Keychain.
 - Use a dedicated low-privilege DB role. PostgreSQL: `pg_monitor` (+ `pg_signal_backend` for kill).
   Oracle: `SELECT` on `v_$session`, `v_$sql` (+ `ALTER SYSTEM` for kill).
@@ -68,6 +69,46 @@ export PG_PROD_1_PASSWORD=...               # one env var per target
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080   # keep a single worker (audit chain, device store)
 .venv/bin/python -m pytest
 ```
+
+## Kill approval proof (Face ID, enforced by the gateway)
+
+Without this, Face ID is only a check inside the app, and anyone holding an operator's bearer token can call the kill API
+directly. With `require_kill_proof: true` on a target, the gateway refuses every **real** kill unless an enrolled phone signed
+that exact kill:
+
+```yaml
+- id: pg-prod-1
+  allow_kill: true
+  require_kill_proof: true      # dry runs still need no proof
+```
+
+1. **Enroll the phone (once).** The admin issues a one-time code on the gateway host:
+   `python -m app.users enroll-code valeh --ttl 600`. In the app, Settings > Kill approval: enter the code and tap *Enroll this
+   iPhone*. The phone creates a P-256 key **in its Secure Enclave** (never exportable, only usable after a Face ID match; adding a
+   new face invalidates it, so re-enroll after that) and sends only the public key. Hand the code over out of band, not in the
+   same message as the token: the token alone cannot enroll anything, and five wrong guesses lock enrollment for that user.
+2. **Every real kill.** The app asks for a challenge (single use, 60 s, bound to the user, target, session and mode), signs it
+   with the Secure Enclave key (**this is where Face ID appears**) and sends the signature with the kill. The gateway verifies it
+   against the enrolled public key before doing anything. Replayed, expired, mismatched (another session, mode or user) and
+   wrongly signed proofs are refused and audited; a challenge gets exactly one attempt.
+3. **Audit.** `key_enroll`, `kill_challenge` and `kill` records carry `proof: verified` and the key id (never the signature or
+   the nonce).
+4. **Admin.** `python -m app.users keys [NAME]` lists enrolled phones; `revoke-key KEY_ID` takes one away at once (a lost phone);
+   `revoke NAME` removes the user and their keys.
+
+What it does and does not buy you: a stolen token (or a compromised app backend) can read, but cannot terminate anything without
+the phone *and* a Face ID match. It does **not** protect against a compromised gateway host (which holds the audit log, the
+enrolled public keys and the database credentials), and the gateway cannot verify that an enrolled key really sits in a Secure
+Enclave (that needs Apple App Attest, on the roadmap); it trusts the admin-issued code for that. Challenges are kept in memory,
+so run a single gateway worker. The Simulator has no Secure Enclave or Face ID: there the key is an ordinary Keychain key, which
+exercises the whole protocol but nothing hardware-bound.
+
+Verification: 27 unit and API tests (every way a proof can be wrong, enrollment abuse and lockout, the admin CLI);
+`scripts/proof_crosscheck.sh` compiles the app's own `KeyCrypto.swift` for macOS and checks that Apple-signed messages verify on
+the gateway (and that tampering and other keys do not); and `UI_TEST=KillProofTests DEMO_ARGS=--require-proof SHOW_AUDIT=1
+WARMUP=5 scripts/take_screenshots.sh` runs enroll-then-terminate through the real app in the Simulator against a live gateway
+and prints the audit trail. **Not verified:** the Secure Enclave key creation, the Face ID prompt, and the biometric binding on a
+physical iPhone (they compile for a device build, but I could not run them).
 
 ## Users and audit
 
@@ -389,5 +430,5 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 ## Roadmap
 
 1. Oracle: wait classes, Data Guard lag, RAC (`gv$`); test other Oracle versions (12c, 19c)
-2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
+2. Apple App Attest at enrollment (prove the key really lives in a Secure Enclave); a second approver for kills on production
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

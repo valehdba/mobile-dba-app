@@ -10,6 +10,7 @@ class TargetInfo(BaseModel):
     name: str
     kind: Literal["postgres", "oracle"]
     allow_kill: bool
+    kill_requires_proof: bool = False  # kills need a device-signed (Face ID) approval; see app/proof.py
 
 
 class DBSession(BaseModel):
@@ -33,10 +34,43 @@ class DeviceRegistration(BaseModel):
     sandbox: bool = False  # True for debug builds (APNs sandbox host)
 
 
+class KillProof(BaseModel):
+    challenge_id: str
+    key_id: str
+    signature: str  # base64 DER ECDSA P-256 / SHA-256 over the challenge message
+
+
 class KillRequest(BaseModel):
     mode: Literal["cancel", "terminate"] = "cancel"
     confirm: bool = False
     dry_run: bool = True  # safe default: nothing happens unless the client opts out
+    proof: KillProof | None = None  # required for a real kill on targets with require_kill_proof
+
+
+class KillChallengeRequest(BaseModel):
+    mode: Literal["cancel", "terminate"] = "cancel"
+
+
+class KillChallenge(BaseModel):
+    challenge_id: str
+    message: str  # the exact text to sign
+    expires_in: int
+
+
+class EnrollRequest(BaseModel):
+    code: str = Field(min_length=8, max_length=128)  # one-time code from `python -m app.users enroll-code NAME`
+    public_key: str = Field(max_length=256)  # base64 of the uncompressed X9.63 P-256 point
+    label: str = Field(default="", max_length=60)
+
+
+class EnrollResult(BaseModel):
+    key_id: str
+
+
+class MeInfo(BaseModel):
+    name: str
+    role: str
+    key_ids: list[str]
 
 
 class KillResult(BaseModel):

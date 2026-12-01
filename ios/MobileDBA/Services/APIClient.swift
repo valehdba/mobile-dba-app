@@ -119,9 +119,26 @@ struct APIClient {
         try Self.decoder.decode([DBSession].self, from: await request("/api/targets/\(target)/blocking"))
     }
 
-    func kill(target: String, sessionID: String, mode: KillMode, dryRun: Bool) async throws -> KillResult {
+    /// Registers this phone's approval key. Needs the one-time code an admin issued for this user.
+    func enrollKey(code: String, publicKey: String, label: String) async throws -> String {
+        struct Body: Encodable { let code: String; let publicKey: String; let label: String }
+        struct Reply: Decodable { let keyId: String }
+        let body = try Self.encoder.encode(Body(code: code, publicKey: publicKey, label: label))
+        let data = try await request("/api/me/keys", method: "POST", body: body)
+        return try Self.decoder.decode(Reply.self, from: data).keyId
+    }
+
+    func killChallenge(target: String, sessionID: String, mode: KillMode) async throws -> KillChallenge {
+        struct Body: Encodable { let mode: KillMode }
         let encoded = sessionID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? sessionID
-        let body = try Self.encoder.encode(KillRequest(mode: mode, confirm: !dryRun, dryRun: dryRun))
+        let data = try await request("/api/targets/\(target)/sessions/\(encoded)/kill-challenge", method: "POST",
+                                     body: try Self.encoder.encode(Body(mode: mode)))
+        return try Self.decoder.decode(KillChallenge.self, from: data)
+    }
+
+    func kill(target: String, sessionID: String, mode: KillMode, dryRun: Bool, proof: KillProof? = nil) async throws -> KillResult {
+        let encoded = sessionID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? sessionID
+        let body = try Self.encoder.encode(KillRequest(mode: mode, confirm: !dryRun, dryRun: dryRun, proof: proof))
         let data = try await request("/api/targets/\(target)/sessions/\(encoded)/kill", method: "POST", body: body)
         return try Self.decoder.decode(KillResult.self, from: data)
     }

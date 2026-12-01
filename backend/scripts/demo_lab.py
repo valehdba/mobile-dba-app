@@ -18,6 +18,9 @@ alerts for "Demo primary" (blocking >= 30 s, long-running >= 60 s, replication w
 your phone to register BEFORE creating the trouble, so the pushes arrive while the phone is listening. It needs the APNS_*
 environment variables (see README, "Run on a real iPhone").
 
+--require-proof: "Demo primary" refuses a real kill unless an enrolled phone signed it (Face ID on a device); the lab prints
+the one-time enrollment code to enter in the app's Settings > Kill approval.
+
 Usage: python scripts/demo_lab.py [--pg-bin DIR] [--gateway-port 18080] [--ready-file PATH] [--lan] [--push] [--dry-run]
 """
 from __future__ import annotations
@@ -190,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lan", action="store_true", help="listen on all interfaces so a phone on this network can connect")
     ap.add_argument("--push", action="store_true",
                     help="enable push alerts and create the trouble only after a phone registers (needs APNS_* env)")
+    ap.add_argument("--require-proof", action="store_true",
+                    help="'Demo primary' needs a Face ID-signed approval for real kills; prints a one-time enrollment code")
     ap.add_argument("--dry-run", action="store_true", help="show the plan; create nothing")
     args = ap.parse_args(argv)
     if args.push and not args.lan:
@@ -241,10 +246,16 @@ def main(argv: list[str] | None = None) -> int:
         token = secrets.token_urlsafe(32)
         (tmp / "users.yaml").write_text(yaml.safe_dump({"users": [
             {"name": "demo", "role": "operator", "targets": ["*"], "token_sha256": hash_token(token)}]}))
+        enroll_code = None
+        if args.require_proof:
+            from app.proof import EnrollCodes
+
+            (tmp / "state").mkdir(exist_ok=True)
+            enroll_code = EnrollCodes(tmp / "state" / "enroll_codes.json").issue("demo", 900)
         (tmp / "targets.yaml").write_text(yaml.safe_dump({"targets": [
             {"id": "demo-primary", "name": "Demo primary", "kind": "postgres", "host": "127.0.0.1", "port": primary.port,
              "database": "postgres", "user": "postgres", "password_env": "DEMO_PG_PASSWORD", "allow_kill": True,
-             "expected_standbys": ["replica-1", "replica-2"],  # replica-2 was "provisioned" but never connects: shows as missing
+             "expected_standbys": ["replica-1", "replica-2"], **({"require_kill_proof": True} if args.require_proof else {}),  # replica-2 was "provisioned" but never connects: shows as missing
              **({"alert_blocking_seconds": 30, "alert_long_running_seconds": 60, "alert_replication": "warning"}
                 if args.push else {})},
             {"id": "demo-standby", "name": "Demo standby", "kind": "postgres", "host": "127.0.0.1", "port": standby.port,
@@ -276,11 +287,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.ready_file:
             fd = os.open(args.ready_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as f:
-                json.dump({"url": url, "token": token}, f)
+                json.dump({"url": url, "token": token, "enroll_code": enroll_code, "state_dir": str(tmp / "state")}, f)
         log("")
         log("Demo is up. In the app's Settings enter:")
         log(f"  Gateway URL : {url}")
         log(f"  Token       : {token}")
+        if enroll_code:
+            log(f"  Enrollment  : {enroll_code}   (Settings > Kill approval; one-time, valid 15 min)")
         log("Targets: 'Demo primary' (kill enabled, try it) and 'Demo standby'. Ctrl-C to stop and clean up.")
         if args.lan:
             log("NOTE: listening on all interfaces. The database is a throwaway, but anyone on this network with the token")

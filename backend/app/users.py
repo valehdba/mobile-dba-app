@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -133,7 +134,44 @@ def _cmd_revoke(args: argparse.Namespace) -> int:
         print(f"no such user {args.name!r}", file=sys.stderr)
         return 1
     _write(path, kept)
-    print(f"Revoked {args.name!r}. Takes effect immediately; their devices stop receiving alerts.")
+    from app.proof import KeyStore  # imported here: the cryptography dependency is only needed for kill proofs
+
+    gone = KeyStore.default().revoke_user(args.name)
+    print(f"Revoked {args.name!r}. Takes effect immediately; their devices stop receiving alerts."
+          + (f" Also removed {gone} enrolled phone key(s)." if gone else ""))
+    return 0
+
+
+def _cmd_enroll_code(args: argparse.Namespace) -> int:
+    if not any(r["name"] == args.name for r in _read(users_path())):
+        print(f"no such user {args.name!r}", file=sys.stderr)
+        return 1
+    from app.proof import EnrollCodes
+
+    code = EnrollCodes.default().issue(args.name, args.ttl)
+    print(f"One-time enrollment code for {args.name!r}, valid {args.ttl // 60} min. In the app: Settings > Kill approval >")
+    print("enter it and tap Enroll this device. Hand it over out of band (not in the same channel as the token).")
+    print(code)
+    return 0
+
+
+def _cmd_keys(args: argparse.Namespace) -> int:
+    from app.proof import KeyStore
+
+    for k in sorted(KeyStore.default().all(), key=lambda k: (k.user, k.created)):
+        if args.name and k.user != args.name:
+            continue
+        print(f"{k.key_id}  {k.user:<20} {k.label or '-':<24} enrolled {time.strftime('%Y-%m-%d %H:%M', time.localtime(k.created))}")
+    return 0
+
+
+def _cmd_revoke_key(args: argparse.Namespace) -> int:
+    from app.proof import KeyStore
+
+    if not KeyStore.default().revoke(args.key_id):
+        print(f"no such key {args.key_id!r}", file=sys.stderr)
+        return 1
+    print(f"Revoked key {args.key_id}. That phone can no longer approve kills.")
     return 0
 
 
@@ -149,6 +187,16 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("revoke")
     r.add_argument("name")
     r.set_defaults(fn=_cmd_revoke)
+    e = sub.add_parser("enroll-code", help="issue a one-time code to enroll a user's phone for Face ID kill approval")
+    e.add_argument("name")
+    e.add_argument("--ttl", type=int, default=600, help="seconds the code stays valid (default 600)")
+    e.set_defaults(fn=_cmd_enroll_code)
+    k = sub.add_parser("keys", help="list enrolled phone keys")
+    k.add_argument("name", nargs="?")
+    k.set_defaults(fn=_cmd_keys)
+    rk = sub.add_parser("revoke-key", help="revoke one enrolled phone key")
+    rk.add_argument("key_id")
+    rk.set_defaults(fn=_cmd_revoke_key)
     args = p.parse_args(argv)
     return args.fn(args)
 

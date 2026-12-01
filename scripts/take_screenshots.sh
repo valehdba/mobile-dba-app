@@ -7,11 +7,14 @@
 # and backend/.venv (see README). Starts backend/scripts/demo_lab.py (throwaway primary + standby + gateway on
 # localhost), runs the MobileDBAUITests screenshot test, writes docs/screenshots/*.png, then cleans everything up.
 # Env overrides: DEVELOPER_DIR, DEVICE_NAME (default "iPhone 17 Pro"), WARMUP (seconds, default 75), OUT_DIR.
+# Other UI tests run the same way: UI_TEST=KillProofTests DEMO_ARGS=--require-proof SHOW_AUDIT=1 WARMUP=5 (enrollment code and the
+# lab's audit trail are passed through / printed).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 DEVICE_NAME="${DEVICE_NAME:-iPhone 17 Pro}"
+UI_TEST="${UI_TEST:-ScreenshotTests}"; DEMO_ARGS="${DEMO_ARGS:-}"; SHOW_AUDIT="${SHOW_AUDIT:-0}"
 WARMUP="${WARMUP:-75}"   # sessions must age past the app's 60 s long-running threshold
 OUT="${OUT_DIR:-$ROOT/docs/screenshots}"
 PY="$ROOT/backend/.venv/bin/python"
@@ -59,7 +62,8 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --ba
   --cellularMode active --cellularBars 4 --wifiBars 3 >/dev/null
 
 echo "Starting the demo lab ..."
-"$PY" "$ROOT/backend/scripts/demo_lab.py" --ready-file "$WORK/ready.json" >"$WORK/demo.log" 2>&1 &
+# shellcheck disable=SC2086  (DEMO_ARGS is meant to word-split)
+"$PY" "$ROOT/backend/scripts/demo_lab.py" --ready-file "$WORK/ready.json" $DEMO_ARGS >"$WORK/demo.log" 2>&1 &
 DEMO_PID=$!
 for _ in $(seq 1 90); do
   [[ -s "$WORK/ready.json" ]] && break
@@ -69,6 +73,8 @@ done
 [[ -s "$WORK/ready.json" ]] || { KEEP_WORK=1; tail -20 "$WORK/demo.log"; die "demo lab did not become ready (logs kept)"; }
 GATEWAY_URL="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['url'])" "$WORK/ready.json")"
 GATEWAY_TOKEN="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])" "$WORK/ready.json")"
+ENROLL_CODE="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('enroll_code') or '')" "$WORK/ready.json")"
+STATE_DIR="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('state_dir') or '')" "$WORK/ready.json")"
 
 echo "Letting the demo activity age ${WARMUP}s ..."
 sleep "$WARMUP"
@@ -78,10 +84,22 @@ mkdir -p "$OUT"
 # No CODE_SIGNING_ALLOWED=NO here: an unsigned app cannot use the Keychain, even in the Simulator.
 echo "Running the screenshot UI test ..."
 TEST_RUNNER_GATEWAY_URL="$GATEWAY_URL" TEST_RUNNER_GATEWAY_TOKEN="$GATEWAY_TOKEN" TEST_RUNNER_SCREENSHOT_DIR="$OUT" \
+  TEST_RUNNER_GATEWAY_ENROLL_CODE="$ENROLL_CODE" \
   xcodebuild test -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA \
     -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$WORK/dd" \
-    -only-testing:MobileDBAUITests/ScreenshotTests >"$WORK/test.log" 2>&1 \
+    -only-testing:"MobileDBAUITests/$UI_TEST" >"$WORK/test.log" 2>&1 \
   || { KEEP_WORK=1; grep -E "error:|failed|FAIL" "$WORK/test.log" | head -15; die "UI test failed (full log: $WORK/test.log)"; }
 
+if [[ "$SHOW_AUDIT" == "1" && -n "$STATE_DIR" && -f "$STATE_DIR/audit.jsonl" ]]; then
+  echo "Gateway audit trail (key enrollment and kills):"
+  "$PY" - "$STATE_DIR/audit.jsonl" <<'PYEOF'
+import json, sys
+for line in open(sys.argv[1]):
+    a = json.loads(line)
+    if a["action"] in ("key_enroll", "kill_challenge", "kill"):
+        keep = {k: a[k] for k in ("action", "outcome", "user", "target", "session", "mode", "proof", "key", "reason") if k in a}
+        print("  ", keep)
+PYEOF
+fi
 echo "Done:"
-ls -1 "$OUT"/*.png
+ls -1 "$OUT"/*.png 2>/dev/null || true

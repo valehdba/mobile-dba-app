@@ -63,11 +63,29 @@ struct SessionDetailView: View {
         busy = true
         defer { busy = false }
         do {
+            var proof: KillProof?
             if !dry {  // dry runs change nothing, so only the real thing is gated
                 let action = killMode == .cancel ? "Cancel query" : "Terminate session"
-                try await BiometricGate.authenticate(reason: "\(action) #\(session.id) on \(target.name)")
+                let reason = "\(action) #\(session.id) on \(target.name)"
+                if target.needsProof {
+                    // The gateway wants a signature from this iPhone's Secure Enclave key. Signing is what shows Face ID,
+                    // so there is no separate prompt, and a stolen token without this phone cannot produce it.
+                    guard let keyId = DeviceKey.enrolledKeyId, DeviceKey.isEnrolled else {
+                        throw KeyCrypto.Failure(message: "This database needs approval from an enrolled iPhone. Ask your admin for an enrollment code, then enroll in Settings > Kill approval. Nothing was changed.")
+                    }
+                    let challenge = try await client.killChallenge(target: target.id, sessionID: session.id, mode: killMode)
+                    guard challenge.message.contains("\ntarget:\(target.id)\n"),
+                          challenge.message.contains("\nsession:\(session.id)\n"),
+                          challenge.message.contains("\nmode:\(killMode.rawValue)\n") else {
+                        throw KeyCrypto.Failure(message: "The gateway's approval request does not match this action, so it was not signed. Nothing was changed.")
+                    }
+                    let signature = try DeviceKey.sign(challenge.message, reason: reason)
+                    proof = KillProof(challengeId: challenge.challengeId, keyId: keyId, signature: signature.base64EncodedString())
+                } else {
+                    try await BiometricGate.authenticate(reason: reason)
+                }
             }
-            let r = try await client.kill(target: target.id, sessionID: session.id, mode: killMode, dryRun: dry)
+            let r = try await client.kill(target: target.id, sessionID: session.id, mode: killMode, dryRun: dry, proof: proof)
             message = r.message
             if r.executed { await onChanged(); dismiss() }
         } catch {

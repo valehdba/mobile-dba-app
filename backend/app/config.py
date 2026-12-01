@@ -29,6 +29,8 @@ class Target:
     # in pg_stat_replication is shown as missing, and alerted after `standby_missing_polls` consecutive polls.
     expected_standbys: list[str] | None = None
     standby_missing_polls: int = 2
+    # A real cancel/terminate needs a signature from an enrolled phone (Secure Enclave key, Face ID): see app/proof.py.
+    require_kill_proof: bool = False
 
     @property
     def password(self) -> str:
@@ -56,6 +58,8 @@ def load_targets(path: str | None = None) -> dict[str, Target]:
                 raise ValueError(f"{t.id}: expected_standbys is only supported for postgres targets")
             if not isinstance(t.expected_standbys, list) or not all(isinstance(x, str) and x.strip() for x in t.expected_standbys):
                 raise ValueError(f"{t.id}: expected_standbys must be a list of non-empty names")
+        if not isinstance(t.require_kill_proof, bool):
+            raise ValueError(f"{t.id}: require_kill_proof must be true or false")
         if not isinstance(t.standby_missing_polls, int) or t.standby_missing_polls < 1:
             raise ValueError(f"{t.id}: standby_missing_polls must be an integer >= 1")
         targets[t.id] = t

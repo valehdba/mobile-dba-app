@@ -19,7 +19,9 @@ from app.db.postgres import PostgresAdapter
 from app.db.replication import apply_expected
 from app.db.waits import summarize
 from app.devices import TOKEN_RE, DeviceStore
-from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, OrderBy, ReplicationStatus, TargetInfo, TopSql, WaitSummary
+from app.models import (DBSession, DeviceRegistration, EnrollRequest, EnrollResult, KillChallenge, KillChallengeRequest,
+                        KillRequest, KillResult, LockNode, MeInfo, OrderBy, ReplicationStatus, TargetInfo, TopSql, WaitSummary)
+from app.proof import CHALLENGE_TTL, ChallengeStore, EnrollCodes, KeyStore, check_proof, parse_public_key
 from app.users import User, UserDirectory
 
 log = logging.getLogger("mobile-dba")
@@ -45,6 +47,21 @@ def directory() -> UserDirectory:
 @lru_cache
 def audit_log() -> AuditLog:
     return AuditLog.default()
+
+
+@lru_cache
+def keys() -> KeyStore:
+    return KeyStore.default()
+
+
+@lru_cache
+def enroll_codes() -> EnrollCodes:
+    return EnrollCodes.default()
+
+
+@lru_cache
+def challenges() -> ChallengeStore:
+    return ChallengeStore()
 
 
 @asynccontextmanager
@@ -141,11 +158,40 @@ def unregister_device(token: str, request: Request, me: User = Depends(current_u
     )
 
 
+@app.get("/api/me", response_model=MeInfo)
+def whoami(me: User = Depends(current_user)) -> MeInfo:
+    return MeInfo(name=me.name, role=me.role, key_ids=[k.key_id for k in keys().for_user(me.name)])
+
+
+@app.post("/api/me/keys", response_model=EnrollResult)
+def enroll_key(body: EnrollRequest, request: Request, me: User = Depends(current_user)) -> EnrollResult:
+    """Enroll this phone's Secure Enclave public key. Needs the one-time code an admin issued for this user, so a leaked
+    bearer token alone cannot enroll an attacker's key."""
+    ip = client_ip(request)
+    codes = enroll_codes()
+    if codes.locked(me.name):
+        audit_log().record(user=me.name, action="key_enroll", outcome="locked", ip=ip)
+        raise HTTPException(status_code=429, detail="too many wrong enrollment codes; try again later")
+    try:
+        parse_public_key(body.public_key)  # malformed keys are rejected without burning the code
+    except ValueError as exc:
+        audit_log().record(user=me.name, action="key_enroll", outcome="rejected", ip=ip, reason="bad public key")
+        raise HTTPException(status_code=422, detail=str(exc))
+    if not codes.consume(me.name, body.code):
+        codes.record_failure(me.name)
+        audit_log().record(user=me.name, action="key_enroll", outcome="denied", ip=ip, reason="bad or expired code")
+        raise HTTPException(status_code=403, detail="invalid or expired enrollment code")
+    key_id = keys().add(me.name, body.public_key, body.label.strip())
+    audit_log().record(user=me.name, action="key_enroll", outcome="ok", ip=ip, key=key_id, label=body.label.strip() or None)
+    return EnrollResult(key_id=key_id)
+
+
 @app.get("/api/targets", response_model=list[TargetInfo])
 def list_targets(me: User = Depends(current_user)) -> list[TargetInfo]:
     return [
         # allow_kill is what *this user* may do, so the app hides kill for viewers
-        TargetInfo(id=t.id, name=t.name, kind=t.kind, allow_kill=t.allow_kill and me.can_kill)  # type: ignore[arg-type]
+        TargetInfo(id=t.id, name=t.name, kind=t.kind, allow_kill=t.allow_kill and me.can_kill,  # type: ignore[arg-type]
+                   kill_requires_proof=t.require_kill_proof and t.allow_kill and me.can_kill)
         for t in targets().values()
         if me.can_access(t.id)
     ]
@@ -236,6 +282,32 @@ def top_sql(
         raise HTTPException(status_code=502, detail=f"database error: {type(exc).__name__}")
 
 
+@app.post("/api/targets/{target_id}/sessions/{session_id}/kill-challenge", response_model=KillChallenge)
+def kill_challenge(
+    session_id: str,
+    body: KillChallengeRequest,
+    request: Request,
+    t: Target = Depends(get_target),
+    me: User = Depends(current_user),
+) -> KillChallenge:
+    """A single-use challenge (60 s) for the phone to sign. It is bound to this user, target, session and mode."""
+    def deny(status: int, detail: str, reason: str) -> HTTPException:
+        audit_log().record(user=me.name, action="kill_challenge", outcome="denied", ip=client_ip(request), target=t.id,
+                           session=session_id, mode=body.mode, reason=reason)
+        return HTTPException(status_code=status, detail=detail)
+
+    if not _ID_RE.match(session_id):
+        raise deny(422, "bad session id", "bad session id")
+    if not me.can_kill:
+        raise deny(403, "your account cannot cancel or terminate sessions", "role")
+    if not t.allow_kill:
+        raise deny(403, "kill is disabled for this target", "kill disabled on target")
+    ch = challenges().issue(me.name, t.id, session_id, body.mode)
+    audit_log().record(user=me.name, action="kill_challenge", outcome="issued", ip=client_ip(request), target=t.id,
+                       session=session_id, mode=body.mode)
+    return KillChallenge(challenge_id=ch.id, message=ch.message, expires_in=CHALLENGE_TTL)
+
+
 @app.post("/api/targets/{target_id}/sessions/{session_id}/kill", response_model=KillResult)
 def kill_session(
     session_id: str,
@@ -285,12 +357,24 @@ def kill_session(
             message="dry run: nothing was changed",
         )
 
-    rec("attempt", **who)  # written before acting, so a crash mid-kill still leaves a trace
+    proof_info: dict[str, object] = {}
+    if t.require_kill_proof:  # a leaked token is not enough: the enrolled phone must have signed this exact kill
+        if body.proof is None:
+            rec("denied", reason="proof_missing", **who)
+            raise HTTPException(status_code=403, detail="this target requires a device-signed approval (Face ID)")
+        ok, why = check_proof(body.proof.challenge_id, body.proof.key_id, body.proof.signature, user=me.name, target=t.id,
+                              session=session_id, mode=body.mode, keys=keys(), challenges=challenges())
+        if not ok:
+            rec("denied", reason=f"proof_{why}", key=body.proof.key_id, **who)
+            raise HTTPException(status_code=403, detail=f"the device approval was rejected ({why})")
+        proof_info = {"proof": "verified", "key": body.proof.key_id}
+
+    rec("attempt", **who, **proof_info)  # written before acting, so a crash mid-kill still leaves a trace
     try:
         msg = adapter_for(t).kill(session_id, body.mode)
     except Exception as exc:
         log.exception("kill failed on %s", t.id)
-        rec("failed", error=type(exc).__name__, **who)
+        rec("failed", error=type(exc).__name__, **who, **proof_info)
         raise HTTPException(status_code=502, detail=f"kill failed: {type(exc).__name__}")
-    rec("executed", result=msg, **who)
+    rec("executed", result=msg, **who, **proof_info)
     return KillResult(dry_run=False, executed=True, mode=body.mode, session=session, message=msg)
