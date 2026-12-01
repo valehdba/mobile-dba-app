@@ -1,0 +1,20 @@
+# Copy to targets.yaml (git-ignored). Passwords are NEVER stored here:
+# each target names an environment variable that holds its password.
+targets:
+  - id: pg-prod-1
+    name: PostgreSQL prod primary
+    kind: postgres
+    host: pg1.example.internal
+    port: 5432
+    database: postgres
+    user: mobile_dba_ro
+    password_env: PG_PROD_1_PASSWORD
+    allow_kill: false        # flip to true only for a role granted pg_signal_backend
+
+  - id: ora-prod-1
+    name: Oracle prod
+    kind: oracle
+    dsn: ora1.example.internal:1521/ORCLPDB1
+    user: mobile_dba_ro
+    password_env: ORA_PROD_1_PASSWORD
+    allow_kill: false        # needs ALTER SYSTEM privilege when true

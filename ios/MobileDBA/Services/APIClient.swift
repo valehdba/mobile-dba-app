@@ -1,0 +1,92 @@
+import Foundation
+
+enum APIError: LocalizedError {
+    case notConfigured
+    case http(Int, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .notConfigured: return "Set the gateway URL and token in Settings."
+        case let .http(code, detail): return "Gateway error \(code): \(detail)"
+        }
+    }
+}
+
+@MainActor
+final class Settings: ObservableObject {
+    @Published var baseURL: String {
+        didSet { UserDefaults.standard.set(baseURL, forKey: "baseURL") }
+    }
+    @Published var token: String {
+        didSet { Keychain.set(token, for: "apiToken") }
+    }
+
+    init() {
+        baseURL = UserDefaults.standard.string(forKey: "baseURL") ?? ""
+        token = Keychain.get("apiToken") ?? ""
+    }
+}
+
+struct APIClient {
+    let baseURL: String
+    let token: String
+
+    private static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return d
+    }()
+
+    private static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.keyEncodingStrategy = .convertToSnakeCase
+        return e
+    }()
+
+    private func request(_ path: String, method: String = "GET", body: Data? = nil) async throws -> Data {
+        guard !baseURL.isEmpty, !token.isEmpty, let url = URL(string: baseURL + path) else {
+            throw APIError.notConfigured
+        }
+        var req = URLRequest(url: url, timeoutInterval: 20)
+        req.httpMethod = method
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let body {
+            req.httpBody = body
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        if let http = resp as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
+            let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["detail"] as? String
+            throw APIError.http(http.statusCode, detail ?? "unknown")
+        }
+        return data
+    }
+
+    func targets() async throws -> [Target] {
+        try Self.decoder.decode([Target].self, from: await request("/api/targets"))
+    }
+
+    func sessions(target: String, state: String? = nil, minSeconds: Int = 0) async throws -> [DBSession] {
+        var path = "/api/targets/\(target)/sessions?min_seconds=\(minSeconds)"
+        if let state { path += "&state=\(state.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? state)" }
+        return try Self.decoder.decode([DBSession].self, from: await request(path))
+    }
+
+    func longRunning(target: String, minSeconds: Int) async throws -> [DBSession] {
+        try Self.decoder.decode(
+            [DBSession].self,
+            from: await request("/api/targets/\(target)/long-running?min_seconds=\(minSeconds)")
+        )
+    }
+
+    func blocking(target: String) async throws -> [DBSession] {
+        try Self.decoder.decode([DBSession].self, from: await request("/api/targets/\(target)/blocking"))
+    }
+
+    func kill(target: String, sessionID: String, mode: KillMode, dryRun: Bool) async throws -> KillResult {
+        let encoded = sessionID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? sessionID
+        let body = try Self.encoder.encode(KillRequest(mode: mode, confirm: !dryRun, dryRun: dryRun))
+        let data = try await request("/api/targets/\(target)/sessions/\(encoded)/kill", method: "POST", body: body)
+        return try Self.decoder.decode(KillResult.self, from: data)
+    }
+}
