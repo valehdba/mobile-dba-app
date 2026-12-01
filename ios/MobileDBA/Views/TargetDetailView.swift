@@ -87,6 +87,7 @@ struct TargetDetailView: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tool: DatabaseTool?
+    @EnvironmentObject private var themes: ThemeStore
 
     private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind).filter { $0 != .bulk || target.allowKill } }
 
@@ -166,17 +167,24 @@ struct TargetDetailView: View {
                     }
                 }
             }
+            .listRowBackground(themes.theme == .classic ? nil : Color.clear)
             if mode == .lockTree {
                 LockTreeSection(roots: tree, target: target) { await load() }
             } else {
                 let query = parsedQuery
                 ForEach(shownRows) { s in
-                    NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: {
-                        SessionRow(session: s, matchedIn: query.isEmpty ? [] : query.matchedFields(in: s))
+                    if themes.theme == .classic {
+                        NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: {
+                            SessionRow(session: s, matchedIn: query.isEmpty ? [] : query.matchedFields(in: s))
+                        }
+                    } else {
+                        ThemedSessionRow(session: s, matchedIn: query.isEmpty ? [] : query.matchedFields(in: s))
+                            .overlay { NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: { EmptyView() }.opacity(0) }   // whole card is the link
                     }
                 }
             }
         }
+        .themedList(themes)
         .overlay {
             if let error { ContentUnavailableView("Error", systemImage: "exclamationmark.triangle", description: Text(error)) }
             else if (mode == .lockTree ? tree.isEmpty : shownRows.isEmpty) && !loading {

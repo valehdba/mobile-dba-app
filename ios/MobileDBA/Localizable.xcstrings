@@ -193,6 +193,22 @@
         }
       }
     },
+    "All healthy": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamısı sağlamdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hepsi sağlıklı"
+          }
+        }
+      }
+    },
     "Allow cancel / terminate sessions": {
       "localizations": {
         "az": {
@@ -237,6 +253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uygulama kilidi"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
           }
         }
       }
@@ -449,6 +481,38 @@
         }
       }
     },
+    "Bold colour tiles; the worst database first.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qabarıq rəngli bloklar; ən pis verilənlər bazası birinci."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalın renkli bloklar; en kötü veritabanı en üstte."
+          }
+        }
+      }
+    },
+    "Bulk actions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kütləvi əməliyyatlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplu işlemler"
+          }
+        }
+      }
+    },
     "CPU time": {
       "localizations": {
         "az": {
@@ -525,6 +589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çağrılar"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakit"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakin"
           }
         }
       }
@@ -721,6 +801,38 @@
         }
       }
     },
+    "Changes colours and how the database and session lists look. What the app does, and the Face ID and confirmation before anything is ended, are the same in every theme.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rəngləri və verilənlər bazası ilə sessiya siyahılarının görünüşünü dəyişir. Tətbiqin nə etdiyi, Face ID və hər hansı bir şeyi bitirməzdən əvvəlki təsdiq bütün mövzularda eynidir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renkleri ve veritabanı ile oturum listelerinin görünümünü değiştirir. Uygulamanın ne yaptığı, Face ID ve herhangi bir şeyi sonlandırmadan önceki onay her temada aynıdır."
+          }
+        }
+      }
+    },
+    "Checking": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoxlanılır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol ediliyor"
+          }
+        }
+      }
+    },
     "Checks": {
       "localizations": {
         "az": {
@@ -733,6 +845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kontroller"
+          }
+        }
+      }
+    },
+    "Classic": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klassik"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasik"
           }
         }
       }
@@ -817,6 +945,22 @@
         }
       }
     },
+    "Console": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konsol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konsol"
+          }
+        }
+      }
+    },
     "Copied": {
       "localizations": {
         "az": {
@@ -897,6 +1041,22 @@
         }
       }
     },
+    "Critical": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritik"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritik"
+          }
+        }
+      }
+    },
     "Current size": {
       "localizations": {
         "az": {
@@ -909,6 +1069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geçerli boyut"
+          }
+        }
+      }
+    },
+    "Dark and dense, monospace, like a terminal.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tünd və sıx, sabit enli şrift, terminal kimi."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koyu ve yoğun, sabit genişlikli yazı tipi, terminal gibi."
           }
         }
       }
@@ -1297,6 +1473,22 @@
         }
       }
     },
+    "Everything is healthy": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər şey sağlamdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her şey sağlıklı"
+          }
+        }
+      }
+    },
     "Execution plan": {
       "localizations": {
         "az": {
@@ -1473,6 +1665,22 @@
         }
       }
     },
+    "Healthy": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlam"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlıklı"
+          }
+        }
+      }
+    },
     "Host": {
       "localizations": {
         "az": {
@@ -1629,6 +1837,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geçersiz nesneler"
+          }
+        }
+      }
+    },
+    "Light, soft cards, one teal accent.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıq rəng, yumşaq kartlar, bir firuzəyi vurğu."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık renk, yumuşak kartlar, tek turkuaz vurgu."
+          }
+        }
+      }
+    },
+    "Limited": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məhdud"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırlı"
           }
         }
       }
@@ -1949,6 +2189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dikkat gerektiriyor"
+          }
+        }
+      }
+    },
+    "Needs you first: worst at the top": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əvvəlcə sizə lazımdır: ən pis yuxarıda"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce size gerekenler: en kötüsü üstte"
           }
         }
       }
@@ -2801,6 +3057,22 @@
         }
       }
     },
+    "Right now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırda"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda"
+          }
+        }
+      }
+    },
     "Role": {
       "localizations": {
         "az": {
@@ -3265,6 +3537,22 @@
         }
       }
     },
+    "Signal": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siqnal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinyal"
+          }
+        }
+      }
+    },
     "Since statistics were last reset": {
       "localizations": {
         "az": {
@@ -3649,6 +3937,22 @@
         }
       }
     },
+    "The standard iOS look. Follows the phone's light or dark setting.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart iOS görünüşü. Telefonun açıq və ya tünd rejiminə uyğundur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart iOS görünümü. Telefonun açık veya koyu ayarını izler."
+          }
+        }
+      }
+    },
     "This cannot be undone.": {
       "localizations": {
         "az": {
@@ -3921,6 +4225,22 @@
         }
       }
     },
+    "Unreachable": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əlçatmaz"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişilemiyor"
+          }
+        }
+      }
+    },
     "Unused indexes": {
       "localizations": {
         "az": {
@@ -4157,6 +4477,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bekleme olayları"
+          }
+        }
+      }
+    },
+    "Warning": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xəbərdarlıq"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyarı"
           }
         }
       }

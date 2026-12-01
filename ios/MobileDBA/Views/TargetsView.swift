@@ -4,16 +4,20 @@ struct TargetsView: View {
     @EnvironmentObject var settings: Settings
     @State private var showSettings = false
     @StateObject private var statusStore = StatusStore()
+    @EnvironmentObject var themes: ThemeStore
 
     var body: some View {
         NavigationStack {
             List {
                 let groups = settings.groups
+                if themes.theme != .classic, !settings.databases.isEmpty {
+                    ThemedHomeSummary(levels: settings.databases.map { statusStore.status(for: $0.id).level })
+                }
                 let showHeaders = groups.contains { !$0.isUngrouped }          // no groups at all: the list looks as it always did
                 ForEach(groups) { group in
                     Section {
                         if !showHeaders || !settings.isCollapsed(group.name) {
-                            ForEach(group.databases) { db in
+                            ForEach(themes.theme == .signal ? HomeOrder.worstFirst(group.databases, level: { statusStore.status(for: $0.id).level }) : group.databases) { db in
                                 row(db.asTarget, subtitle: db.summary + (db.allowKill ? " · kill enabled" : " · read-only"), name: db.name.isEmpty ? db.host : db.name,
                                     status: statusStore.status(for: db.id), refreshing: statusStore.refreshing.contains(db.id))
                             }
@@ -23,6 +27,7 @@ struct TargetsView: View {
                     }
                 }
             }
+            .themedList(themes)
             .refreshable { await statusStore.refresh(settings, force: true) }
             .task {
                 await statusStore.refresh(settings)
@@ -72,7 +77,13 @@ struct TargetsView: View {
         .accessibilityValue(collapsed ? "collapsed" : "expanded")
     }
 
-    private func row(_ t: Target, subtitle: String, name: String, status: DatabaseStatus, refreshing: Bool) -> some View {
+    @ViewBuilder private func row(_ t: Target, subtitle: String, name: String, status: DatabaseStatus, refreshing: Bool) -> some View {
+        if themes.theme != .classic {
+            ThemedDatabaseRow(target: t, name: name, subtitle: subtitle, status: status, refreshing: refreshing).cardRow()
+        } else { classicRow(t, subtitle: subtitle, name: name, status: status, refreshing: refreshing) }
+    }
+
+    private func classicRow(_ t: Target, subtitle: String, name: String, status: DatabaseStatus, refreshing: Bool) -> some View {
         NavigationLink(value: t) {
             HStack(alignment: .top, spacing: 10) {
                 StatusDot(level: status.level, refreshing: refreshing)
@@ -97,6 +108,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 DatabasesSection()
+                AppearanceSection()
                 Section {
                     Toggle("Lock the app with Face ID", isOn: Binding(get: { lock.enabled }, set: { on in Task { await lock.setEnabled(on) } }))
                         .accessibilityIdentifier("appLockToggle")

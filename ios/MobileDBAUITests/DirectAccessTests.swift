@@ -302,6 +302,7 @@ final class DirectAccessTests: DirectUITestCase {
     /// (DIRECT_PG_* plus HOLD_STATES: a script holds an active, an idle and an idle-in-transaction session).
     func testSessionStateFilterMenu() throws {
         guard let host = env["DIRECT_PG_HOST"], env["HOLD_STATES"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_STATES not set") }
+        app.launchArguments += ["-appTheme", "classic"]   // this test counts rows on one screen: Calm's taller cards push some off it (the lazy list does not draw them)
         app.launch()
         require(app.buttons["emptyAddButton"], 20, "empty state missing")
         app.buttons["emptyAddButton"].tap()
@@ -1107,5 +1108,61 @@ final class DirectAccessTests: DirectUITestCase {
         require(any("bulkMessage"), 30, "no result")
         XCTAssertTrue(any("bulkMessage").label.contains("2 done, 0 failed"), "result: \(any("bulkMessage").label)")
         shot("bulk-3-result")
+    }
+
+    /// Themes: Calm is the default; each of the four can be chosen in Settings and the home list and the session list draw in it.
+    /// Needs DIRECT_PG_* and HOLD_THEME (the harness holds idle-in-transaction, idle and active sessions). A dead port gives a critical row.
+    func testThemesCanBeChosenInSettings() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_THEME"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_THEME not set") }
+        app.launchArguments += ["-appTheme", "calm"]   // what a fresh install starts with; also proves the stored value is honoured
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Theme PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Theme PG"], 10, "saved database not listed in settings")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Down PG", host: host, port: "1", database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Down PG"], 10, "second database not listed")
+
+        for theme in ["calm", "console", "signal", "classic"] {
+            // Settings: the Appearance section is below the databases
+            for _ in 0 ..< 8 where !app.buttons["themeOption-\(theme)"].isHittable { app.swipeUp() }
+            require(app.buttons["themeOption-\(theme)"], 10, "theme option \(theme) missing")
+            app.buttons["themeOption-\(theme)"].tap()
+            XCTAssertTrue(app.buttons["themeOption-\(theme)"].isSelected, "\(theme) should be marked as chosen")
+            shot("theme-\(theme)-0-settings")
+            for _ in 0 ..< 8 where !app.buttons["settingsDoneButton"].isHittable { app.swipeDown() }
+            app.buttons["settingsDoneButton"].tap()
+            // Home: both databases are there, with their status text
+            require(app.staticTexts["Theme PG"], 15, "\(theme): home list lost the database")
+            require(any("dbStatus-Down PG"), 30, "\(theme): status line missing")
+            Thread.sleep(forTimeInterval: 4)   // let the real status arrive
+            if theme != "classic" { require(any("homeSummary"), 5, "\(theme): summary missing") }
+            shot("theme-\(theme)-1-home")
+            // Sessions
+            app.staticTexts["Theme PG"].tap()
+            openTab("All")
+            require(app.staticTexts["idle in transaction"].exists ? app.staticTexts["idle in transaction"] : any("stateFilterPicker"), 20, "\(theme): sessions did not load")
+            Thread.sleep(forTimeInterval: 1.5)
+            shot("theme-\(theme)-2-sessions")
+            // a session still opens its details when tapped, in every theme
+            let first = app.staticTexts.matching(NSPredicate(format: "label == %@", "SELECT 1;")).firstMatch
+            if first.waitForExistence(timeout: 5) {
+                first.tap()
+                require(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH %@", "Session #")).firstMatch, 10, "\(theme): session details did not open")
+                shot("theme-\(theme)-3-detail")
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            } else { XCTFail("\(theme): the held session is not listed") }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            require(app.buttons["settingsButton"], 10, "\(theme): back to home failed")
+            app.buttons["settingsButton"].tap()
+        }
     }
 }

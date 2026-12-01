@@ -1,5 +1,7 @@
 # Design variants
 
+**Status: applied as themes (F26).** Calm is the default; Console, Signal and Classic (the old look) are chosen in Settings > Appearance. Not built from these mock-ups: the bottom tab bar, trend lines and swipe-to-end.
+
 Three directions for the app's look and feel, drawn with the same data so they can be compared fairly. They are **mock-ups (HTML rendered to PNG), not the real app**:
 nothing in the app has changed. Pick one (or mix parts of them) and it can be applied screen by screen.
 

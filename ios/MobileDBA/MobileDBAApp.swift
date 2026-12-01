@@ -4,6 +4,7 @@ import SwiftUI
 struct MobileDBAApp: App {
     @StateObject private var settings = Settings()
     @StateObject private var lock = AppLock()
+    @StateObject private var themes = ThemeStore()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -13,12 +14,15 @@ struct MobileDBAApp: App {
                     TargetsView()
                         .environmentObject(settings)
                         .environmentObject(lock)
+                        .environmentObject(themes)
                         .accessibilityHidden(lock.enabled && scenePhase != .active)
                 }
                 if lock.isLocked || (lock.enabled && scenePhase != .active) {
                     LockCoverView(lock: lock, showUnlock: scenePhase == .active)     // also hides the app in the app switcher
                 }
             }
+            .preferredColorScheme(themes.palette.scheme)
+            .tint(themes.theme == .classic ? nil : themes.palette.accent)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { lock.lockForBackground() }
                 if phase == .active, lock.isLocked { Task { await lock.unlock() } }

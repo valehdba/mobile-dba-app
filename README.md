@@ -442,6 +442,18 @@ Verified on PostgreSQL 18; Oracle is unit-tested only.
 
 ![Bulk preview](docs/screenshots/56-bulk-preview.png) ![Bulk confirm](docs/screenshots/57-bulk-confirm.png) ![Bulk result](docs/screenshots/58-bulk-result.png)
 
+### Themes (Settings > Appearance)
+
+Choose how the app looks: **Calm** (default: light, soft cards, teal accent), **Console** (dark, dense, monospace), **Signal** (dark, bold tiles, the worst database first) or **Classic** (the standard iOS look, follows the phone's light/dark setting).
+The choice is stored on the phone. It changes colours, type and how the database list and the session lists are drawn; it does not change what the app does, and Face ID and the confirmations before ending a session are the same in every theme.
+Other screens (Health, Top SQL, logs) take the theme's light/dark setting, accent colour and, for Console, the monospace type, but keep their layout. Designs: [DESIGN_VARIANTS.md](DESIGN_VARIANTS.md).
+
+| Settings | Calm | Console | Signal |
+|---|---|---|---|
+| ![](docs/screenshots/59-theme-settings.png) | ![](docs/screenshots/60-theme-calm-home.png) | ![](docs/screenshots/61-theme-console-home.png) | ![](docs/screenshots/62-theme-signal-home.png) |
+
+![Calm sessions](docs/screenshots/63-theme-calm-sessions.png) ![Console sessions](docs/screenshots/64-theme-console-sessions.png) ![Signal sessions](docs/screenshots/65-theme-signal-sessions.png)
+
 ## Run on a real iPhone
 
 The app has no push or other special capability, so a **free Apple ID** (a "Personal Team") can sign it. A free team's profile
