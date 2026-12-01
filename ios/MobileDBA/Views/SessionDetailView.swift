@@ -12,6 +12,9 @@ struct SessionDetailView: View {
     @State private var confirming = false
     @State private var message: String?
     @State private var busy = false
+    @State private var copied = false
+
+    private var script: KillScript.Script? { KillScript.make(kind: target.kind, mode: killMode, sessionID: session.id) }
 
     private var backend: Backend { settings.backend(for: target) }
 
@@ -37,6 +40,24 @@ struct SessionDetailView: View {
                         Text("Cancel query").tag(KillMode.cancel)
                         Text("Terminate session").tag(KillMode.terminate)
                     }
+                    if let script {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Script that will run").font(.caption).foregroundStyle(.secondary)
+                            Text(script.sql)
+                                .font(.callout.monospaced()).textSelection(.enabled)
+                                .accessibilityIdentifier("killScript")
+                            if let note = script.note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                            Button {
+                                UIPasteboard.general.string = script.sql
+                                copied = true
+                                Task { try? await Task.sleep(nanoseconds: 2_000_000_000); copied = false }
+                            } label: {
+                                Label(copied ? "Copied" : "Copy script", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("copyKillScriptButton")
+                        }
+                    }
                     Button("Dry run") { Task { await run(dry: true) } }.disabled(busy)
                     Button(killMode == .cancel ? "Cancel query…" : "Terminate session…", role: .destructive) { confirming = true }
                         .disabled(busy)
@@ -49,7 +70,15 @@ struct SessionDetailView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            if let message { Section("Result") { Text(message).font(.footnote) } }
+            if let message {
+                Section("Result") {
+                    Text(message).font(.footnote).textSelection(.enabled)
+                    Button {
+                        UIPasteboard.general.string = message
+                    } label: { Label("Copy result", systemImage: "doc.on.doc") }
+                        .buttonStyle(.borderless).font(.footnote)
+                }
+            }
         }
         .navigationTitle("Session #\(session.id)")
         .navigationBarTitleDisplayMode(.inline)
@@ -57,6 +86,8 @@ struct SessionDetailView: View {
             Button(killMode == .cancel ? "Cancel query on \(target.name)" : "Terminate session on \(target.name)", role: .destructive) {
                 Task { await run(dry: false) }
             }
+        } message: {
+            if let script { Text(script.sql) }  // read exactly what is about to run
         }
     }
 
