@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Mode: String, CaseIterable, Identifiable {
-    case all = "Sessions", longRunning = "Long running", blocking = "Blocking"
+    case all = "All", longRunning = "Long", blocking = "Blocking", lockTree = "Tree"
     var id: String { rawValue }
 }
 
@@ -11,6 +11,7 @@ struct TargetDetailView: View {
 
     @State private var mode: Mode = .longRunning
     @State private var rows: [DBSession] = []
+    @State private var tree: [LockNode] = []
     @State private var thresholdSeconds = 60
     @State private var error: String?
     @State private var loading = false
@@ -27,13 +28,17 @@ struct TargetDetailView: View {
                     Stepper("Older than \(thresholdSeconds)s", value: $thresholdSeconds, in: 5 ... 3600, step: 15)
                 }
             }
-            ForEach(rows) { s in
-                NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: { SessionRow(session: s) }
+            if mode == .lockTree {
+                LockTreeSection(roots: tree, target: target) { await load() }
+            } else {
+                ForEach(rows) { s in
+                    NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: { SessionRow(session: s) }
+                }
             }
         }
         .overlay {
             if let error { ContentUnavailableView("Error", systemImage: "exclamationmark.triangle", description: Text(error)) }
-            else if rows.isEmpty && !loading { ContentUnavailableView("Nothing to show", systemImage: "checkmark.circle") }
+            else if (mode == .lockTree ? tree.isEmpty : rows.isEmpty) && !loading { ContentUnavailableView(mode == .lockTree ? "No blocking right now" : "Nothing to show", systemImage: "checkmark.circle") }
         }
         .navigationTitle(target.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -49,10 +54,12 @@ struct TargetDetailView: View {
             case .all: rows = try await client.sessions(target: target.id)
             case .longRunning: rows = try await client.longRunning(target: target.id, minSeconds: thresholdSeconds)
             case .blocking: rows = try await client.blocking(target: target.id)
+            case .lockTree: tree = try await client.lockTree(target: target.id)
             }
             error = nil
         } catch {
             rows = []
+            tree = []
             self.error = error.localizedDescription
         }
     }

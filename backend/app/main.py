@@ -13,11 +13,11 @@ from app.alerts import run_poller
 from app.apns import ApnsClient, ApnsConfig
 from app.audit import AuditLog
 from app.config import Target, load_targets
-from app.db.base import Adapter, filter_blocking, filter_long_running
+from app.db.base import Adapter, build_lock_tree, filter_blocking, filter_long_running
 from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
 from app.devices import TOKEN_RE, DeviceStore
-from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, TargetInfo
+from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, LockNode, TargetInfo
 from app.users import User, UserDirectory
 
 log = logging.getLogger("mobile-dba")
@@ -172,6 +172,11 @@ def long_running(
 @app.get("/api/targets/{target_id}/blocking", response_model=list[DBSession])
 def blocking(t: Target = Depends(get_target)) -> list[DBSession]:
     return filter_blocking(fetch_sessions(t))
+
+
+@app.get("/api/targets/{target_id}/lock-tree", response_model=list[LockNode])
+def lock_tree(t: Target = Depends(get_target)) -> list[LockNode]:
+    return build_lock_tree(fetch_sessions(t))
 
 
 @app.post("/api/targets/{target_id}/sessions/{session_id}/kill", response_model=KillResult)

@@ -107,13 +107,14 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 | GET | `/api/targets` | configured databases |
 | GET | `/api/targets/{id}/sessions?state=&user=&min_seconds=` | all client sessions |
 | GET | `/api/targets/{id}/long-running?min_seconds=60` | active / idle-in-transaction over threshold |
-| GET | `/api/targets/{id}/blocking` | blockers and blocked sessions |
+| GET | `/api/targets/{id}/blocking` | blockers and blocked sessions (flat) |
+| GET | `/api/targets/{id}/lock-tree` | blocking chains as a nested tree (root blocker → who it blocks → …) |
 | POST | `/api/targets/{id}/sessions/{sid}/kill` | `{mode, confirm, dry_run}` |
 | PUT | `/api/devices` | register APNs device token `{token, sandbox}` |
 | DELETE | `/api/devices/{token}` | unregister a device |
 
 ## Roadmap
 
-1. Lock tree view, wait-event summary, replication lag, top SQL
+1. Wait-event summary, replication lag, top SQL
 2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

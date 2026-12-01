@@ -158,3 +158,18 @@ def test_users_cli_add_list_revoke(tmp_path: Path, monkeypatch, capsys):
     assert d.authenticate(token) == User("dave", "operator", ("pg1", "pg2"))
     assert d.authenticate("wrong") is None
     assert users_cli(["revoke", "dave"]) == 0
+
+
+def test_lock_tree_endpoint_and_access(env):
+    client, fake, _ = env
+    fake.list_sessions = lambda: [
+        DBSession(id="1", user="app", state="idle in transaction", duration_seconds=700),
+        DBSession(id="2", user="etl", state="active", duration_seconds=90, blocked_by=["1"]),
+    ]
+    r = client.get("/api/targets/pg1/lock-tree", headers=H("tok-bob"))  # viewers may read
+    assert r.status_code == 200
+    (root,) = r.json()
+    assert root["session"]["id"] == "1" and root["descendants"] == 1
+    assert root["children"][0]["session"]["id"] == "2" and root["children"][0]["children"] == []
+    assert client.get("/api/targets/pg1/lock-tree", headers=H("tok-carol")).status_code == 404
+    assert client.get("/api/targets/pg1/lock-tree").status_code == 401

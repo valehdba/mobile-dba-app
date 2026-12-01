@@ -45,3 +45,16 @@ class KillResult(BaseModel):
     mode: str
     session: DBSession | None = None
     message: str
+
+
+class LockNode(BaseModel):
+    """One session in a blocking tree. Children are the sessions it directly blocks."""
+
+    session: DBSession
+    children: list[LockNode] = Field(default_factory=list)
+    descendants: int = 0  # total sessions waiting below this one, at any depth
+    max_wait_seconds: float = 0  # longest wait among those descendants
+    cycle: bool = False  # root chosen from a blocking cycle (deadlock), not a true head of chain
+
+
+LockNode.model_rebuild()

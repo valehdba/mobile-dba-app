@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from app.models import DBSession
+from app.models import DBSession, LockNode
 
 
 class Adapter(ABC):
@@ -44,3 +44,47 @@ def filter_blocking(sessions: list[DBSession]) -> list[DBSession]:
     """Sessions that are blocked or blocking, blockers first."""
     rows = [s for s in link_blockers(sessions) if s.blocked_by or s.blocking]
     return sorted(rows, key=lambda s: (not s.blocking, -(s.duration_seconds or 0)))
+
+
+def build_lock_tree(sessions: list[DBSession]) -> list[LockNode]:
+    """Blocking forest: roots are sessions that block others but are not blocked themselves.
+
+    A session with several blockers is placed under its first one (it still lists all in
+    `blocked_by`). A blocker we cannot see (e.g. a background process) becomes a stub root.
+    Blocking cycles have no natural root, so the longest-waiting member is promoted and flagged.
+    """
+    by_id = {s.id: s for s in sessions}
+    children: dict[str, list[str]] = {}
+    for s in sessions:
+        if s.blocked_by:
+            children.setdefault(s.blocked_by[0], []).append(s.id)
+    for parent in children:
+        if parent not in by_id:
+            by_id[parent] = DBSession(id=parent, state="not visible")
+
+    seen: set[str] = set()
+
+    def make(sid: str) -> LockNode:
+        seen.add(sid)
+        kids = [make(c) for c in children.get(sid, []) if c not in seen]
+        kids.sort(key=lambda n: (-n.descendants, -(n.session.duration_seconds or 0)))
+        return LockNode(
+            session=by_id[sid],
+            children=kids,
+            descendants=sum(1 + k.descendants for k in kids),
+            max_wait_seconds=max(
+                (max(k.session.duration_seconds or 0, k.max_wait_seconds) for k in kids), default=0
+            ),
+        )
+
+    roots = [make(sid) for sid in children if not by_id[sid].blocked_by]
+    while True:  # anything still unvisited is on a cycle
+        left = [sid for sid in children if sid not in seen]
+        if not left:
+            break
+        head = max(left, key=lambda sid: by_id[sid].duration_seconds or 0)
+        node = make(head)
+        node.cycle = True
+        roots.append(node)
+    roots.sort(key=lambda n: (-n.descendants, -n.max_wait_seconds))
+    return roots
