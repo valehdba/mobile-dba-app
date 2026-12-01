@@ -5,6 +5,7 @@ struct TargetsView: View {
     @State private var targets: [Target] = []
     @State private var error: String?
     @State private var showSettings = false
+    @ObservedObject private var push = PushManager.shared
 
     private var client: APIClient { APIClient(baseURL: settings.baseURL, token: settings.token) }
 
@@ -27,7 +28,16 @@ struct TargetsView: View {
             .toolbar { Button { showSettings = true } label: { Image(systemName: "gearshape") } }
             .sheet(isPresented: $showSettings, onDismiss: { Task { await load() } }) { SettingsView() }
             .refreshable { await load() }
-            .task { await load() }
+            .task {
+                await push.requestAuthorization()
+                await load()
+            }
+            .onChange(of: push.token) { Task { await push.syncRegistration(client: client) } }
+            .safeAreaInset(edge: .bottom) {
+                if !push.status.isEmpty {
+                    Text(push.status).font(.footnote).padding(8).frame(maxWidth: .infinity).background(.thinMaterial)
+                }
+            }
         }
     }
 
@@ -35,6 +45,7 @@ struct TargetsView: View {
         do {
             targets = try await client.targets()
             error = nil
+            await push.syncRegistration(client: client)  // (re)register once the gateway is reachable
         } catch {
             self.error = error.localizedDescription
         }

@@ -10,6 +10,7 @@ targets:
     user: mobile_dba_ro
     password_env: PG_PROD_1_PASSWORD
     allow_kill: false        # flip to true only for a role granted pg_signal_backend
+    alert_blocking_seconds: 30   # push alert when a session waits on a blocker >= 30s
 
   - id: ora-prod-1
     name: Oracle prod

@@ -1,20 +1,25 @@
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
+import os
 import re
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 
+from app.alerts import run_poller
+from app.apns import ApnsClient, ApnsConfig
 from app.config import Target, api_token, load_targets
 from app.db.base import Adapter, filter_blocking, filter_long_running
 from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
-from app.models import DBSession, KillRequest, KillResult, TargetInfo
+from app.devices import TOKEN_RE, DeviceStore
+from app.models import DBSession, DeviceRegistration, KillRequest, KillResult, TargetInfo
 
 log = logging.getLogger("mobile-dba")
-app = FastAPI(title="mobile-dba gateway", version="0.1.0")
 
 _ID_RE = re.compile(r"^\d+(,\d+)?$")
 
@@ -22,6 +27,34 @@ _ID_RE = re.compile(r"^\d+(,\d+)?$")
 @lru_cache
 def targets() -> dict[str, Target]:
     return load_targets()
+
+
+@lru_cache
+def devices() -> DeviceStore:
+    return DeviceStore.default()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task: asyncio.Task | None = None
+    apns: ApnsClient | None = None
+    watched = [t for t in targets().values() if t.alert_blocking_seconds is not None]
+    cfg = ApnsConfig.from_env()
+    if watched and cfg is None:
+        log.warning("alert_blocking_seconds set but APNS_* env vars missing: alerts disabled")
+    elif watched and cfg is not None:
+        apns = ApnsClient(cfg)
+        interval = float(os.environ.get("MOBILE_DBA_POLL_SECONDS", "30"))
+        task = asyncio.create_task(run_poller(watched, adapter_for, apns, devices(), interval))
+        log.info("blocking alerts on for %d target(s), every %ss", len(watched), interval)
+    yield
+    if task:
+        task.cancel()
+    if apns:
+        await apns.aclose()
+
+
+app = FastAPI(title="mobile-dba gateway", version="0.2.0", lifespan=lifespan)
 
 
 def require_token(authorization: str = Header(default="")) -> None:
@@ -54,6 +87,18 @@ def fetch_sessions(t: Target) -> list[DBSession]:
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.put("/api/devices", status_code=204, dependencies=[Depends(require_token)])
+def register_device(body: DeviceRegistration) -> None:
+    if not TOKEN_RE.match(body.token):
+        raise HTTPException(status_code=422, detail="bad device token")
+    devices().add(body.token, body.sandbox)
+
+
+@app.delete("/api/devices/{token}", status_code=204, dependencies=[Depends(require_token)])
+def unregister_device(token: str) -> None:
+    devices().remove(token)
 
 
 @app.get("/api/targets", response_model=list[TargetInfo], dependencies=[Depends(require_token)])

@@ -9,6 +9,10 @@ targets:
     type: application
     platform: iOS
     sources: [MobileDBA]
+    entitlements:
+      path: MobileDBA/MobileDBA.entitlements
+      properties:
+        aps-environment: development   # Xcode switches this to production for App Store/TestFlight builds
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba

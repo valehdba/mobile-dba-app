@@ -28,6 +28,11 @@ class DBSession(BaseModel):
     blocking: list[str] = Field(default_factory=list)
 
 
+class DeviceRegistration(BaseModel):
+    token: str
+    sandbox: bool = False  # True for debug builds (APNs sandbox host)
+
+
 class KillRequest(BaseModel):
     mode: Literal["cancel", "terminate"] = "cancel"
     confirm: bool = False

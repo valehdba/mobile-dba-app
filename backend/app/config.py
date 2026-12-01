@@ -19,6 +19,8 @@ class Target:
     port: int = 5432
     database: str | None = None
     dsn: str | None = None
+    # Notify when a session has waited on a blocker at least this long. None = no alerts.
+    alert_blocking_seconds: int | None = None
 
     @property
     def password(self) -> str:

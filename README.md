@@ -37,6 +37,31 @@ export PG_PROD_1_PASSWORD=...               # one env var per target
 .venv/bin/python -m pytest
 ```
 
+## Blocking alerts (push)
+
+The gateway polls each target that sets `alert_blocking_seconds` in `targets.yaml`, groups blocked sessions by the
+root blocker of their chain, and sends **one push per chain** via APNs. It alerts again only after the chain has
+cleared and recurs. Push text contains the target name, blocker session id/user and wait time, never SQL text.
+
+Setup (needs a paid Apple Developer account):
+
+1. Apple Developer → Keys → create a key with **Apple Push Notifications service**; download the `.p8`.
+2. Export on the gateway host:
+
+```bash
+export APNS_KEY_PATH=/secure/path/AuthKey_XXXXXXXXXX.p8
+export APNS_KEY_ID=XXXXXXXXXX
+export APNS_TEAM_ID=YYYYYYYYYY
+export APNS_TOPIC=az.postgresql.mobiledba      # the app bundle id
+export MOBILE_DBA_STATE_DIR=/var/lib/mobile-dba  # devices.json (device tokens, mode 0600)
+export MOBILE_DBA_POLL_SECONDS=30
+```
+
+3. Run the app on a real device (push does not work in the Simulator for APNs tokens), allow notifications,
+   and it registers itself via `PUT /api/devices`. Debug builds use the APNs sandbox, release builds production.
+
+If `alert_blocking_seconds` is set but the `APNS_*` variables are missing, the gateway logs a warning and runs without alerts.
+
 ## Build the app
 
 Requires full Xcode (15+). Then:
@@ -55,10 +80,12 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 | GET | `/api/targets/{id}/long-running?min_seconds=60` | active / idle-in-transaction over threshold |
 | GET | `/api/targets/{id}/blocking` | blockers and blocked sessions |
 | POST | `/api/targets/{id}/sessions/{sid}/kill` | `{mode, confirm, dry_run}` |
+| PUT | `/api/devices` | register APNs device token `{token, sandbox}` |
+| DELETE | `/api/devices/{token}` | unregister a device |
 
 ## Roadmap
 
-1. Push alerts for blocking chains / long queries (poller + APNs)
+1. Push alerts for long-running queries (blocking alerts are done)
 2. Lock tree view, wait-event summary, replication lag, top SQL
 3. Face ID gate before kill; per-user tokens and audit log
 4. Oracle RAC (`gv$session`), PG `pg_stat_statements`

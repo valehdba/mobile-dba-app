@@ -62,6 +62,12 @@ struct APIClient {
         return data
     }
 
+    func registerDevice(token: String, sandbox: Bool) async throws {
+        struct Body: Encodable { let token: String; let sandbox: Bool }
+        let body = try Self.encoder.encode(Body(token: token, sandbox: sandbox))
+        _ = try await request("/api/devices", method: "PUT", body: body)
+    }
+
     func targets() async throws -> [Target] {
         try Self.decoder.decode([Target].self, from: await request("/api/targets"))
     }
