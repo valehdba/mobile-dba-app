@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-/// Average active sessions by wait type, sampled from the database (PostgreSQL).
+/// Average active sessions by wait type (PostgreSQL wait type, Oracle wait class), sampled from the database.
 struct WaitEventsView: View {
     @EnvironmentObject var settings: Settings
     let target: Target
@@ -101,9 +101,12 @@ struct WaitEventsView: View {
 enum WaitColor {
     static func color(for waitType: String) -> Color {
         switch waitType {
-        case "Lock": return .red
-        case "LWLock": return .orange
-        case "IO": return .blue
+        case "Lock", "Application": return .red                       // PostgreSQL heavyweight locks, Oracle application (row lock) waits
+        case "LWLock", "Concurrency": return .orange
+        case "IO", "User I/O": return .blue
+        case "System I/O": return .indigo
+        case "Commit": return .purple
+        case "Configuration": return .yellow
         case "CPU": return .green
         case "IPC": return .purple
         case "Client": return .teal

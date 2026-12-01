@@ -121,9 +121,26 @@ enum Analysis {
         "Activity": "Background process idle in its main loop.",
     ]
 
+    /// Oracle wait classes (v$session.wait_class). Kept apart from the PostgreSQL hints, which the equivalence tests pin to the Python.
+    static let oracleWaitHints: [String: String] = [
+        "CPU": "On CPU (or between waits).",
+        "Application": "Waiting on locks held by the application (enq: TX - row lock contention...). Open the Tree tab to see who blocks whom.",
+        "Concurrency": "Contention inside the database (latches, library cache, buffer busy waits).",
+        "User I/O": "Waiting on reads or writes for user work (db file sequential / scattered read).",
+        "System I/O": "Waiting on background I/O (log file parallel write, control file reads).",
+        "Commit": "Waiting for a commit to be written (log file sync).",
+        "Configuration": "Waiting because of a sizing problem (log buffer space, undo segments, free buffer waits).",
+        "Network": "Waiting on the client or the network (SQL*Net message to/from client).",
+        "Cluster": "Waiting on other RAC instances (gc ... events).",
+        "Scheduler": "Resource manager throttling (resmgr:cpu quantum).",
+        "Queueing": "Waiting on queues or shared servers.",
+        "Administrative": "Waiting on an administrator's command (for example an index rebuild).",
+        "Other": "Other wait events.",
+    ]
+
     struct WaitSample { let waitType: String; let waitEvent: String; let sessions: Int }
 
-    static func summarizeWaits(_ samples: [[WaitSample]], intervalMs: Int) -> WaitSummary {
+    static func summarizeWaits(_ samples: [[WaitSample]], intervalMs: Int, hints: [String: String] = waitTypeHints) -> WaitSummary {
         let n = samples.count
         var totals: [String: Int] = [:], peaks: [String: Int] = [:]
         var keyParts: [String: (String, String)] = [:]
@@ -145,7 +162,7 @@ enum Analysis {
             let sorted = items.sorted { $0.total != $1.total ? $0.total > $1.total : $0.event < $1.event }
             let typeTotal = sorted.reduce(0) { $0 + $1.total }
             groups.append(WaitTypeGroup(
-                waitType: wtype, hint: waitTypeHints[wtype] ?? "Other wait event.",
+                waitType: wtype, hint: hints[wtype] ?? "Other wait event.",
                 avgSessions: pyRound(Double(typeTotal) / Double(n), 2), percent: pct(typeTotal),
                 events: sorted.map { e in
                     WaitEventRow(waitType: wtype, waitEvent: e.event, avgSessions: pyRound(Double(e.total) / Double(n), 2),

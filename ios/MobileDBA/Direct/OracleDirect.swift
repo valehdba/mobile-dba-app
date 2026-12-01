@@ -174,12 +174,14 @@ enum OracleDirect {
             let stats = await can("SELECT COUNT(*) AS N FROM v$sqlstats WHERE 1 = 0")
             let kill = (try? await rows(conn, "SELECT COUNT(*) AS N FROM session_privs WHERE privilege = 'ALTER SYSTEM'").first?["N"].decode(Int.self)) ?? 0 > 0
             let space = await can("SELECT COUNT(*) AS N FROM dba_data_files WHERE 1 = 0")
+            let alertLog = await can("SELECT COUNT(*) AS N FROM v$diag_alert_ext WHERE 1 = 0")
             let storage = (try? await rows(conn, "SELECT COUNT(*) AS N FROM session_privs WHERE privilege IN ('ALTER DATABASE', 'ALTER TABLESPACE')").first?["N"].decode(Int.self)) ?? 0 > 0
             let role = db.oracleRole == .normal ? "" : " AS \(db.oracleRole.label)"
             return "Connected to Oracle\(version) (database \(name)) as \(who)\(role).\n"
                 + (sessions ? "✓ v$session: sessions, blocking and the lock tree.\n" : "• Cannot read v$session: grant SELECT on sys.v_$session (and v_$sql).\n")
                 + (stats ? "✓ v$sqlstats: Top SQL.\n" : "• Cannot read v$sqlstats: Top SQL will show the grant to run.\n")
                 + (space ? "✓ DBA views: tablespace usage.\n" : "• Cannot read the DBA views: grant SELECT_CATALOG_ROLE for the Tablespaces screen.\n")
+                + (alertLog ? "✓ Alert log (v$diag_alert_ext).\n" : "• Cannot read the alert log: GRANT SELECT ON sys.v_$diag_alert_ext (SELECT_CATALOG_ROLE does not include it).\n")
                 + (storage ? "✓ ALTER DATABASE / ALTER TABLESPACE: can resize and add datafiles.\n" : "• No ALTER DATABASE / ALTER TABLESPACE privilege: resizing or adding a datafile will fail.\n")
                 + (kill ? "✓ ALTER SYSTEM: can kill sessions." : "• No ALTER SYSTEM privilege: killing a session will fail.")
         }
