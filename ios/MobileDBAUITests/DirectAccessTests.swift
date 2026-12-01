@@ -641,6 +641,33 @@ final class DirectAccessTests: DirectUITestCase {
         shot("pghealth-4-healthy")
     }
 
+    /// F8: Top SQL > a statement > Show execution plan (PostgreSQL, pg_stat_statements with a query on fx_big).
+    func testExecutionPlanFromTopSql() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Orders PG", host: host, port: env["DIRECT_PG_PORT"]!, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Orders PG"), 10, "saved database not listed")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Orders PG"].tap()
+        require(app.buttons["topSqlButton"], 15, "top SQL button missing")
+        app.buttons["topSqlButton"].tap()
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'fx_big'")).firstMatch
+        require(row, 30, "the statement on fx_big is not in Top SQL")
+        row.tap()
+        require(any("showPlanButton"), 10, "the plan button is missing")
+        any("showPlanButton").tap()
+        require(any("planText"), 30, "no plan was shown")
+        XCTAssertTrue((any("planText").label).contains("fx_big"), "plan: \(any("planText").label)")
+        XCTAssertTrue(any("planText").label.contains("Index Only Scan"), "the generic plan uses the index")
+        shot("plan-1-postgres")
+    }
+
     /// F6: Health > Storage on a server with a big table, a table full of dead rows and an unused index (STORAGE_FIXTURE).
     func testPostgresStorageScreen() throws {
         guard let host = env["DIRECT_PG_HOST"], env["STORAGE_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / STORAGE_FIXTURE not set") }

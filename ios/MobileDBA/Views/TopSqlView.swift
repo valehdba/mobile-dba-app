@@ -32,7 +32,7 @@ struct TopSqlView: View {
                 }
                 Section {
                     ForEach(Array(r.statements.enumerated()), id: \.offset) { _, s in
-                        NavigationLink { StatementDetailView(stat: s) } label: { StatementRow(stat: s, order: order) }
+                        NavigationLink { StatementDetailView(stat: s, target: target) } label: { StatementRow(stat: s, order: order) }
                     }
                 } footer: {
                     Text(footerText(r))
@@ -123,10 +123,15 @@ struct StatementRow: View {
 
 struct StatementDetailView: View {
     let stat: StatementStat
+    let target: Target
     @State private var copied = false
 
     var body: some View {
         List {
+            Section {
+                NavigationLink { ExecutionPlanView(target: target, statement: stat.query, sqlId: stat.queryid) } label: { Label("Show execution plan", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+                    .accessibilityIdentifier("showPlanButton")
+            } footer: { Text("Explains the statement without running it.") }
             Section("Cost") {
                 LabeledContent("Calls", value: stat.calls.formatted())
                 LabeledContent("Total time", value: formatMs(stat.totalMs))

@@ -32,7 +32,15 @@ struct SessionDetailView: View {
             }
             if !session.blockedBy.isEmpty { Section("Blocked by") { ForEach(session.blockedBy, id: \.self) { Text("#\($0)") } } }
             if !session.blocking.isEmpty { Section("Blocking") { ForEach(session.blocking, id: \.self) { Text("#\($0)") } } }
-            if let q = session.query { Section("Query") { Text(q).font(.footnote.monospaced()).textSelection(.enabled) } }
+            if let q = session.query {
+                Section("Query") {
+                    Text(q).font(.footnote.monospaced()).textSelection(.enabled)
+                    if target.kind == .postgres {
+                        NavigationLink { ExecutionPlanView(target: target, statement: q, sqlId: nil) } label: { Label("Show execution plan", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+                            .accessibilityIdentifier("showPlanButton")
+                    }
+                }
+            }
 
             if target.allowKill {
                 Section("Action") {

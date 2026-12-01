@@ -100,6 +100,11 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td align="center"><img src="docs/screenshots/46-storage-vacuum-unused.png" width="230"><br><sub><b>Vacuum and unused indexes</b><br>what to look at first</sub></td>
     <td align="center"><img src="docs/screenshots/47-oracle-dataguard-asm.png" width="230"><br><sub><b>Data Guard and ASM</b><br>says plainly when there is neither</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/48-execution-plan.png" width="230"><br><sub><b>Execution plan</b><br>EXPLAIN without running the statement</sub></td>
+    <td></td>
+    <td></td>
+  </tr>
 </table>
 
 ## How it works
@@ -326,6 +331,13 @@ ASM disk groups with used and **usable** space (after mirroring and the reserve 
 log-shipping errors, and whether the managed recovery process is running on a standby. Thresholds: a lag of 5 minutes warns and 1 hour is critical; under 20 % usable ASM space warns and under 10 % is critical; negative usable space
 (no room to rebuild after a disk failure) is critical. A stand-alone database says so instead of showing empty tables. Needs `SELECT_CATALOG_ROLE`; missing grants are named on the screen.
 Verified on Oracle Free 23ai (a stand-alone database: no ASM, PRIMARY, no standby). The ASM and lag rules are unit-tested with made-up values; there was no real ASM or standby to test them on.
+
+### Execution plans (Top SQL > a statement, or a PostgreSQL session > Show execution plan)
+
+PostgreSQL: `EXPLAIN` of the statement, **never `ANALYZE`**, so it is not run. Only one statement is accepted, and only SELECT / INSERT / UPDATE / DELETE / MERGE / WITH; it runs inside a read-only transaction that is rolled back. Statements with
+parameters (`$1`, as pg_stat_statements stores them) are explained with `GENERIC_PLAN`, which needs PostgreSQL 16 or newer; the screen says so on older servers. Oracle: `DBMS_XPLAN.DISPLAY_CURSOR` for the statement's SQL_ID, which only works while the cursor is in
+the shared pool (the screen says when it has aged out); needs `SELECT_CATALOG_ROLE`. Sequential or full table scans, Cartesian joins and nested loops over scans are called out above the plan text. The plan can be copied.
+Verified on PostgreSQL 18 (a plain statement, a parameterised one, `DELETE` and `UPDATE` explained with the rows untouched, a refused second statement) and Oracle Free 23ai (a cached cursor, an unknown SQL_ID, an injection attempt in the SQL_ID).
 
 ### Tablespaces (Oracle)
 
