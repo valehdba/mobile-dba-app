@@ -18,6 +18,7 @@ enum GateError: LocalizedError {
 enum BiometricGate {
     static func authenticate(reason: String) async throws {
         #if DEBUG
+        if UserDefaults.standard.bool(forKey: "failBiometric") { throw GateError.cancelled }   // UI tests: the owner never gets through
         if UserDefaults.standard.bool(forKey: "skipBiometric") { return }  // UI tests on the Simulator (no Face ID there)
         #endif
         let context = LAContext()  // fresh context each time: no reuse of an earlier approval

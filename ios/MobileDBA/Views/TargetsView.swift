@@ -91,10 +91,20 @@ struct TargetsView: View {
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var lock: AppLock
 
     var body: some View {
         NavigationStack {
-            Form { DatabasesSection() }
+            Form {
+                DatabasesSection()
+                Section {
+                    Toggle("Lock the app with Face ID", isOn: Binding(get: { lock.enabled }, set: { on in Task { await lock.setEnabled(on) } }))
+                        .accessibilityIdentifier("appLockToggle")
+                    if let m = lock.message { Text(m).font(.footnote).foregroundStyle(.red) }
+                } header: { Text("App lock") } footer: {
+                    Text("Asks for Face ID (or the passcode) when the app opens and when you come back to it, and hides it in the app switcher. Turning it on or off asks first.")
+                }
+            }
                 .navigationTitle("Settings")
                 .toolbar { Button("Done") { dismiss() }.accessibilityIdentifier("settingsDoneButton") }
         }

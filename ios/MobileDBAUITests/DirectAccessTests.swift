@@ -696,6 +696,44 @@ final class DirectAccessTests: DirectUITestCase {
         require(app.buttons["Copied"], 5, "no 'Copied' confirmation")
     }
 
+    /// F11: switch the app lock on in Settings; a relaunch where Face ID is refused stays behind the cover; a relaunch where it succeeds opens the app.
+    func testAppLock() throws {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        let toggle = app.switches["appLockToggle"]
+        for _ in 0 ..< 6 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 10, "the app lock switch is missing")
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let on = NSPredicate(format: "value == '1'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: on, object: toggle)], timeout: 10), .completed, "the switch did not turn on")
+        shot("lock-1-switch-on")
+        app.terminate()
+
+        // relaunch, Face ID refused: the cover stays
+        app.launchArguments = ["-skipBiometric", "NO", "-failBiometric", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        require(any("lockCover"), 20, "the app did not start locked")
+        require(any("unlockButton"), 10, "the unlock button is missing")
+        XCTAssertFalse(app.buttons["emptyAddButton"].exists, "nothing behind the cover is reachable")
+        shot("lock-2-locked")
+        app.terminate()
+
+        // relaunch, Face ID accepted: the app opens
+        app.launchArguments = ["-skipBiometric", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "the app did not open after unlocking")
+        XCTAssertFalse(any("lockCover").exists)
+
+        // and turn it off again (asks first: the bypass says yes)
+        app.buttons["emptyAddButton"].tap()
+        for _ in 0 ..< 6 where !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let off = NSPredicate(format: "value == '0'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: off, object: toggle)], timeout: 10), .completed, "the switch did not turn off")
+    }
+
     /// F8: Top SQL > a statement > Show execution plan (PostgreSQL, pg_stat_statements with a query on fx_big).
     func testExecutionPlanFromTopSql() throws {
         guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }

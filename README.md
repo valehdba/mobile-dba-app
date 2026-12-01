@@ -205,6 +205,12 @@ On every session tab, **Copy as text** and **Share** turn what is on screen (aft
 (`#12 alice@orders app=psql active 1m 5s waiting: Lock/relation blocked by #3`); the Tree is indented so it shows who holds up whom. **SQL text is left out unless you switch on "Include SQL text in snapshot"**, because it can contain
 data; when included it is flattened to one line and cut at 200 characters.
 
+### App lock
+
+Settings > **Lock the app with Face ID** (off by default). When on, the app asks for Face ID, or the device passcode, when it opens and whenever you come back to it from the background; until then nothing of the app is on screen, in the app switcher or in the accessibility tree,
+and any open SSH terminal ends. Turning the lock on or off asks first: on, so a phone that cannot authenticate never locks you out; off, so someone holding an unlocked phone cannot just remove it.
+Checked in the Simulator (which has no Face ID): the setting persists, a refused Face ID keeps the cover, an accepted one opens the app. The real Face ID prompt was not exercised.
+
 ### Session state filter
 
 On the **All** and **Blocking** lists, the *Show* menu picks which sessions to see, with a count next to each choice: **All**, **Active** (running
