@@ -95,6 +95,11 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td align="center"><img src="docs/screenshots/43-ssh-trust-key.png" width="230"><br><sub><b>Trust the server's key</b><br>asked the first time; refused if it ever changes</sub></td>
     <td align="center"><img src="docs/screenshots/44-ssh-terminal.png" width="230"><br><sub><b>SSH tab</b><br>a real terminal next to All / Long / Blocking / Tree</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/45-storage-tables.png" width="230"><br><sub><b>PostgreSQL storage</b><br>biggest databases and tables</sub></td>
+    <td align="center"><img src="docs/screenshots/46-storage-vacuum-unused.png" width="230"><br><sub><b>Vacuum and unused indexes</b><br>what to look at first</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 ## How it works
@@ -278,6 +283,12 @@ The checks behind the dot on the databases list are part of it; the screen adds 
 Without `pg_monitor` (or `pg_read_all_stats`) PostgreSQL hides other users' sessions and the WAL directory, so the session figures are lower and "WAL on disk"
 is left out; the screen says so and still works. Verified against PostgreSQL 18, including a server with autovacuum off, a failing archiver, a half-dead table,
 an orphaned prepared transaction and an inactive replication slot. Not verifiable here: transaction ID age near wraparound (the rule is unit-tested).
+
+### PostgreSQL storage (Health > Storage)
+
+The biggest databases, the biggest tables of the database you are connected to (table, indexes and TOAST), tables that need a vacuum (a real share of dead rows, with the last vacuum time),
+and indexes that were never scanned (not unique, not a primary key, at least 1 MiB), with the space they take. Read-only, nothing is ever dropped from the app. "Unused" only means unused since the statistics were last reset; the
+screen says how long that has been. Bloat is shown as the share of dead rows, not as a byte estimate. Needs no more than normal `pg_stat_*` access (other users' tables show less without `pg_read_all_stats`).
 
 ### Oracle health (heart icon in an Oracle database's toolbar)
 

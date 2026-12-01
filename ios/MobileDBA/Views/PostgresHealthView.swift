@@ -29,6 +29,10 @@ struct PostgresHealthView: View {
                 transactions(h)
                 vacuum(h)
                 activity(h)
+                Section("Space") {
+                    NavigationLink { PostgresStorageView(target: target) } label: { Label("Storage: biggest tables, vacuum, unused indexes", systemImage: "internaldrive") }
+                        .accessibilityIdentifier("link-storage")
+                }
                 if let r = h.replication {
                     Section("Replication") {
                         NavigationLink { ReplicationView(target: target) } label: {

@@ -612,6 +612,26 @@ final class DirectAccessTests: DirectUITestCase {
         shot("pghealth-4-healthy")
     }
 
+    /// F6: Health > Storage on a server with a big table, a table full of dead rows and an unused index (STORAGE_FIXTURE).
+    func testPostgresStorageScreen() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["STORAGE_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / STORAGE_FIXTURE not set") }
+        addPostgres("Orders PG", host: host, port: env["DIRECT_PG_PORT"]!, db: env["DIRECT_PG_DB"]!, user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        require(any("healthAllClear").exists ? any("healthAllClear") : any("healthIssue"), 40, "the health overview did not load")
+        let link = any("link-storage")
+        for _ in 0 ..< 8 where !link.exists || !link.isHittable { app.swipeUp() }
+        require(link, 10, "the Storage link is missing")
+        link.tap()
+        require(any("storageTable-public.fx_big"), 30, "the big table is not listed")
+        shot("storage-1-tables")
+        for _ in 0 ..< 4 where !any("storageVacuum-public.fx_dirty").exists { app.swipeUp() }
+        require(any("storageVacuum-public.fx_dirty"), 10, "the table with dead rows is not offered for vacuum")
+        for _ in 0 ..< 4 where !any("storageUnused-fx_big_unused_idx").exists { app.swipeUp() }
+        require(any("storageUnused-fx_big_unused_idx"), 10, "the unused index is not listed")
+        XCTAssertFalse(any("storageUnused-fx_big_used_idx").exists, "a used index must not be listed")
+        Thread.sleep(forTimeInterval: 0.5)
+        shot("storage-2-vacuum-unused")
+    }
+
     // MARK: groups on the home list
 
     /// Four databases in groups: "Production" (a healthy server and one with a failing archiver, the second typed in another case), "Staging" and one
