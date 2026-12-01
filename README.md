@@ -73,7 +73,7 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
   <tr>
     <td align="center"><img src="docs/screenshots/32-session-search.png" width="230"><br><sub><b>Session search</b><br>words, field prefixes, exclusions</sub></td>
     <td align="center"><img src="docs/screenshots/33-session-sort.png" width="230"><br><sub><b>Session sort</b><br>e.g. the session that blocks others, first</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/34-status-dots.png" width="230"><br><sub><b>Status on the list</b><br>a dot and the worst problem per database</sub></td>
   </tr>
 </table>
 
@@ -131,6 +131,25 @@ so there is no libpq or Oracle client to install. The database must be reachable
 
 The analysis (lock tree, filters, wait summary, replication severity, Oracle row mapping) is Swift code ported from the Python in
 `backend/app/db` and checked against it (see Tests).
+
+### Status on the databases list
+
+Every saved database shows a dot and one line: **Healthy**, or the worst problem ("+2 more" counts the rest). The list checks all databases in
+parallel when it opens, when you come back to it, on pull-to-refresh and every minute while it is on screen (never more than once every 15 seconds
+per database), using one short connection each.
+
+| Dot | Meaning |
+|---|---|
+| green | no problem found |
+| orange / red | a warning / a critical problem, with the reason |
+| `wifi.slash` red | cannot connect or log in, and why (nothing listening, no answer, TLS, wrong password ...) |
+| grey `?` | connected, but this user cannot read what the check needs; the line says which grant |
+
+PostgreSQL checks connections against `max_connections` (warning from 80 %, critical from 90 %), the longest idle-in-transaction session (5 min /
+30 min), blocked sessions (30 s / 5 min), transaction ID age (1,000 / 1,500 million, wraparound is near 2,100 million) and a failing WAL archiver.
+Without `pg_monitor` (or `pg_read_all_stats`) PostgreSQL hides other users' sessions, so the idle-in-transaction and blocked checks only see this user's own.
+Oracle runs the same rules as the Health screen (instance state, sessions and processes, recovery area, failing archive destination, archive log mode,
+backup age) without its two slow dictionary scans, and needs `SELECT_CATALOG_ROLE`.
 
 ### Session state filter
 

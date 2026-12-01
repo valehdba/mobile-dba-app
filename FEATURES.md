@@ -9,7 +9,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F1 | Session state filter: a combobox to show All / Active / Inactive / Idle in transaction | PG, Oracle | done | Valeh |
 | F2 | Database log viewer: `tail -f` style live follow, and search | PG, Oracle | done | Valeh |
 | F3 | Session search and sort: by user, program, database, SQL text; sort by duration / state / user | PG, Oracle | done | proposed |
-| F4 | Status on the databases list: a health dot per saved database (reachable, worst issue) | PG, Oracle | todo | proposed |
+| F4 | Status on the databases list: a health dot per saved database (reachable, worst issue) | PG, Oracle | done | proposed |
 | F5 | PostgreSQL health overview: connections vs `max_connections`, transaction ID wraparound age, archiver failures, slot lag, cache hit, longest transaction | PG | todo | proposed |
 | F6 | PostgreSQL storage: biggest databases and tables, dead tuples / vacuum needs, unused indexes | PG | todo | proposed |
 | F7 | Oracle Data Guard lag and ASM disk group usage | Oracle | todo | proposed |
@@ -82,3 +82,7 @@ a second confirmation) before any code.
   client-side code, covered by unit tests with Oracle-shaped sessions (upper-case users, `sid,serial#` ids, `inactive`), not by a live Oracle run this time.
   Found on the way: iOS turns a typed `"` into curly quotes, so the parser accepts those. **Follow-up:** the database toolbar now holds 4 to 5 icons and the title truncates; group the
   tools in a menu or a tool row (candidate for F13).
+- **F4**: `DatabaseStatus.swift` (levels, summary, refresh schedule), `PostgresHealth.swift` (the quick PostgreSQL rules and queries), `StatusStore.swift`, dots on the home list. The Oracle check is
+  the Health screen's, minus the dictionary scans. Checked on a healthy PostgreSQL, one with a failing archiver and a small connection limit, real idle-in-transaction and blocked sessions, Oracle Free 23ai (quick equals
+  full, no grants is *limited*, wrong password is *unreachable*) and a dead port. Not testable here: transaction ID age near wraparound (the rule is unit-tested). **For F5:** the PostgreSQL Health screen
+  should reuse `PostgresHealth.assess` and add the slower checks (replication slots, cache hit, vacuum).
