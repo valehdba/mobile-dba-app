@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from app.apns import ApnsClient
 from app.config import Target
-from app.db.base import Adapter
+from app.db.base import Adapter, filter_long_running
 from app.devices import DeviceStore
 from app.models import DBSession
 
@@ -75,6 +75,27 @@ def alert_text(target: Target, g: BlockGroup) -> tuple[str, str]:
     return title, body
 
 
+def find_long_running(sessions: list[DBSession], min_seconds: float) -> list[DBSession]:
+    """Active / idle-in-transaction sessions over the threshold, longest first.
+
+    Blocked sessions are skipped: the blocking alert already covers them, and
+    their duration is mostly lock wait rather than work.
+    """
+    return [s for s in filter_long_running(sessions, min_seconds) if not s.blocked_by]
+
+
+def long_running_text(target: Target, sessions: list[DBSession], threshold: float) -> tuple[str, str]:
+    """Push text for newly long-running sessions. No SQL text (payloads transit Apple)."""
+    longest = max(sessions, key=lambda s: s.duration_seconds or 0)
+    who = f" ({longest.user})" if longest.user else ""
+    dur = fmt_duration(longest.duration_seconds or 0)
+    title = f"Long-running on {target.name}"
+    if len(sessions) == 1:
+        verb = "idle in transaction" if (longest.state or "").lower() == "idle in transaction" else "running"
+        return title, f"Session #{longest.id}{who} {verb} for {dur}"
+    return title, f"{len(sessions)} sessions over {fmt_duration(threshold)}; longest #{longest.id}{who} at {dur}"
+
+
 async def run_poller(
     targets: list[Target],
     adapter_for: Callable[[Target], Adapter],
@@ -82,32 +103,44 @@ async def run_poller(
     devices: DeviceStore,
     interval: float,
 ) -> None:
-    alerted: dict[str, set[str]] = {}  # target id -> root blocker ids already notified
+    # Per target: ids already notified. Entries drop out when resolved, so a recurrence alerts again.
+    blocking_seen: dict[str, set[str]] = {}
+    long_seen: dict[str, set[str]] = {}
     while True:
         for t in targets:
-            if t.alert_blocking_seconds is None:
+            if t.alert_blocking_seconds is None and t.alert_long_running_seconds is None:
                 continue
             try:
                 sessions = await asyncio.to_thread(adapter_for(t).list_sessions)
             except Exception as exc:
                 log.warning("poll failed on %s: %s", t.id, type(exc).__name__)
                 continue
-            groups = find_block_groups(sessions, t.alert_blocking_seconds)
-            current = {g.root.id for g in groups}
-            fresh = current - alerted.get(t.id, set())
-            alerted[t.id] = current  # resolved chains drop out, so a recurrence alerts again
-            for g in groups:
-                if g.root.id in fresh:
-                    await notify_all(apns, devices, t, g)
+
+            if t.alert_blocking_seconds is not None:
+                groups = find_block_groups(sessions, t.alert_blocking_seconds)
+                fresh = {g.root.id for g in groups} - blocking_seen.get(t.id, set())
+                blocking_seen[t.id] = {g.root.id for g in groups}
+                for g in groups:
+                    if g.root.id in fresh:
+                        log.info("blocking alert target=%s root=%s victims=%d", t.id, g.root.id, len(g.victims))
+                        await push_all(apns, devices, t.id, *alert_text(t, g))
+
+            if t.alert_long_running_seconds is not None:
+                long_rows = find_long_running(sessions, t.alert_long_running_seconds)
+                new = [s for s in long_rows if s.id not in long_seen.get(t.id, set())]
+                long_seen[t.id] = {s.id for s in long_rows}
+                if new:  # one push per target per poll, however many crossed the line
+                    log.info("long-running alert target=%s sessions=%d", t.id, len(new))
+                    await push_all(
+                        apns, devices, t.id, *long_running_text(t, new, t.alert_long_running_seconds)
+                    )
         await asyncio.sleep(interval)
 
 
-async def notify_all(apns: ApnsClient, devices: DeviceStore, t: Target, g: BlockGroup) -> None:
-    title, body = alert_text(t, g)
-    log.info("alert target=%s root=%s victims=%d", t.id, g.root.id, len(g.victims))
+async def push_all(apns: ApnsClient, devices: DeviceStore, thread_id: str, title: str, body: str) -> None:
     for token, sandbox in devices.all():
         try:
-            ok = await apns.send(token, sandbox, title, body, thread_id=t.id)
+            ok = await apns.send(token, sandbox, title, body, thread_id=thread_id)
         except Exception as exc:
             log.warning("apns send failed: %s", type(exc).__name__)
             continue

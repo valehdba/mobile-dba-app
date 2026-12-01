@@ -21,6 +21,8 @@ class Target:
     dsn: str | None = None
     # Notify when a session has waited on a blocker at least this long. None = no alerts.
     alert_blocking_seconds: int | None = None
+    # Notify when an unblocked session has been active / idle-in-transaction this long.
+    alert_long_running_seconds: int | None = None
 
     @property
     def password(self) -> str:

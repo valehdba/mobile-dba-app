@@ -55,3 +55,32 @@ def test_device_store_roundtrip(tmp_path: Path):
     assert store.all() == [("ab" * 32, True)]
     store.remove("AB" * 32)
     assert DeviceStore(p).all() == []
+
+
+def test_long_running_skips_blocked_and_idle():
+    from app.alerts import find_long_running
+
+    rows = [
+        _s("1", 700),
+        _s("2", 900, ["1"]),  # blocked: covered by the blocking alert
+        DBSession(id="3", state="idle", duration_seconds=5000),
+        DBSession(id="4", state="idle in transaction", duration_seconds=800),
+        _s("5", 10),
+    ]
+    assert [s.id for s in find_long_running(rows, 600)] == ["4", "1"]
+
+
+def test_long_running_text_single_and_batch_without_sql():
+    from app.alerts import long_running_text
+
+    t = Target(id="t", name="PG prod", kind="postgres", user="u", password_env="X")
+    a = _s("7", 725, user="etl")
+    a.query = "SELECT secret FROM customers"
+    b = DBSession(id="8", state="idle in transaction", duration_seconds=650, user="app")
+
+    title, body = long_running_text(t, [a], 600)
+    assert (title, body) == ("Long-running on PG prod", "Session #7 (etl) running for 12m 5s")
+    assert long_running_text(t, [b], 600)[1] == "Session #8 (app) idle in transaction for 10m 50s"
+    _, batch = long_running_text(t, [a, b], 600)
+    assert batch == "2 sessions over 10m 0s; longest #7 (etl) at 12m 5s"
+    assert "secret" not in batch

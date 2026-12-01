@@ -37,11 +37,16 @@ export PG_PROD_1_PASSWORD=...               # one env var per target
 .venv/bin/python -m pytest
 ```
 
-## Blocking alerts (push)
+## Alerts (push)
 
 The gateway polls each target that sets `alert_blocking_seconds` in `targets.yaml`, groups blocked sessions by the
 root blocker of their chain, and sends **one push per chain** via APNs. It alerts again only after the chain has
-cleared and recurs. Push text contains the target name, blocker session id/user and wait time, never SQL text.
+cleared and recurs. Push text contains the target name, session id/user and wait time, never SQL text.
+
+**Long-running alerts** use `alert_long_running_seconds`: any *unblocked* session that is `active` or
+`idle in transaction` for at least that long. Blocked sessions are left to the blocking alert. Each session alerts once
+per occurrence, and several sessions crossing the threshold in the same poll are batched into one push per target.
+Both thresholds are optional and independent per target.
 
 Setup (needs a paid Apple Developer account):
 
@@ -85,7 +90,6 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 
 ## Roadmap
 
-1. Push alerts for long-running queries (blocking alerts are done)
-2. Lock tree view, wait-event summary, replication lag, top SQL
-3. Face ID gate before kill; per-user tokens and audit log
-4. Oracle RAC (`gv$session`), PG `pg_stat_statements`
+1. Lock tree view, wait-event summary, replication lag, top SQL
+2. Face ID gate before kill; per-user tokens and audit log
+3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

@@ -38,10 +38,14 @@ def devices() -> DeviceStore:
 async def lifespan(_: FastAPI):
     task: asyncio.Task | None = None
     apns: ApnsClient | None = None
-    watched = [t for t in targets().values() if t.alert_blocking_seconds is not None]
+    watched = [
+        t
+        for t in targets().values()
+        if t.alert_blocking_seconds is not None or t.alert_long_running_seconds is not None
+    ]
     cfg = ApnsConfig.from_env()
     if watched and cfg is None:
-        log.warning("alert_blocking_seconds set but APNS_* env vars missing: alerts disabled")
+        log.warning("alert thresholds set but APNS_* env vars missing: alerts disabled")
     elif watched and cfg is not None:
         apns = ApnsClient(cfg)
         interval = float(os.environ.get("MOBILE_DBA_POLL_SECONDS", "30"))
