@@ -26,7 +26,52 @@ queries, find blocking chains, and (optionally) cancel/terminate a session.
 Captured from the real app in the iOS Simulator (iPhone 17 Pro, iOS 27.2) against the [demo lab](#try-it-locally-no-real-database-needed);
 the data is synthetic. Regenerate them with `scripts/take_screenshots.sh`.
 
-## Architecture
+## Two ways to connect
+
+**Direct (no gateway).** In the app: Settings > Databases > Add database. Pick PostgreSQL or Oracle, then enter host/IP, port,
+database name (or Oracle service name / SID), user and password. Tap **Test connection** to check the login and which
+privileges the account has, then Save. The phone connects straight to the database (PostgresNIO / OracleNIO); nothing sits in between.
+
+**Gateway (optional).** Settings > Gateway: URL and personal token. This adds what a server can do and a phone cannot:
+push alerts, an audit log, and kill approval enforced by the server.
+
+```mermaid
+flowchart LR
+    A[iPhone app<br/>SwiftUI] -- direct: PostgresNIO / OracleNIO --> P[(PostgreSQL)]
+    A -- direct --> O[(Oracle)]
+    A -. optional: HTTPS + bearer token .-> G[Gateway<br/>FastAPI]
+    G --> P
+    G --> O
+```
+
+| | Direct | Gateway |
+|---|---|---|
+| Sessions, long-running, blocking, lock tree, wait events, replication, Top SQL | yes (same logic, ported to Swift) | yes |
+| Cancel / terminate | off by default per database; Face ID **on the phone** before it runs | per-user role, audit log, optional server-enforced Face ID proof |
+| Push alerts, audit log | no (needs a server) | yes |
+| DB credentials | in this iPhone's Keychain (this device only, never in UserDefaults or the repo) | not on the phone |
+| Network | the database must be reachable from the phone (same network or VPN) | only the gateway must be |
+
+Direct-mode advice: use a dedicated monitoring role (`pg_monitor`, plus `pg_signal_backend` only if you turn kill on; on Oracle
+`SELECT` on `v$session`, `v$sqlstats`, `v$sqlarea`, plus `ALTER SYSTEM` only for kill), and use TLS where the server has it.
+The Swift port of the analysis code is checked against the Python original: `backend/scripts/make_swift_fixtures.py` runs the real
+Python functions on seeded random inputs into `ios/MobileDBATests/Fixtures/analysis_cases.json`, and `AnalysisEquivalenceTests`
+compares the Swift output. Regenerate the fixtures after changing `base.py`, `waits.py` or `replication.py`.
+OracleNIO is pinned to a release candidate (`1.0.0-rc.4`) in `ios/project.yml`.
+
+### Test direct mode end to end
+
+```bash
+# any reachable PostgreSQL 14+ and/or Oracle; the script holds a real lock pile-up, drives the app on a fresh Simulator
+# (add the database, test, lock tree, top SQL, wait events, enable kill, terminate), then cleans up
+DIRECT_PG_HOST=127.0.0.1 DIRECT_PG_PORT=5432 DIRECT_PG_DB=postgres DIRECT_PG_USER=... DIRECT_PG_PASSWORD=... \
+DIRECT_ORA_HOST=... DIRECT_ORA_PORT=1521 DIRECT_ORA_SERVICE=FREEPDB1 DIRECT_ORA_USER=... DIRECT_ORA_PASSWORD=... \
+  scripts/direct_e2e.sh            # --dry-run prints the plan
+```
+
+`backend/scripts/hold_pileup.py pg|oracle` is the pile-up holder it uses (also handy by hand).
+
+## Architecture (gateway mode)
 
 ```mermaid
 flowchart LR
@@ -35,7 +80,7 @@ flowchart LR
     G -- python-oracledb thin --> O[(Oracle<br/>v$session)]
 ```
 
-The phone never talks to a database directly: no DB credentials on the device, no DB ports exposed.
+With a gateway the phone holds no DB credentials and no DB ports are exposed.
 Run the gateway next to the databases and reach it over VPN or a TLS reverse proxy.
 
 ## Safety model
