@@ -21,20 +21,17 @@ Safety: test sessions are tagged application_name='mobile-dba-pileup-<run id>', 
 lock namespace, and carry lock_timeout / idle_session_timeout so they clean themselves up even if this
 script is killed. The only terminate call is scoped to that exact application_name.
 
-Exit codes: 0 pass, 1 check failed, 2 setup/usage problem.
+Exit codes: 0 pass, 1 check failed, 2 setup/usage problem. Oracle twin: pileup_oracle_test.py.
 """
 from __future__ import annotations
 
 import argparse
-import os
 import random
 import secrets
-import sys
 import threading
-import time
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # make `app` importable
+import pileup_common as common
+from pileup_common import Failure, log, wait_until
 
 import psycopg  # noqa: E402
 from psycopg.rows import dict_row  # noqa: E402
@@ -46,56 +43,13 @@ from app.models import DBSession  # noqa: E402
 TEST_SESSION_OPTIONS = "-c lock_timeout=120s -c idle_session_timeout=300s"  # self-cleaning (PG14+)
 
 
-class Failure(Exception):
-    """A check did not hold."""
-
-
-def log(msg: str) -> None:
-    print(msg, flush=True)
-
-
 def connect(application_name: str, **kw: object) -> psycopg.Connection:
     return psycopg.connect(autocommit=True, application_name=application_name, connect_timeout=5, **kw)
-
-
-def wait_until(predicate, timeout: float, what: str) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return
-        time.sleep(0.2)
-    raise Failure(f"timed out after {timeout:.0f}s waiting for: {what}")
 
 
 def is_blocked(monitor: psycopg.Connection, pid: int) -> bool:
     row = monitor.execute("SELECT cardinality(pg_blocking_pids(%s)) AS n", (pid,)).fetchone()
     return bool(row and row["n"] > 0)
-
-
-# ---- tree helpers (work on the gateway's JSON shape, from either source) ----------------------
-
-
-def pid_of(node: dict) -> int:
-    return int(node["session"]["id"])
-
-
-def subshape(node: dict) -> dict:
-    return {pid_of(c): subshape(c) for c in node["children"]}
-
-
-def all_pids(nodes: list[dict]) -> set[int]:
-    out: set[int] = set()
-    for n in nodes:
-        out.add(pid_of(n))
-        out |= all_pids(n["children"])
-    return out
-
-
-def render(node: dict, names: dict[int, str], depth: int = 0) -> str:
-    pid = pid_of(node)
-    label = names.get(pid, "other")
-    line = f"{'    ' * depth}{'|- ' if depth else ''}{label} pid={pid} waiting_below={node['descendants']}"
-    return "\n".join([line] + [render(c, names, depth + 1) for c in node["children"]])
 
 
 def tree_direct(monitor: psycopg.Connection) -> list[dict]:
@@ -104,34 +58,20 @@ def tree_direct(monitor: psycopg.Connection) -> list[dict]:
     return [n.model_dump(mode="json") for n in build_lock_tree([DBSession(**r) for r in rows])]
 
 
-def tree_gateway(url: str, target: str, token: str) -> list[dict]:
-    import httpx
-
-    r = httpx.get(
-        f"{url.rstrip('/')}/api/targets/{target}/lock-tree",
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=20,
-    )
-    if r.status_code != 200:
-        raise Failure(f"gateway returned HTTP {r.status_code}: {r.text[:200]}")
-    return r.json()
-
-
-# ---- the pile-up ----------------------------------------------------------------------------
-
-
 class Pileup:
     def __init__(self, monitor: psycopg.Connection, app: str) -> None:
         self.monitor, self.app = monitor, app
         self.classid = random.randint(1, 2**31 - 1)  # private advisory-lock namespace
         self.conns: dict[str, psycopg.Connection] = {}
         self.pids: dict[str, int] = {}
+        self.ids: dict[str, str] = {}  # name -> pid as a string (the gateway's session id)
         self.threads: list[threading.Thread] = []
 
     def _open(self, name: str) -> psycopg.Connection:
         conn = connect(self.app, options=TEST_SESSION_OPTIONS)
         self.conns[name] = conn
         self.pids[name] = conn.info.backend_pid
+        self.ids[name] = str(conn.info.backend_pid)
         return conn
 
     def _lock_now(self, conn: psycopg.Connection, key: int) -> None:
@@ -164,14 +104,14 @@ class Pileup:
         self._lock_in_background(self._open("S4"), 1)  # S4 waits for K1 (held by S1)
         wait_until(lambda: is_blocked(self.monitor, self.pids["S4"]), timeout, "S4 to block on S1")
 
-    @property
-    def expected(self) -> dict[int, dict]:
-        p = self.pids
-        return {p["S1"]: {p["S2"]: {p["S3"]: {}}, p["S4"]: {}}}
-
     def release(self) -> None:
         """Rollback: closing S1 frees K1; the others then acquire in turn and close themselves."""
-        self.conns["S1"].close()
+        s1 = self.conns.get("S1")
+        if s1 is not None:
+            try:
+                s1.close()
+            except psycopg.Error:
+                pass
         for t in self.threads:
             t.join(timeout=20)
         leftover = self.monitor.execute(
@@ -187,53 +127,17 @@ class Pileup:
                 t.join(timeout=5)
 
 
-def check_tree(label: str, tree: list[dict], pile: Pileup) -> None:
-    names = {pid: n for n, pid in pile.pids.items()}
-    roots = [n for n in tree if pid_of(n) == pile.pids["S1"]]
-    if not roots:
-        raise Failure(f"{label}: S1 (pid {pile.pids['S1']}) is not a root of the lock tree")
-    root = roots[0]
-    log(f"  {label} tree:\n" + "\n".join("    " + ln for ln in render(root, names).splitlines()))
-
-    problems: list[str] = []
-    if {pid_of(root): subshape(root)} != pile.expected:
-        problems.append(f"shape differs; expected {pile.expected}, got {{{pid_of(root)}: {subshape(root)}}}")
-    if root["descendants"] != 3:
-        problems.append(f"root.descendants is {root['descendants']}, expected 3")
-    kids = [pid_of(c) for c in root["children"]]
-    if kids != [pile.pids["S2"], pile.pids["S4"]]:
-        problems.append(f"children order {kids}, expected larger subtree (S2) first, then S4")
-    by_pid = {pid_of(c): c for c in root["children"]}
-    s2 = by_pid.get(pile.pids["S2"])
-    if s2 and s2["descendants"] != 1:
-        problems.append(f"S2.descendants is {s2['descendants']}, expected 1")
-    if s2 and s2["children"]:
-        s3 = s2["children"][0]["session"]
-        if s3["blocked_by"] != [str(pile.pids["S2"])]:
-            problems.append(f"S3.blocked_by is {s3['blocked_by']}, expected ['{pile.pids['S2']}']")
-    if root["session"]["blocked_by"]:
-        problems.append(f"root blocker S1 reports blocked_by={root['session']['blocked_by']}")
-    if problems:
-        raise Failure(f"{label}: " + "; ".join(problems))
-    log(f"  PASS  {label}")
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dry-run", action="store_true", help="connect and report the plan; create nothing")
-    ap.add_argument("--yes", action="store_true", help="skip the confirmation prompt (needed when not on a TTY)")
-    ap.add_argument("--gateway-url", help="also verify GET /lock-tree on this gateway (must watch the same server)")
-    ap.add_argument("--target", help="gateway target id for that server (required with --gateway-url)")
-    ap.add_argument("--timeout", type=float, default=15, help="seconds to wait for each step (default 15)")
+    common.add_common_args(ap)
     args = ap.parse_args(argv)
-
-    token = os.environ.get("MOBILE_DBA_TOKEN", "")
-    if args.gateway_url and not (args.target and token):
-        log("--gateway-url needs --target and the MOBILE_DBA_TOKEN environment variable")
+    try:
+        token = common.gateway_token(args)
+    except Failure as exc:
+        log(str(exc))
         return 2
 
-    run_id = secrets.token_hex(3)
-    app = f"mobile-dba-pileup-{run_id}"
+    app = f"mobile-dba-pileup-{secrets.token_hex(3)}"
     try:
         monitor = connect(
             f"{app}-monitor",
@@ -255,61 +159,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     log(f"Plan: 4 sessions tagged '{app}' build a 3-level lock pile-up with advisory locks.")
     log("      No tables are created and no data is read or changed. Everything is released at the end.")
-    if args.dry_run:
-        log("Dry run: nothing created.")
-        return 0
-    if not args.yes:
-        if not sys.stdin.isatty():
-            log("Not a terminal: pass --yes to confirm.")
-            return 2
-        if input("Run against this server? [y/N] ").strip().lower() != "y":
-            log("Aborted.")
-            return 2
+    stop = common.confirm_or_stop(args, "Run against this server?")
+    if stop is not None:
+        return stop
 
-    pile = Pileup(monitor, app)
-    failures: list[str] = []
     try:
-        log("Building pile-up ...")
-        try:
-            pile.build(args.timeout)
-        except Failure as exc:
-            log(f"  FAIL  setup: {exc}")
-            return 2
-        log("  " + ", ".join(f"{n}=pid {p}" for n, p in pile.pids.items()))
-
-        steps = [("direct", lambda: tree_direct(monitor))]
-        if args.gateway_url:
-            steps.append(("gateway", lambda: tree_gateway(args.gateway_url, args.target, token)))
-        for label, fetch in steps:
-            try:
-                check_tree(label, fetch(), pile)
-            except Failure as exc:
-                log(f"  FAIL  {exc}")
-                failures.append(label)
+        return common.run_scenario(Pileup(monitor, app), lambda: tree_direct(monitor), args, token)
     finally:
-        log("Releasing pile-up ...")
-        pile.release()
-
-    gone = set(pile.pids.values())  # always verify resolution, even after a failed check
-    for label, fetch in steps:
-        try:
-            left = gone & all_pids(fetch())
-        except Failure as exc:
-            log(f"  FAIL  resolved/{label}: {exc}")
-            failures.append(f"resolved/{label}")
-            continue
-        if left:
-            log(f"  FAIL  resolved/{label}: test sessions still in the tree: {sorted(left)}")
-            failures.append(f"resolved/{label}")
-        else:
-            log(f"  PASS  resolved/{label} (tree no longer contains the test sessions)")
-
-    monitor.close()
-    if failures:
-        log(f"FAILED: {', '.join(failures)}")
-        return 1
-    log("ALL CHECKS PASSED")
-    return 0
+        monitor.close()
 
 
 if __name__ == "__main__":

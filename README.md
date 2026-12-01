@@ -91,9 +91,9 @@ export MOBILE_DBA_POLL_SECONDS=30
 
 If `alert_blocking_seconds` is set but the `APNS_*` variables are missing, the gateway logs a warning and runs without alerts.
 
-## Integration test: real lock pile-up
+## Integration test: real lock pile-up (PostgreSQL and Oracle)
 
-`backend/scripts/pileup_test.py` builds a real 3-level blocking chain on PostgreSQL 14+ and checks the lock tree against it:
+`backend/scripts/pileup_test.py` (PostgreSQL) and `pileup_oracle_test.py` (Oracle) share their checks in `pileup_common.py`. The PostgreSQL one builds a real 3-level blocking chain on PostgreSQL 14+ and checks the lock tree against it:
 
 ```
 S1 holds K1  ->  S2 (holds K2, waits K1) -> S3 (waits K2)
@@ -118,6 +118,24 @@ MOBILE_DBA_PILEUP=1 .venv/bin/python -m pytest tests/test_pileup_integration.py 
 
 Exit codes: 0 pass, 1 a check failed, 2 setup/usage problem. Checks: tree shape, sizes, child order and `blocked_by`
 (direct, and via the gateway if given), then that the tree is empty of test sessions once released.
+
+**Oracle** builds the same chain with `DBMS_LOCK` user locks (numeric ids), so again no tables, no data, and nothing written
+to `SYS.DBMS_LOCK_ALLOCATED`. Credentials come from environment variables, never arguments:
+
+```bash
+export ORACLE_USER=... ORACLE_PASSWORD=... ORACLE_DSN=host:1521/service_name
+.venv/bin/python scripts/pileup_oracle_test.py --dry-run          # preflight: privileges, version, RAC note; creates nothing
+.venv/bin/python scripts/pileup_oracle_test.py                    # or --yes; add --gateway-url/--target as above
+MOBILE_DBA_PILEUP_ORACLE=1 .venv/bin/python -m pytest tests/test_pileup_oracle_integration.py -s
+```
+
+The test user needs `CREATE SESSION`, `SELECT` on `v_$session` / `v_$sql` (or `SELECT_CATALOG_ROLE`) and
+`EXECUTE` on `sys.dbms_lock`; `--dry-run` reports whichever is missing. `ALTER SYSTEM` is optional and only used to clear
+stragglers tagged with this run's `MODULE`. Waiters have a 120 s lock timeout, so nothing stays blocked if the script dies,
+and closing S1 is the rollback. `v$session` is per instance: on RAC connect to one instance, not the SCAN listener
+(the script aborts if the sessions land on different instances).
+
+Without an Oracle server, `tests/test_oracle_rows.py` still covers the adapter's row mapping and the tree built from it.
 
 ## Build the app
 

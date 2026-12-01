@@ -21,6 +21,29 @@ SELECT s.sid, s.serial# AS serial, s.username, s.status, s.machine, s.program,
 """
 
 
+def sessions_from_rows(rows: list[dict]) -> list[DBSession]:
+    """Map SESSIONS_SQL rows (lower-case column keys) to sessions. Pure, so it is unit-testable."""
+    sessions = []
+    for r in rows:
+        blocked_by = []
+        if r["blocking_session"] is not None and r["blocking_serial"] is not None:
+            blocked_by.append(f"{r['blocking_session']},{r['blocking_serial']}")
+        sessions.append(
+            DBSession(
+                id=f"{r['sid']},{r['serial']}",
+                user=r["username"],
+                application=r["program"],
+                client=r["machine"],
+                state=(r["status"] or "").lower(),
+                wait_event=r["event"] if r["wait_class"] != "Idle" else None,
+                duration_seconds=float(r["last_call_et"] or 0),
+                query=(r["sql_text"] or None),
+                blocked_by=blocked_by,
+            )
+        )
+    return link_blockers(sessions)
+
+
 class OracleAdapter(Adapter):
     def __init__(self, target: Target) -> None:
         self.target = target
@@ -37,25 +60,7 @@ class OracleAdapter(Adapter):
             cur.execute(SESSIONS_SQL)
             cols = [d[0].lower() for d in cur.description]
             rows = [dict(zip(cols, r)) for r in cur.fetchall()]
-        sessions = []
-        for r in rows:
-            blocked_by = []
-            if r["blocking_session"] is not None and r["blocking_serial"] is not None:
-                blocked_by.append(f"{r['blocking_session']},{r['blocking_serial']}")
-            sessions.append(
-                DBSession(
-                    id=f"{r['sid']},{r['serial']}",
-                    user=r["username"],
-                    application=r["program"],
-                    client=r["machine"],
-                    state=(r["status"] or "").lower(),
-                    wait_event=r["event"] if r["wait_class"] != "Idle" else None,
-                    duration_seconds=float(r["last_call_et"] or 0),
-                    query=(r["sql_text"] or None),
-                    blocked_by=blocked_by,
-                )
-            )
-        return link_blockers(sessions)
+        return sessions_from_rows(rows)
 
     def kill(self, session_id: str, mode: str) -> str:
         sid_s, serial_s = session_id.split(",")
