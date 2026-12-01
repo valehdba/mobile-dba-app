@@ -72,6 +72,18 @@ class DirectUITestCase: XCTestCase {
         XCTAssertTrue(result.label.contains(expected), "test connection said: \(result.label)")
     }
 
+    /// A tool of the database screen (health, Top SQL ...): a toolbar icon on a wide screen, an item of the Tools menu on a phone.
+    func toolButton(_ id: String) -> XCUIElement { app.buttons[id].exists ? app.buttons[id] : app.buttons["toolsMenu"] }
+
+    func tapTool(_ id: String) {
+        if !app.buttons[id].exists || !app.buttons[id].isHittable {
+            require(app.buttons["toolsMenu"], 15, "the tools menu is missing")
+            app.buttons["toolsMenu"].tap()
+        }
+        require(app.buttons[id], 10, "tool \(id) is missing")
+        app.buttons[id].tap()
+    }
+
     func openTab(_ name: String) {
         require(app.segmentedControls.buttons[name], 15, "tab \(name) missing")
         app.segmentedControls.buttons[name].tap()

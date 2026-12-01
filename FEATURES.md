@@ -18,7 +18,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F10 | Share a snapshot: copy sessions or the lock tree as text for a ticket or chat | PG, Oracle | done | proposed |
 | F11 | Optional app lock: Face ID when the app opens | both | done | proposed |
 | F12 | Azerbaijani and Turkish interface | both | done | proposed |
-| F13 | iPad and landscape layout | both | todo | proposed |
+| F13 | iPad and landscape layout | both | done | proposed |
 | F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
 | F16 | SSH terminal: SSH credentials on a database (host, port, user, password) and an SSH tab next to All / Long / Blocking / Tree that opens a terminal on the server | both | done | Valeh |
 | F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | parked | proposed |
@@ -82,8 +82,7 @@ a second confirmation) before any code.
 - **F3**: `SessionSearch.swift` (query parser, matcher, sort orders, one pipeline with the state filter), search bar and Sort menu on the session lists. Checked on a PostgreSQL with sessions
   from several users, databases and programs, a lock holder and a blocked session (UI test `testSessionSearchAndSort` reads the real on-screen order). The Oracle side is the same
   client-side code, covered by unit tests with Oracle-shaped sessions (upper-case users, `sid,serial#` ids, `inactive`), not by a live Oracle run this time.
-  Found on the way: iOS turns a typed `"` into curly quotes, so the parser accepts those. **Follow-up:** the database toolbar now holds 4 to 5 icons and the title truncates; group the
-  tools in a menu or a tool row (candidate for F13).
+  Found on the way: iOS turns a typed `"` into curly quotes, so the parser accepts those. **Follow-up (done in F13):** the database toolbar's icons moved into a Tools menu on phones.
 - **F4**: `DatabaseStatus.swift` (levels, summary, refresh schedule), `PostgresHealth.swift` (the quick PostgreSQL rules and queries), `StatusStore.swift`, dots on the home list. The Oracle check is
   the Health screen's, minus the dictionary scans. Checked on a healthy PostgreSQL, one with a failing archiver and a small connection limit, real idle-in-transaction and blocked sessions, Oracle Free 23ai (quick equals
   full, no grants is *limited*, wrong password is *unreachable*) and a dead port. Not testable here: transaction ID age near wraparound (the rule is unit-tested). **For F5:** the PostgreSQL Health screen
@@ -120,3 +119,4 @@ Out of scope for now: SSH keys (password login only, as requested; a key is safe
 - **F10**: `SnapshotText.swift` (pure formatting, unit-tested including the privacy default), Copy and Share rows on the database screen. A `Menu` inside a list row did not open reliably under UI tests, so these are plain rows. The share sheet itself is iOS's; it was not driven in the test.
 - **F11**: `AppLock.swift` (state, with an injectable authenticator so it is unit-tested), the cover view, the Settings switch, and the app root that unmounts the content while locked. Found by the UI test: with only a cover on top, the screen behind was still reachable by accessibility, so the content is now removed while locked. Not tested: the real Face ID prompt (the Simulator has none; a DEBUG-only flag stands in).
 - **F12**: `Localizable.xcstrings` (270 entries incl. picker labels), `CFBundleLocalizations` in `project.yml`, display sites that showed a `String` now use `LocalizedStringKey`. Checked: the catalogs are in the app, key screens come out translated (unit test), and the real app launched in `az` and `tr` shows translated empty state, settings and form (UI test, screenshots). **Gaps:** strings with interpolated values and error messages built in code are still English; translations are unreviewed machine-written text.
+- **F13**: `DatabaseTool` and the Tools menu (compact width) or icon row (regular width) in `TargetDetailView.swift`; `TARGETED_DEVICE_FAMILY` is now iPhone and iPad with all orientations. The 19 UI-test taps on toolbar buttons go through `tapTool`. Checked on iPhone and iPad Pro 11" simulators in portrait and landscape. Not done: a two-column iPad layout, multitasking sizes, a real iPad.

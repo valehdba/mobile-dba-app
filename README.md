@@ -217,6 +217,12 @@ The interface follows the iPhone's language (iOS Settings > MobileDBA > Language
 Database terms that are normally left in English (SQL, WAL, ASM, RMAN, TLS, tablespace, vacuum ...) stay as they are. **Not translated:** sentences built from values (some error messages and health findings, counts and durations),
 the database's own messages, and the Face ID prompt text. **The translations were written by an AI and have not been reviewed by a native speaker**: corrections are welcome, edit the catalog (Xcode's String Catalog editor) and the tests still apply.
 
+### iPad, rotation and the Tools menu
+
+The app now runs on iPad and in landscape. On a phone the database screen's tools (Health, Replication or Tablespaces, Wait events, Log, Top SQL) are one **Tools** menu, so the database name is no longer squeezed out of the title bar;
+on a wide screen (iPad, or a large phone in landscape) they stay as icons. The screens are standard lists and forms, which iOS lays out for the width; there is no separate two-column iPad layout.
+Checked on an iPad Pro 11" and an iPhone simulator, portrait and landscape. Not checked: Split View / Slide Over multitasking sizes, and the layout on a real iPad.
+
 ### Session state filter
 
 On the **All** and **Blocking** lists, the *Show* menu picks which sessions to see, with a count next to each choice: **All**, **Active** (running

@@ -79,21 +79,21 @@ final class ScreenshotTests: DirectUITestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // 7. Wait events
-        app.buttons["waitEventsButton"].tap()
+        tapTool("waitEventsButton")
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Average active sessions'")).firstMatch, 20, "wait events did not load")
         settle(2)
         shot("07-wait-events")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // 8. Replication
-        app.buttons["replicationButton"].tap()
+        tapTool("replicationButton")
         require(app.staticTexts["Replication slots"], 20, "replication did not load")
         settle(2)
         shot("08-replication")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // 9. Top SQL
-        app.buttons["topSqlButton"].tap()
+        tapTool("topSqlButton")
         require(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'orders_archive'")).firstMatch, 20,
                 "top sql did not load")
         settle(2)

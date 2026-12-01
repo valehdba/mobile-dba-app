@@ -1,5 +1,45 @@
 import SwiftUI
 
+/// The screens reached from the database screen's toolbar.
+enum DatabaseTool: String, Identifiable, CaseIterable {
+    case health, replication, tablespaces, waitEvents, log, topSql
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .health: return "Health"
+        case .replication: return "Replication"
+        case .tablespaces: return "Tablespaces"
+        case .waitEvents: return "Wait events"
+        case .log: return "Log"
+        case .topSql: return "Top SQL"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .health: return "heart.text.square"
+        case .replication: return "arrow.left.arrow.right"
+        case .tablespaces: return "chart.pie"
+        case .waitEvents: return "chart.bar.xaxis"
+        case .log: return "doc.text.magnifyingglass"
+        case .topSql: return "list.number"
+        }
+    }
+    var identifier: String {
+        switch self {
+        case .health: return "healthButton"
+        case .replication: return "replicationButton"
+        case .tablespaces: return "tablespacesButton"
+        case .waitEvents: return "waitEventsButton"
+        case .log: return "logButton"
+        case .topSql: return "topSqlButton"
+        }
+    }
+    /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
+    static func available(for kind: DBKind) -> [DatabaseTool] {
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+    }
+}
+
 enum Mode: String, CaseIterable, Identifiable {
     case all = "All", longRunning = "Long", blocking = "Blocking", lockTree = "Tree", ssh = "SSH"
     var id: String { rawValue }
@@ -41,6 +81,22 @@ struct TargetDetailView: View {
             : SnapshotText.sessions(shownRows, name: target.name, kind: target.kind, what: mode.rawValue.lowercased() + " sessions", includeSQL: includeSQL)
     }
     private var narrowed: Bool { mode != .lockTree && shownRows.count != rows.count }
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var tool: DatabaseTool?
+
+    private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind) }
+
+    @ViewBuilder private func destination(_ t: DatabaseTool) -> some View {
+        switch t {
+        case .health: if target.kind == .postgres { PostgresHealthView(target: target) } else { OracleHealthView(target: target) }
+        case .replication: ReplicationView(target: target)
+        case .tablespaces: TablespacesView(target: target)
+        case .waitEvents: WaitEventsView(target: target)
+        case .log: LogViewerView(target: target)
+        case .topSql: TopSqlView(target: target)
+        }
+    }
 
     private var database: DirectDatabase? { settings.database(for: target) }
     private var modes: [Mode] { Mode.allCases.filter { $0 != .ssh || database?.ssh.enabled == true } }
@@ -136,26 +192,23 @@ struct TargetDetailView: View {
         .searchableIf(mode != .lockTree, text: $query, prompt: "Search user, SQL, database, wait…")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if target.kind == .postgres {  // replication is PostgreSQL-only for now
-                    NavigationLink { PostgresHealthView(target: target) } label: { Image(systemName: "heart.text.square") }
-                        .accessibilityLabel("Health").accessibilityIdentifier("healthButton")
-                    NavigationLink { ReplicationView(target: target) } label: { Image(systemName: "arrow.left.arrow.right") }
-                        .accessibilityLabel("Replication").accessibilityIdentifier("replicationButton")
+                if sizeClass == .compact {
+                    // F13: on a phone five icons squeeze the title away: one Tools menu instead (same identifiers on the items)
+                    Menu {
+                        ForEach(tools) { t in
+                            Button { tool = t } label: { Label(LocalizedStringKey(t.title), systemImage: t.symbol) }.accessibilityIdentifier(t.identifier)
+                        }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                        .accessibilityLabel("Tools").accessibilityIdentifier("toolsMenu")
+                } else {
+                    ForEach(tools) { t in
+                        Button { tool = t } label: { Image(systemName: t.symbol) }
+                            .accessibilityLabel(LocalizedStringKey(t.title)).accessibilityIdentifier(t.identifier)
+                    }
                 }
-                if target.kind == .oracle {
-                    NavigationLink { OracleHealthView(target: target) } label: { Image(systemName: "heart.text.square") }
-                        .accessibilityLabel("Health").accessibilityIdentifier("healthButton")
-                    NavigationLink { TablespacesView(target: target) } label: { Image(systemName: "chart.pie") }
-                        .accessibilityLabel("Tablespaces").accessibilityIdentifier("tablespacesButton")
-                }
-                NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }  // PostgreSQL and Oracle
-                    .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
-                NavigationLink { LogViewerView(target: target) } label: { Image(systemName: "doc.text.magnifyingglass") }  // PostgreSQL and Oracle
-                    .accessibilityLabel("Log").accessibilityIdentifier("logButton")
-                NavigationLink { TopSqlView(target: target) } label: { Image(systemName: "list.number") }  // PostgreSQL and Oracle
-                    .accessibilityLabel("Top SQL").accessibilityIdentifier("topSqlButton")
             }
         }
+        .navigationDestination(item: $tool) { t in destination(t) }
         .refreshable { await load() }
         .task(id: "\(mode.rawValue)-\(thresholdSeconds)-\(autoRefresh.rawValue)") {
             await load()

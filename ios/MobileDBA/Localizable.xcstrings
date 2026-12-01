@@ -3713,6 +3713,22 @@
         }
       }
     },
+    "Tools": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alətlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araçlar"
+          }
+        }
+      }
+    },
     "Top SQL": {
       "localizations": {
         "az": {

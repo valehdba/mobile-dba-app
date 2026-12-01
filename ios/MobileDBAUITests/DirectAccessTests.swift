@@ -45,7 +45,7 @@ final class DirectAccessTests: DirectUITestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // 5. Top SQL and wait events work straight from the database
-        app.buttons["topSqlButton"].tap()
+        tapTool("topSqlButton")
         let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", topSqlFooter)).firstMatch
         require(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'calls' OR label CONTAINS 'call'")).firstMatch, 30, "top SQL did not load")
         for _ in 0 ..< 6 where !footer.exists { app.swipeUp() }  // the source footer sits under the list
@@ -54,7 +54,7 @@ final class DirectAccessTests: DirectUITestCase {
         shot("direct-\(kind.lowercased())-3-top-sql")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         if expectsWaitEvents {
-            app.buttons["waitEventsButton"].tap()
+            tapTool("waitEventsButton")
             require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Average active sessions'")).firstMatch, 30, "wait events did not load")
             XCTAssertTrue(app.staticTexts["Lock"].waitForExistence(timeout: 5), "the pile-up's lock waits are not in the summary")
             app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -146,8 +146,8 @@ final class DirectAccessTests: DirectUITestCase {
         app.buttons["settingsDoneButton"].tap()
 
         app.staticTexts["Oracle storage"].tap()
-        require(app.buttons["tablespacesButton"], 15, "tablespaces button missing")
-        app.buttons["tablespacesButton"].tap()
+        require(toolButton("tablespacesButton"), 15, "tablespaces button missing")
+        tapTool("tablespacesButton")
         require(any("tablespace-\(show)"), 30, "the tablespace list did not load")
         require(any("tablespace-\(small)"), 5, "the scratch tablespace is not listed")
         Thread.sleep(forTimeInterval: 1)
@@ -215,8 +215,8 @@ final class DirectAccessTests: DirectUITestCase {
         require(any("dbRow-Oracle prod"), 10, "saved database not listed")
         app.buttons["settingsDoneButton"].tap()
         app.staticTexts["Oracle prod"].tap()
-        require(app.buttons["healthButton"], 15, "health button missing")
-        app.buttons["healthButton"].tap()
+        require(toolButton("healthButton"), 15, "health button missing")
+        tapTool("healthButton")
         let link = any("link-standby")
         for _ in 0 ..< 8 where !link.exists || !link.isHittable { app.swipeUp() }
         require(link, 30, "the Data Guard and ASM link is missing")
@@ -250,8 +250,8 @@ final class DirectAccessTests: DirectUITestCase {
         app.staticTexts["Oracle prod"].tap()
 
         // overview
-        require(app.buttons["healthButton"], 15, "health button missing")
-        app.buttons["healthButton"].tap()
+        require(toolButton("healthButton"), 15, "health button missing")
+        tapTool("healthButton")
         require(any("healthIssue").exists ? any("healthIssue") : any("healthAllClear"), 30, "the health overview did not load")
         if let phrase = env["DIRECT_ORA_EXPECT_ISSUE"] {
             let issue = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch
@@ -376,8 +376,8 @@ final class DirectAccessTests: DirectUITestCase {
         app.buttons["settingsDoneButton"].tap()
         app.staticTexts["Log PG"].tap()
 
-        require(app.buttons["logButton"], 15, "the log button is missing")
-        app.buttons["logButton"].tap()
+        require(toolButton("logButton"), 15, "the log button is missing")
+        tapTool("logButton")
         let lines = app.descendants(matching: .any).matching(identifier: "logLine")
         require(lines.firstMatch, 30, "the log did not load")
         Thread.sleep(forTimeInterval: 1)
@@ -440,8 +440,8 @@ final class DirectAccessTests: DirectUITestCase {
         require(app.staticTexts["Log Oracle"], 10, "saved database not listed in settings")
         app.buttons["settingsDoneButton"].tap()
         app.staticTexts["Log Oracle"].tap()
-        require(app.buttons["logButton"], 15, "the log button is missing")
-        app.buttons["logButton"].tap()
+        require(toolButton("logButton"), 15, "the log button is missing")
+        tapTool("logButton")
         require(app.descendants(matching: .any).matching(identifier: "logLine").firstMatch, 30, "the alert log did not load")
         Thread.sleep(forTimeInterval: 1)
         shot("log-oracle-1-alert-log")
@@ -609,8 +609,8 @@ final class DirectAccessTests: DirectUITestCase {
         app.buttons["settingsDoneButton"].tap()
         require(app.staticTexts[name], 10, "\(name) is not listed")
         app.staticTexts[name].tap()
-        require(app.buttons["healthButton"], 15, "the health button is missing")
-        app.buttons["healthButton"].tap()
+        require(toolButton("healthButton"), 15, "the health button is missing")
+        tapTool("healthButton")
     }
 
     /// A server with autovacuum off, a failing archiver, a table that is half dead rows, an orphaned prepared transaction and an inactive slot
@@ -753,6 +753,42 @@ final class DirectAccessTests: DirectUITestCase {
         }
     }
 
+    /// F13: on an iPad the tools are icons in the bar, on an iPhone they are one Tools menu; both rotate; the list stays usable in landscape.
+    func testLayoutAcrossDevicesAndRotation() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }
+        let ipad = UIDevice.current.userInterfaceIdiom == .pad
+        let tag = ipad ? "ipad" : "iphone"
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Orders PG", host: host, port: env["DIRECT_PG_PORT"]!, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Orders PG"), 10, "saved database not listed")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Orders PG"].tap()
+        openTab("All")
+        if ipad {
+            require(app.buttons["healthButton"], 15, "on an iPad the tools are icons in the bar")
+            XCTAssertFalse(app.buttons["toolsMenu"].exists, "no Tools menu on a wide screen")
+        } else {
+            require(app.buttons["toolsMenu"], 15, "on an iPhone the tools are one menu")
+            XCTAssertFalse(app.buttons["healthButton"].exists && app.buttons["healthButton"].isHittable, "no icon row on a phone")
+        }
+        shot("layout-1-\(tag)-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        require(app.segmentedControls.firstMatch, 10, "the tabs vanished in landscape")
+        shot("layout-2-\(tag)-landscape")
+        tapTool("healthButton")
+        require(any("healthIssue").exists ? any("healthIssue") : any("healthAllClear"), 40, "health did not open in landscape")
+        shot("layout-3-\(tag)-landscape-health")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     /// F8: Top SQL > a statement > Show execution plan (PostgreSQL, pg_stat_statements with a query on fx_big).
     func testExecutionPlanFromTopSql() throws {
         guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }
@@ -767,8 +803,8 @@ final class DirectAccessTests: DirectUITestCase {
         require(any("dbRow-Orders PG"), 10, "saved database not listed")
         app.buttons["settingsDoneButton"].tap()
         app.staticTexts["Orders PG"].tap()
-        require(app.buttons["topSqlButton"], 15, "top SQL button missing")
-        app.buttons["topSqlButton"].tap()
+        require(toolButton("topSqlButton"), 15, "top SQL button missing")
+        tapTool("topSqlButton")
         let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'fx_big'")).firstMatch
         require(row, 30, "the statement on fx_big is not in Top SQL")
         row.tap()
