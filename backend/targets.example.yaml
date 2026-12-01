@@ -12,6 +12,7 @@ targets:
     allow_kill: false        # flip to true only for a role granted pg_signal_backend
     alert_blocking_seconds: 30   # push alert when a session waits on a blocker >= 30s
     alert_long_running_seconds: 600   # push alert when a session runs / idles in a txn >= 10 min
+    alert_replication: warning        # push when a standby or replication slot reaches warning (or: critical)
 
   - id: ora-prod-1
     name: Oracle prod

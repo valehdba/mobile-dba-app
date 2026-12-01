@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.alerts import fmt_duration
+from app.fmt import fmt_duration
 from app.models import ReplicaInfo, ReplicationStatus, Severity, SlotInfo, StandbyInfo
 
 # Fixed thresholds. Replay lag in seconds / bytes, and WAL retained by a replication slot.
@@ -80,6 +80,45 @@ def assess_standby(r: dict) -> tuple[Severity, list[str]]:
         issues.append("replay is paused")
     lag_sev, lag_issues = lag_severity(r.get("replay_lag_seconds"), r.get("replay_backlog_bytes"))
     return worst(sevs + [lag_sev]), issues + lag_issues
+
+
+def rank(severity: str) -> int:
+    return _ORDER[severity]
+
+
+def alert_items(status: ReplicationStatus, min_severity: str) -> dict[str, tuple[str, str]]:
+    """Problems worth a push: {key: (severity, description)} for items at or above `min_severity`."""
+    floor = max(rank(min_severity), 1)  # an "ok" item is never a problem
+    out: dict[str, tuple[str, str]] = {}
+    for r in status.replicas:
+        if rank(r.severity) >= floor:
+            label = r.name or r.client or "unnamed"
+            out[f"replica:{r.name}|{r.client}"] = (r.severity, f"standby {label}: " + "; ".join(r.issues))
+    for s in status.slots:
+        if rank(s.severity) >= floor:
+            out[f"slot:{s.slot_name}"] = (s.severity, f"slot {s.slot_name}: " + "; ".join(s.issues))
+    if status.standby is not None and rank(status.standby.severity) >= floor:
+        out["standby"] = (status.standby.severity, "this standby: " + "; ".join(status.standby.issues))
+    return out
+
+
+def new_alerts(
+    current: dict[str, tuple[str, str]], seen: dict[str, str]
+) -> tuple[list[tuple[str, str, str]], dict[str, str]]:
+    """Which problems to notify about now, and the updated `seen` map.
+
+    Notify when an item first appears or escalates (warning -> critical). An item stays in `seen`
+    at its worst severity while it persists, so flapping between warning and critical does not
+    re-alert. Once it drops below the threshold it leaves `seen`, so a recurrence alerts again.
+    """
+    fresh: list[tuple[str, str, str]] = []
+    nxt: dict[str, str] = {}
+    for key, (sev, desc) in current.items():
+        prev = seen.get(key)
+        if prev is None or rank(sev) > rank(prev):
+            fresh.append((key, sev, desc))
+        nxt[key] = worst([sev, prev]) if prev else sev
+    return fresh, nxt
 
 
 def build_status(role: str, replica_rows: list[dict], slot_rows: list[dict], standby_row: dict | None) -> ReplicationStatus:

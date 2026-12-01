@@ -10,6 +10,8 @@ Scenarios, each checked against the gateway's real SQL (app.db.postgres.fetch_re
   2. LAGGING   standby replay paused while >=150 MB of WAL is written        -> warning, bytes behind, "replay is paused"
   3. CAUGHT UP replay resumed                                                -> back to ok
   4. SLOT      standby stopped: the slot goes inactive and keeps WAL         -> warning "slot is inactive", retained grows
+  5. ALERTS    throughout, the gateway's real alert poller watches the primary (only APNs is faked):
+               healthy -> no push; lag -> exactly one push; recovery -> silence; inactive slot -> one more push.
 
 Usage:  python scripts/replication_lab.py [--pg-bin DIR] [--dry-run]
 Exit codes: 0 pass, 1 a check failed, 2 setup problem (no binaries, initdb failed, ...).
@@ -17,6 +19,7 @@ Exit codes: 0 pass, 1 a check failed, 2 setup problem (no binaries, initdb faile
 from __future__ import annotations
 
 import argparse
+import asyncio
 import glob
 import os
 import re
@@ -25,6 +28,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -32,9 +36,14 @@ import pileup_common as common
 from pileup_common import Failure, log, wait_until
 
 import psycopg  # noqa: E402
+import yaml  # noqa: E402
 from psycopg.rows import dict_row  # noqa: E402
 
-from app.db.postgres import fetch_replication  # noqa: E402
+from app.alerts import run_poller  # noqa: E402
+from app.config import Target  # noqa: E402
+from app.db.postgres import PostgresAdapter, fetch_replication  # noqa: E402
+from app.devices import DeviceStore  # noqa: E402
+from app.users import UserDirectory, hash_token  # noqa: E402
 
 MiB = 2**20
 SLOT = "lab_slot"
@@ -89,7 +98,52 @@ def run(cmd: list) -> str:
         raise RuntimeError(f"{Path(str(cmd[0])).name} failed: {exc.stderr.strip() or exc.stdout.strip()}") from exc
 
 
-def scenario(primary: Cluster, standby: Cluster) -> None:
+PROBE: "AlertProbe | None" = None
+
+
+class AlertProbe:
+    """The gateway's real alert poller watching the primary, in a background thread. Only APNs is faked."""
+
+    def __init__(self, primary: Cluster, tmp: Path) -> None:
+        os.environ["LAB_PG_PASSWORD"] = "unused-trust-auth"  # trust auth ignores it; Target requires one
+        (tmp / "users.yaml").write_text(yaml.safe_dump({"users": [
+            {"name": "lab", "role": "viewer", "targets": ["*"], "token_sha256": hash_token("lab-token")}]}))
+        devices = DeviceStore(tmp / "devices.json")
+        devices.add("ab" * 32, True, "lab")
+        self.sent: list[tuple[str, str]] = []
+        probe = self
+
+        class FakeApns:
+            async def send(self, token, sandbox, title, body, thread_id):  # noqa: ANN001
+                probe.sent.append((title, body))
+                return True
+
+        target = Target(id="lab", name="Lab primary", kind="postgres", user="postgres", password_env="LAB_PG_PASSWORD",
+                        host="127.0.0.1", port=primary.port, database="postgres", alert_replication="warning")
+        self._args = ([target], lambda t: PostgresAdapter(t), FakeApns(), devices, UserDirectory(tmp / "users.yaml"), 0.3)
+        self._loop = asyncio.new_event_loop()
+        self._task: asyncio.Task | None = None
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        asyncio.set_event_loop(self._loop)
+        self._task = self._loop.create_task(run_poller(*self._args))
+        try:
+            self._loop.run_until_complete(self._task)
+        except asyncio.CancelledError:
+            pass
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        if self._thread.is_alive() and self._task is not None:
+            self._loop.call_soon_threadsafe(self._task.cancel)
+            self._thread.join(timeout=10)
+
+
+def scenario(primary: Cluster, standby: Cluster, tmp: Path) -> None:
+    global PROBE
     p, s = primary.connect(), standby.connect()
     slot = lambda st: next((x for x in st.slots if x.slot_name == SLOT), None)  # noqa: E731
 
@@ -106,6 +160,10 @@ def scenario(primary: Cluster, standby: Cluster) -> None:
           sv.role == "standby" and sv.standby.receiver_status == "streaming" and not sv.standby.replay_paused, str(sv.standby))
     check("standby: sender host reported", sv.standby.sender_host == "127.0.0.1", str(sv.standby.sender_host))
     check("standby: severity ok", sv.severity == "ok", f"{sv.severity} {sv.standby.issues}")
+    PROBE = probe = AlertProbe(primary, tmp)
+    probe.start()
+    time.sleep(1.5)  # several polls
+    check("alerts: a healthy pair sends no push", probe.sent == [], str(probe.sent))
 
     log("2. LAGGING: pause replay, write ~270 MB of WAL on the primary")
     s.execute("SELECT pg_wal_replay_pause()")
@@ -124,6 +182,11 @@ def scenario(primary: Cluster, standby: Cluster) -> None:
           sv.standby.replay_paused and sv.standby.replay_backlog_bytes >= 100 * MiB, str(sv.standby))
     check("standby: severity not ok and says replay is paused",
           sv.severity != "ok" and "replay is paused" in sv.standby.issues, f"{sv.severity} {sv.standby.issues}")
+    wait_until(lambda: len(probe.sent) >= 1, 15, "a replication push for the lag")
+    time.sleep(1.5)  # more polls: the same problem must not repeat
+    check("alerts: exactly one push for the lag, naming the standby and bytes behind",
+          len(probe.sent) == 1 and probe.sent[0][0] == "Replication warning on Lab primary"
+          and "standby" in probe.sent[0][1] and "behind" in probe.sent[0][1], str(probe.sent))
 
     log("3. CAUGHT UP: resume replay")
     s.execute("SELECT pg_wal_replay_resume()")
@@ -136,6 +199,8 @@ def scenario(primary: Cluster, standby: Cluster) -> None:
     check("primary: back to ok", pv.severity == "ok", f"{pv.severity} {[x.issues for x in pv.replicas]}")
     check("standby: back to ok, backlog 0, not paused",
           sv.severity == "ok" and sv.standby.replay_backlog_bytes == 0 and not sv.standby.replay_paused, str(sv.standby))
+    time.sleep(1.5)
+    check("alerts: recovery sends nothing new", len(probe.sent) == 1, str(probe.sent))
 
     log("4. SLOT: stop the standby; the slot goes inactive and holds WAL")
     standby.stop("fast")
@@ -150,6 +215,10 @@ def scenario(primary: Cluster, standby: Cluster) -> None:
     check("primary: slot retained WAL grew by >= 50 MiB while inactive", sl.retained_bytes - before >= 50 * MiB,
           f"{before} -> {sl.retained_bytes}")
     check("primary: overall severity not ok", pv.severity != "ok", pv.severity)
+    wait_until(lambda: len(probe.sent) >= 2, 15, "a replication push for the inactive slot")
+    time.sleep(1.5)
+    check("alerts: exactly one more push, for the inactive slot",
+          len(probe.sent) == 2 and "lab_slot" in probe.sent[1][1] and "inactive" in probe.sent[1][1], str(probe.sent))
     p.close()
     s.close()
 
@@ -191,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
              "-R", "-C", "-S", SLOT, "-X", "stream", "--checkpoint=fast"])
         standby.start()
         log(f"primary :{primary.port}, standby :{standby.port}, slot {SLOT}")
-        scenario(primary, standby)
+        scenario(primary, standby, tmp)
     except (RuntimeError, OSError) as exc:
         log(f"Setup problem: {exc}")
         code = 2
@@ -199,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
         log(f"  FAIL  {exc}")
         results.append(("scenario completed", False))
     finally:
+        if PROBE is not None:
+            PROBE.stop()
         standby.stop("immediate")
         primary.stop("immediate")
         if tmp.name.startswith("mobile-dba-repl-"):  # only ever delete the directory we created

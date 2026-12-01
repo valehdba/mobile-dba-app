@@ -3,13 +3,15 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.apns import ApnsClient
 from app.config import Target
 from app.db.base import Adapter, filter_long_running
+from app.db.replication import new_alerts, rank, alert_items, worst
 from app.devices import DeviceStore
-from app.models import DBSession
+from app.fmt import fmt_duration
+from app.models import DBSession, ReplicationStatus
 from app.users import UserDirectory
 
 log = logging.getLogger("mobile-dba.alerts")
@@ -55,15 +57,6 @@ def find_block_groups(sessions: list[DBSession], min_wait: float) -> list[BlockG
     return [BlockGroup(roots[rid], victims) for rid, victims in groups.items()]
 
 
-def fmt_duration(seconds: float) -> str:
-    t = int(seconds)
-    if t >= 3600:
-        return f"{t // 3600}h {t % 3600 // 60}m"
-    if t >= 60:
-        return f"{t // 60}m {t % 60}s"
-    return f"{t}s"
-
-
 def alert_text(target: Target, g: BlockGroup) -> tuple[str, str]:
     """Push text. Deliberately excludes SQL text: payloads transit Apple's servers."""
     n = len(g.victims)
@@ -97,6 +90,64 @@ def long_running_text(target: Target, sessions: list[DBSession], threshold: floa
     return title, f"{len(sessions)} sessions over {fmt_duration(threshold)}; longest #{longest.id}{who} at {dur}"
 
 
+def replication_text(target: Target, fresh: list[tuple[str, str, str]]) -> tuple[str, str]:
+    """Push text for new replication problems. Names infrastructure (standbys, slots), never SQL."""
+    ordered = sorted(fresh, key=lambda f: (-rank(f[1]), f[0]))
+    title = f"Replication {worst([sev for _, sev, _ in ordered])} on {target.name}"
+    descs = [d for _, _, d in ordered]
+    body = descs[0] if len(descs) == 1 else f"{len(descs)} problems: " + " | ".join(descs)
+    return title, body if len(body) <= 200 else body[:199] + "\u2026"
+
+
+@dataclass
+class PollState:
+    """What has already been notified, per target. Entries drop out when resolved, so a recurrence alerts again."""
+
+    blocking: dict[str, set[str]] = field(default_factory=dict)  # root blocker ids
+    long: dict[str, set[str]] = field(default_factory=dict)  # session ids
+    replication: dict[str, dict[str, str]] = field(default_factory=dict)  # item key -> worst severity notified
+
+
+async def _poll_sessions(t: Target, adapter: Adapter, st: PollState, apns: ApnsClient, devices: DeviceStore,
+                         directory: UserDirectory) -> None:
+    try:
+        sessions = await asyncio.to_thread(adapter.list_sessions)
+    except Exception as exc:
+        log.warning("poll failed on %s: %s", t.id, type(exc).__name__)
+        return
+
+    if t.alert_blocking_seconds is not None:
+        groups = find_block_groups(sessions, t.alert_blocking_seconds)
+        fresh = {g.root.id for g in groups} - st.blocking.get(t.id, set())
+        st.blocking[t.id] = {g.root.id for g in groups}
+        for g in groups:
+            if g.root.id in fresh:
+                log.info("blocking alert target=%s root=%s victims=%d", t.id, g.root.id, len(g.victims))
+                await push_all(apns, devices, directory, t.id, *alert_text(t, g))
+
+    if t.alert_long_running_seconds is not None:
+        long_rows = find_long_running(sessions, t.alert_long_running_seconds)
+        new = [s for s in long_rows if s.id not in st.long.get(t.id, set())]
+        st.long[t.id] = {s.id for s in long_rows}
+        if new:  # one push per target per poll, however many crossed the line
+            log.info("long-running alert target=%s sessions=%d", t.id, len(new))
+            await push_all(apns, devices, directory, t.id, *long_running_text(t, new, t.alert_long_running_seconds))
+
+
+async def _poll_replication(t: Target, adapter: Adapter, st: PollState, apns: ApnsClient, devices: DeviceStore,
+                            directory: UserDirectory) -> None:
+    try:
+        status: ReplicationStatus = await asyncio.to_thread(adapter.replication_status)
+    except Exception as exc:
+        log.warning("replication poll failed on %s: %s", t.id, type(exc).__name__)
+        return  # keep `seen`: a failed poll is not a recovery
+    fresh, st.replication[t.id] = new_alerts(alert_items(status, t.alert_replication or "critical"),
+                                             st.replication.get(t.id, {}))
+    if fresh:  # one push per target per poll for everything new
+        log.info("replication alert target=%s items=%d", t.id, len(fresh))
+        await push_all(apns, devices, directory, t.id, *replication_text(t, fresh))
+
+
 async def run_poller(
     targets: list[Target],
     adapter_for: Callable[[Target], Adapter],
@@ -105,37 +156,14 @@ async def run_poller(
     directory: UserDirectory,
     interval: float,
 ) -> None:
-    # Per target: ids already notified. Entries drop out when resolved, so a recurrence alerts again.
-    blocking_seen: dict[str, set[str]] = {}
-    long_seen: dict[str, set[str]] = {}
+    st = PollState()
     while True:
         for t in targets:
-            if t.alert_blocking_seconds is None and t.alert_long_running_seconds is None:
-                continue
-            try:
-                sessions = await asyncio.to_thread(adapter_for(t).list_sessions)
-            except Exception as exc:
-                log.warning("poll failed on %s: %s", t.id, type(exc).__name__)
-                continue
-
-            if t.alert_blocking_seconds is not None:
-                groups = find_block_groups(sessions, t.alert_blocking_seconds)
-                fresh = {g.root.id for g in groups} - blocking_seen.get(t.id, set())
-                blocking_seen[t.id] = {g.root.id for g in groups}
-                for g in groups:
-                    if g.root.id in fresh:
-                        log.info("blocking alert target=%s root=%s victims=%d", t.id, g.root.id, len(g.victims))
-                        await push_all(apns, devices, directory, t.id, *alert_text(t, g))
-
-            if t.alert_long_running_seconds is not None:
-                long_rows = find_long_running(sessions, t.alert_long_running_seconds)
-                new = [s for s in long_rows if s.id not in long_seen.get(t.id, set())]
-                long_seen[t.id] = {s.id for s in long_rows}
-                if new:  # one push per target per poll, however many crossed the line
-                    log.info("long-running alert target=%s sessions=%d", t.id, len(new))
-                    await push_all(
-                        apns, devices, directory, t.id, *long_running_text(t, new, t.alert_long_running_seconds)
-                    )
+            adapter = adapter_for(t)
+            if t.alert_blocking_seconds is not None or t.alert_long_running_seconds is not None:
+                await _poll_sessions(t, adapter, st, apns, devices, directory)
+            if t.alert_replication is not None:
+                await _poll_replication(t, adapter, st, apns, devices, directory)
         await asyncio.sleep(interval)
 
 

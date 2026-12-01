@@ -23,6 +23,8 @@ class Target:
     alert_blocking_seconds: int | None = None
     # Notify when an unblocked session has been active / idle-in-transaction this long.
     alert_long_running_seconds: int | None = None
+    # PostgreSQL only: notify when a standby or replication slot reaches this severity ("warning" or "critical").
+    alert_replication: str | None = None
 
     @property
     def password(self) -> str:
@@ -40,5 +42,10 @@ def load_targets(path: str | None = None) -> dict[str, Target]:
         t = Target(**item)
         if t.kind not in ("postgres", "oracle"):
             raise ValueError(f"Unsupported kind for {t.id}: {t.kind}")
+        if t.alert_replication is not None:
+            if t.alert_replication not in ("warning", "critical"):
+                raise ValueError(f"{t.id}: alert_replication must be 'warning' or 'critical'")
+            if t.kind != "postgres":
+                raise ValueError(f"{t.id}: alert_replication is only supported for postgres targets")
         targets[t.id] = t
     return targets

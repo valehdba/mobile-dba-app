@@ -70,7 +70,15 @@ cleared and recurs. Push text contains the target name, session id/user and wait
 **Long-running alerts** use `alert_long_running_seconds`: any *unblocked* session that is `active` or
 `idle in transaction` for at least that long. Blocked sessions are left to the blocking alert. Each session alerts once
 per occurrence, and several sessions crossing the threshold in the same poll are batched into one push per target.
-Both thresholds are optional and independent per target.
+**Replication alerts** use `alert_replication: warning|critical` (PostgreSQL targets only; setting it on an Oracle target is a
+config error). The poller evaluates the same severities as the replication view and pushes when a standby or a replication
+slot first reaches that level, or escalates from warning to critical. A problem that persists does not repeat, and flapping
+between warning and critical stays quiet; once it clears, a recurrence alerts again. Several new problems found in one poll
+are batched into one push per target, titled with the worst severity, e.g. `Replication critical on PG prod` /
+`slot lab_slot: slot is inactive; retains 2.1 GiB of WAL`. A failed poll (database unreachable) is not treated as a recovery.
+Pushes name standbys and slots (infrastructure), never SQL. Not covered: a standby that disappears entirely with no
+replication slot behind it, because the gateway has no list of expected standbys; an inactive slot is caught.
+All three alert types are optional and independent per target.
 
 Setup (needs a paid Apple Developer account):
 
@@ -157,7 +165,8 @@ Every item gets a severity from fixed thresholds in `app/db/replication.py`:
 `backend/scripts/replication_lab.py` proves it against real servers: it builds a throwaway primary and streaming standby
 from local PostgreSQL 14+ binaries (temp dir, 127.0.0.1 only, random ports, trust auth, all deleted afterwards), pauses
 replay while writing ~270 MB of WAL, resumes, then stops the standby to leave the slot inactive, and checks the gateway's
-real SQL at each stage (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
+real SQL at each stage. The real alert poller runs against the primary throughout (only APNs is faked) and the lab asserts
+exactly one push for the lag, silence on recovery, and one more for the inactive slot (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
 
 ## Build the app
 
@@ -185,6 +194,6 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 
 ## Roadmap
 
-1. Top SQL (`pg_stat_statements`); replication-lag push alerts; Oracle: wait classes and Data Guard lag
+1. Top SQL (`pg_stat_statements`); alert when a standby disappears (expected-standby list); Oracle: wait classes and Data Guard lag
 2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

@@ -55,7 +55,9 @@ async def lifespan(_: FastAPI):
     watched = [
         t
         for t in targets().values()
-        if t.alert_blocking_seconds is not None or t.alert_long_running_seconds is not None
+        if t.alert_blocking_seconds is not None
+        or t.alert_long_running_seconds is not None
+        or t.alert_replication is not None
     ]
     cfg = ApnsConfig.from_env()
     if watched and cfg is None:
