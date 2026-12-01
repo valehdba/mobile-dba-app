@@ -21,6 +21,8 @@ struct TargetDetailView: View {
     @State private var loading = false
     @State private var autoRefresh: AutoRefresh = .off
     @State private var updatedAt: Date?
+    @State private var includeSQL = false
+    @State private var copiedSnapshot = false
     @Environment(\.scenePhase) private var scenePhase
 
     private var backend: Backend { settings.backend(for: target) }
@@ -31,6 +33,12 @@ struct TargetDetailView: View {
     /// State filter, then search, then sort: all on the sessions already fetched.
     private var shownRows: [DBSession] {
         mode == .lockTree ? rows : SessionView.shown(rows, state: filterApplies ? stateFilter : .all, query: parsedQuery, sort: sort)
+    }
+    /// F10: what is on screen as text.
+    private var snapshotText: String {
+        mode == .lockTree
+            ? SnapshotText.lockTree(tree, name: target.name, kind: target.kind, includeSQL: includeSQL)
+            : SnapshotText.sessions(shownRows, name: target.name, kind: target.kind, what: mode.rawValue.lowercased() + " sessions", includeSQL: includeSQL)
     }
     private var narrowed: Bool { mode != .lockTree && shownRows.count != rows.count }
 
@@ -76,6 +84,16 @@ struct TargetDetailView: View {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("refreshPicker")
                 Text(AutoRefresh.stamp(updatedAt)).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("lastUpdated")
+                Toggle("Include SQL text in snapshot", isOn: $includeSQL).accessibilityIdentifier("snapshotSQLToggle")
+                HStack {
+                    Button(copiedSnapshot ? "Copied" : "Copy as text", systemImage: copiedSnapshot ? "checkmark" : "doc.on.doc") {
+                        UIPasteboard.general.string = snapshotText; copiedSnapshot = true
+                    }
+                    .buttonStyle(.borderless).accessibilityIdentifier("copySnapshot")
+                    Spacer()
+                    ShareLink(item: snapshotText) { Label("Share", systemImage: "square.and.arrow.up") }
+                        .buttonStyle(.borderless).accessibilityIdentifier("shareSnapshot")
+                }
                 if mode != .lockTree {
                     Picker("Sort", selection: $sort) {
                         ForEach(SessionSort.allCases) { Text($0.label).tag($0) }

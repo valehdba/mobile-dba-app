@@ -673,6 +673,29 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertEqual(stamp.label, frozen, "switched off: no more reloads")
     }
 
+    /// F10: the snapshot menu offers SQL text (off by default), copy and share.
+    func testSnapshotMenu() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Orders PG", host: host, port: env["DIRECT_PG_PORT"]!, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Orders PG"), 10, "saved database not listed")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Orders PG"].tap()
+        openTab("All")
+        require(app.buttons["copySnapshot"], 20, "the copy button is missing")
+        XCTAssertTrue(any("shareSnapshot").exists, "share is missing")
+        XCTAssertEqual(app.switches["snapshotSQLToggle"].value as? String, "0", "SQL is off by default")
+        shot("snapshot-1-rows")
+        app.buttons["copySnapshot"].tap()
+        require(app.buttons["Copied"], 5, "no 'Copied' confirmation")
+    }
+
     /// F8: Top SQL > a statement > Show execution plan (PostgreSQL, pg_stat_statements with a query on fx_big).
     func testExecutionPlanFromTopSql() throws {
         guard let host = env["DIRECT_PG_HOST"], env["PLAN_FIXTURE"] != nil else { throw XCTSkip("DIRECT_PG_* / PLAN_FIXTURE not set") }

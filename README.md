@@ -199,6 +199,12 @@ backup age) without its two slow dictionary scans, and needs `SELECT_CATALOG_ROL
 The **Refresh** menu on the session lists (All, Long, Blocking, Tree) reloads them every 5, 10 or 30 seconds, and shows when they were last updated. It is **off** by default, because every reload is a new connection to the database.
 It stops by choosing Off, and it does not reload while the app is in the background or on the SSH tab. Changing tab, threshold or interval restarts the timer.
 
+### Share a snapshot
+
+On every session tab, **Copy as text** and **Share** turn what is on screen (after the filter, search and sort) into plain text for a ticket or chat: a header with the database, engine and time, then one line per session
+(`#12 alice@orders app=psql active 1m 5s waiting: Lock/relation blocked by #3`); the Tree is indented so it shows who holds up whom. **SQL text is left out unless you switch on "Include SQL text in snapshot"**, because it can contain
+data; when included it is flattened to one line and cut at 200 characters.
+
 ### Session state filter
 
 On the **All** and **Blocking** lists, the *Show* menu picks which sessions to see, with a count next to each choice: **All**, **Active** (running
