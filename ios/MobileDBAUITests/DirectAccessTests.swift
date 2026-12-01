@@ -426,6 +426,96 @@ final class DirectAccessTests: DirectUITestCase {
         shot("log-oracle-2-search")
     }
 
+    // MARK: session search and sort
+
+    /// Search and Sort on the All list, on a PostgreSQL with sessions from different users, databases and programs (HOLD_SEARCH: a script holds
+    /// app_orders idle in a transaction holding a lock, nightly_etl blocked behind it, and two sessions of report_ro, oldest first).
+    func testSessionSearchAndSort() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_SEARCH"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_SEARCH not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Search PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Search PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Search PG"].tap()
+        openTab("All")
+
+        func present(_ user: String) -> Bool { app.staticTexts[user].exists }
+        require(app.staticTexts["app_orders"], 20, "the sessions did not load")
+        XCTAssertTrue(present("nightly_etl") && present("report_ro"), "all three users should be listed")
+        shot("search-1-all")
+
+        let search = app.searchFields.firstMatch
+        require(search, 10, "the search field is missing")
+        func type(_ text: String) {
+            search.tap()
+            let clearButton = search.buttons["Clear text"]
+            if clearButton.exists { clearButton.tap() }      // start from an empty field, whatever the keyboard did to the last text
+            search.typeText(text)
+            if app.keyboards.buttons["Search"].exists { app.keyboards.buttons["Search"].tap() }
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+
+        // a word is looked for in every field: here the program name
+        type("metabase")
+        XCTAssertTrue(present("report_ro"))
+        XCTAssertFalse(present("app_orders") || present("nightly_etl"), "only the metabase sessions should stay")
+        XCTAssertTrue(any("sessionCount").label.contains(" of "), any("sessionCount").label)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'matches:'")).firstMatch.exists, "each row says where it matched")
+        shot("search-2-word")
+
+        // a prefix limits it to a field, a minus excludes
+        type("db:orders")
+        XCTAssertTrue(present("app_orders") && present("nightly_etl"))
+        XCTAssertFalse(present("report_ro"), "report_ro is in another database")
+        type("db:orders -user:nightly_etl")
+        XCTAssertTrue(present("app_orders"))
+        XCTAssertFalse(present("nightly_etl"))
+        type("\"no such phrase\"")
+        require(any("filteredEmpty"), 10, "an empty result should say so")
+        shot("search-3-nothing")
+        type("user:report_ro -sql:sleep")
+        shot("search-5-exclusion")
+        XCTAssertTrue(present("report_ro"))
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'report_ro'")).count, 1, "the sleeping report session is excluded by -sql:sleep")
+
+        // clear the search
+        type("")
+        let clear = app.buttons.matching(NSPredicate(format: "label IN {'Clear text', 'Cancel', 'Close'}")).firstMatch
+        if clear.exists { clear.tap() }
+        XCTAssertTrue(present("app_orders") && present("nightly_etl") && present("report_ro"))
+
+        // sorting: read the order of the user names on screen
+        func order() -> [String] {
+            ["app_orders", "nightly_etl", "report_ro"].map { ($0, app.staticTexts[$0].firstMatch.frame.minY) }.sorted { $0.1 < $1.1 }.map(\.0)
+        }
+        func sort(_ label: String) {
+            any("sortPicker").tap()
+            let option = app.buttons[label]
+            require(option, 10, "sort option \(label) missing")
+            option.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        sort("User")
+        XCTAssertEqual(order(), ["app_orders", "nightly_etl", "report_ro"], "A to Z")
+        sort("Longest first")
+        XCTAssertEqual(order().first, "app_orders", "app_orders connected first, so it has run the longest")
+        sort("Shortest first")
+        XCTAssertEqual(order().last, "app_orders")
+        sort("Blocking others")
+        XCTAssertEqual(order().first, "app_orders", "it holds the lock nightly_etl waits for")
+        shot("search-4-sorted-blocking")
+        sort("State")
+        let activeY = app.staticTexts["active"].firstMatch.frame.minY, txY = app.staticTexts["idle in transaction"].firstMatch.frame.minY
+        XCTAssertLessThan(activeY, txY, "active sessions come before idle in transaction")
+    }
+
     // MARK: the two engines
 
     func testPostgresDirectEndToEnd() throws {
