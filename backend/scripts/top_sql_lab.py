@@ -2,7 +2,7 @@
 """Verify the Top SQL view against a real PostgreSQL with pg_stat_statements.
 
 Builds a throwaway cluster (temp dir, 127.0.0.1 only, random port, trust auth; deleted afterwards) from local
-PostgreSQL 14+ binaries and checks the gateway's real SQL (app.db.postgres.fetch_top_sql) in three phases:
+PostgreSQL 14+ binaries and checks the real SQL (app.db.postgres.fetch_top_sql) in three phases:
 
   1. SETUP MESSAGES  extension missing -> "CREATE EXTENSION ..."; installed but not preloaded -> "shared_preload_libraries"
   2. WORKLOAD        a workload with known counts, then every ordering, the filters, percentages, truncation of nothing

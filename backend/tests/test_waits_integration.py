@@ -2,7 +2,7 @@
 
     MOBILE_DBA_PILEUP=1 PGHOST=... PGUSER=... .venv/bin/python -m pytest tests/test_waits_integration.py -s
 
-Creates three active sessions (CPU-bound, pg_sleep, advisory-lock wait), samples with the gateway's real
+Creates three active sessions (CPU-bound, pg_sleep, advisory-lock wait), samples with the real
 SQL and checks the summary. No tables or data are touched; all sessions are tagged and cancelled at the end.
 Skipped by default so a plain `pytest` never touches a database.
 """

@@ -4,8 +4,7 @@ from typing import get_args
 
 import oracledb
 
-from app.config import Target
-from app.db.base import Adapter, UnsupportedOrder, link_blockers
+from app.db.base import UnsupportedOrder, link_blockers
 from app.models import DBSession, OrderBy, StatementStat, TopSql
 
 # Single-instance view. For RAC switch v$session -> gv$session and include inst_id in the id.
@@ -68,7 +67,7 @@ SYSTEM_SCHEMAS = ("SYS", "SYSTEM", "DBSNMP", "SYSMAN", "OUTLN", "XDB", "WMSYS", 
                   "ORACLE_OCM", "APPQOSSYS", "AUDSYS", "LBACSYS", "DVSYS", "OJVMSYS", "GSMADMIN_INTERNAL")
 _SCHEMA_LIST = ", ".join(f"'{s}'" for s in SYSTEM_SCHEMAS)  # constants above, never user input
 
-# Monitoring noise: this gateway's own queries and common exporters.
+# Monitoring noise: the app's own queries and common exporters.
 MONITORING_RE = (r"(v\$session|v\$sqlstats|v\$sqlarea|v\$sql_|v\$parameter|v\$instance|v\$version|dba_users"
                  r"|all_procedures|dbms_lock)")
 
@@ -93,7 +92,7 @@ SELECT s.sql_id, s.sql_text, s.executions, s.elapsed_time, s.cpu_time, s.buffer_
 
 DEFAULT_BLOCK_SIZE = 8192
 _MISSING_PRIVILEGE_CODES = (942, 1031)  # ORA-00942 table or view does not exist, ORA-01031 insufficient privileges
-GRANT_HINT = ("The gateway user cannot read v$sqlstats / v$sqlarea. Grant it: GRANT SELECT ON sys.v_$sqlstats TO <user>; "
+GRANT_HINT = ("This database user cannot read v$sqlstats / v$sqlarea. Grant it: GRANT SELECT ON sys.v_$sqlstats TO <user>; "
               "GRANT SELECT ON sys.v_$sqlarea TO <user>; (or GRANT SELECT_CATALOG_ROLE TO <user>;).")
 
 
@@ -170,36 +169,3 @@ def fetch_top_sql(conn: oracledb.Connection, order_by: str, limit: int, min_call
             schemas = {sid: name for sid, name in cur.fetchall()}
     return TopSql(source="v$sqlstats", available=True, order_by=order_by,  # type: ignore[arg-type]
                   statements=statements_from_rows(rows, block_size, schemas))
-
-
-class OracleAdapter(Adapter):
-    def __init__(self, target: Target) -> None:
-        self.target = target
-
-    def _connect(self) -> oracledb.Connection:
-        t = self.target
-        # Thin mode: no Oracle Client installation required.
-        conn = oracledb.connect(user=t.user, password=t.password, dsn=t.dsn, tcp_connect_timeout=5)
-        conn.call_timeout = 10_000
-        return conn
-
-    def list_sessions(self) -> list[DBSession]:
-        with self._connect() as conn, conn.cursor() as cur:
-            cur.execute(SESSIONS_SQL)
-            cols = [d[0].lower() for d in cur.description]
-            rows = [dict(zip(cols, r)) for r in cur.fetchall()]
-        return sessions_from_rows(rows)
-
-    def top_sql(self, order_by: str, limit: int, min_calls: int, include_monitoring: bool,
-                database: str | None) -> TopSql:
-        with self._connect() as conn:
-            return fetch_top_sql(conn, order_by, limit, min_calls, include_monitoring, database)
-
-    def kill(self, session_id: str, mode: str) -> str:
-        sid_s, serial_s = session_id.split(",")
-        sid, serial = int(sid_s), int(serial_s)  # ints only: safe to inline in DDL
-        # Oracle has no per-statement cancel via SQL; both modes end the session.
-        stmt = f"ALTER SYSTEM KILL SESSION '{sid},{serial}' IMMEDIATE"
-        with self._connect() as conn, conn.cursor() as cur:
-            cur.execute(stmt)
-        return stmt

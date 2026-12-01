@@ -1,37 +1,10 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-
-from app.models import DBSession, LockNode, ReplicationStatus, TopSql
+from app.models import DBSession, LockNode
 
 
 class UnsupportedOrder(ValueError):
     """A valid top-SQL ordering that this database engine cannot provide (e.g. WAL on Oracle)."""
-
-
-class Adapter(ABC):
-    """One adapter per database engine. All methods are read-only except kill()."""
-
-    @abstractmethod
-    def list_sessions(self) -> list[DBSession]:
-        """Client sessions with `blocked_by` filled in (engine-specific)."""
-
-    @abstractmethod
-    def kill(self, session_id: str, mode: str) -> str:
-        """Cancel the running statement or terminate the session. Returns a message."""
-
-    def wait_samples(self, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
-        """Repeated snapshots of (wait_type, wait_event, sessions) for active sessions."""
-        raise NotImplementedError
-
-    def replication_status(self) -> ReplicationStatus:
-        """Replicas, slots and lag for this server."""
-        raise NotImplementedError
-
-    def top_sql(self, order_by: str, limit: int, min_calls: int, include_monitoring: bool,
-                database: str | None) -> TopSql:
-        """The most expensive statements (PostgreSQL: pg_stat_statements)."""
-        raise NotImplementedError
 
 
 def link_blockers(sessions: list[DBSession]) -> list[DBSession]:

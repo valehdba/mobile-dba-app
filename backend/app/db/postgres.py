@@ -4,12 +4,10 @@ import time
 from typing import get_args
 
 import psycopg
-from psycopg.rows import dict_row
 
-from app.config import Target
-from app.db.base import Adapter, UnsupportedOrder, link_blockers
+from app.db.base import UnsupportedOrder
 from app.db.replication import build_status
-from app.models import DBSession, OrderBy, ReplicationStatus, StatementStat, TopSql
+from app.models import OrderBy, ReplicationStatus, StatementStat, TopSql
 
 SESSIONS_SQL = """
 SELECT pid::text AS id,
@@ -103,7 +101,7 @@ ORDER_EXPR = {
     "wal": "wal_bytes",
 }
 
-# Statements that are just monitoring (this gateway's own queries, exporters, psql \d ...) drown out real workload.
+# Statements that are just monitoring (the app's own queries, exporters, psql \d ...) drown out real workload.
 MONITORING_RE = ("(pg_stat_activity|pg_stat_replication|pg_replication_slots|pg_stat_wal_receiver|pg_stat_statements"
                  "|pg_blocking_pids|pg_is_in_recovery|pg_current_wal_lsn|pg_last_wal)")
 
@@ -180,51 +178,3 @@ def fetch_replication(conn: psycopg.Connection) -> ReplicationStatus:
     slots = conn.execute(SLOTS_SQL.format(cur=cur)).fetchall()
     standby = conn.execute(STANDBY_SQL).fetchone() if in_recovery else None
     return build_status("standby" if in_recovery else "primary", replicas, slots, standby)
-
-
-class PostgresAdapter(Adapter):
-    def __init__(self, target: Target) -> None:
-        self.target = target
-
-    def _connect(self) -> psycopg.Connection:
-        t = self.target
-        return psycopg.connect(
-            host=t.host,
-            port=t.port,
-            dbname=t.database,
-            user=t.user,
-            password=t.password,
-            connect_timeout=5,
-            application_name="mobile-dba",
-            row_factory=dict_row,
-            options="-c statement_timeout=10000 -c default_transaction_read_only=on",
-        )
-
-    def list_sessions(self) -> list[DBSession]:
-        with self._connect() as conn, conn.cursor() as cur:
-            cur.execute(SESSIONS_SQL)
-            rows = [DBSession(**r) for r in cur.fetchall()]
-        return link_blockers(rows)
-
-    def wait_samples(self, samples: int, interval_ms: int) -> list[list[tuple[str, str, int]]]:
-        with self._connect() as conn:
-            return sample_waits(conn, samples, interval_ms)
-
-    def replication_status(self) -> ReplicationStatus:
-        with self._connect() as conn:
-            return fetch_replication(conn)
-
-    def top_sql(self, order_by: str, limit: int, min_calls: int, include_monitoring: bool,
-                database: str | None) -> TopSql:
-        with self._connect() as conn:
-            return fetch_top_sql(conn, order_by, limit, min_calls, include_monitoring, database)
-
-    def kill(self, session_id: str, mode: str) -> str:
-        fn = "pg_cancel_backend" if mode == "cancel" else "pg_terminate_backend"
-        pid = int(session_id)
-        # Kill needs write-capable signalling; read-only transaction does not block it,
-        # but keep the same connection settings for the statement timeout.
-        with self._connect() as conn, conn.cursor() as cur:
-            cur.execute(f"SELECT {fn}(%s) AS ok", (pid,))  # fn is from a fixed whitelist
-            ok = cur.fetchone()["ok"]
-        return f"{fn}({pid}) -> {ok}"

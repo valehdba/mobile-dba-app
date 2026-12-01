@@ -10,12 +10,11 @@ nothing is written to SYS.DBMS_LOCK_ALLOCATED (that only happens with ALLOCATE_U
     `- S4 waits for K1
 
 Checks, in order:
-  1. DIRECT: the gateway's real v$session SQL + row mapping + build_lock_tree() give exactly that tree.
-  2. GATEWAY (optional): GET /api/targets/{id}/lock-tree returns the same tree over HTTP.
-  3. RESOLVED: after the pile-up is released, none of the test sessions remain in the tree.
+  1. TREE: the real v$session SQL (the one the app runs) + row mapping + build_lock_tree() give exactly that tree.
+  2. RESOLVED: after the pile-up is released, none of the test sessions remain in the tree.
 
 Connection settings come from environment variables, never arguments (no credentials in `ps` or history):
-    ORACLE_USER, ORACLE_PASSWORD, ORACLE_DSN   e.g. host:1521/service_name     (gateway: MOBILE_DBA_TOKEN)
+    ORACLE_USER, ORACLE_PASSWORD, ORACLE_DSN   e.g. host:1521/service_name
 
 Privileges needed by the test user: CREATE SESSION, SELECT on V_$SESSION and V_$SQL (or SELECT_CATALOG_ROLE),
 EXECUTE on SYS.DBMS_LOCK. Optional ALTER SYSTEM, used only to clear stragglers tagged with this run's MODULE.
@@ -101,7 +100,7 @@ def scalar(conn: oracledb.Connection, sql: str):
 
 
 def tree_direct(monitor: oracledb.Connection) -> list[dict]:
-    """The gateway's own SQL, row mapping and tree builder, run on this connection."""
+    """The app's own SQL, row mapping and tree builder, run on this connection."""
     with monitor.cursor() as cur:
         cur.execute(SESSIONS_SQL)
         cols = [d[0].lower() for d in cur.description]
@@ -116,7 +115,7 @@ class Pileup:
         self.keys = {1: base, 2: base + 1}
         self.conns: dict[str, oracledb.Connection] = {}
         self.sids: dict[str, int] = {}
-        self.ids: dict[str, str] = {}  # name -> "sid,serial#" (the gateway's session id)
+        self.ids: dict[str, str] = {}  # name -> "sid,serial#" (the app's session id)
         self.threads: list[threading.Thread] = []
 
     def _open(self, name: str) -> oracledb.Connection:
@@ -212,12 +211,6 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     common.add_common_args(ap)
     args = ap.parse_args(argv)
-    try:
-        token = common.gateway_token(args)
-    except Failure as exc:
-        log(str(exc))
-        return 2
-
     missing = [v for v in ENV_VARS if not os.environ.get(v)]
     if missing:
         log(f"Set {', '.join(missing)} (credentials come from the environment, never from arguments).")
@@ -251,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         return stop
 
     try:
-        return common.run_scenario(Pileup(monitor, module, instance), lambda: tree_direct(monitor), args, token)
+        return common.run_scenario(Pileup(monitor, module, instance), lambda: tree_direct(monitor), args)
     finally:
         monitor.close()
 

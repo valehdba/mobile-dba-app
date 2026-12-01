@@ -9,13 +9,12 @@ Shape built (using session-level advisory locks, so no tables or data are touche
     `- S4 waits for K1
 
 Checks, in order:
-  1. DIRECT: the gateway's real pg_stat_activity SQL + build_lock_tree() return exactly that tree.
-  2. GATEWAY (optional): GET /api/targets/{id}/lock-tree returns the same tree over HTTP.
-  3. RESOLVED: after the pile-up is released, none of the test sessions remain in the tree.
+  1. TREE: the real pg_stat_activity SQL (the one the app runs) + build_lock_tree() return exactly that tree.
+  2. RESOLVED: after the pile-up is released, none of the test sessions remain in the tree.
 
 Connection settings come from the standard libpq environment (PGHOST, PGPORT, PGUSER, PGDATABASE,
 PGSERVICE, ~/.pgpass ...), never from arguments, so no credentials appear in `ps` or shell history.
-The gateway token comes from MOBILE_DBA_TOKEN. Needs PostgreSQL 14+.
+Needs PostgreSQL 14+.
 
 Safety: test sessions are tagged application_name='mobile-dba-pileup-<run id>', use a random advisory
 lock namespace, and carry lock_timeout / idle_session_timeout so they clean themselves up even if this
@@ -53,7 +52,7 @@ def is_blocked(monitor: psycopg.Connection, pid: int) -> bool:
 
 
 def tree_direct(monitor: psycopg.Connection) -> list[dict]:
-    """The gateway's own SQL and tree builder, run on this connection."""
+    """The app's own SQL and tree builder, run on this connection."""
     rows = monitor.execute(SESSIONS_SQL).fetchall()
     return [n.model_dump(mode="json") for n in build_lock_tree([DBSession(**r) for r in rows])]
 
@@ -64,7 +63,7 @@ class Pileup:
         self.classid = random.randint(1, 2**31 - 1)  # private advisory-lock namespace
         self.conns: dict[str, psycopg.Connection] = {}
         self.pids: dict[str, int] = {}
-        self.ids: dict[str, str] = {}  # name -> pid as a string (the gateway's session id)
+        self.ids: dict[str, str] = {}  # name -> pid as a string (the app's session id)
         self.threads: list[threading.Thread] = []
 
     def _open(self, name: str) -> psycopg.Connection:
@@ -131,12 +130,6 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     common.add_common_args(ap)
     args = ap.parse_args(argv)
-    try:
-        token = common.gateway_token(args)
-    except Failure as exc:
-        log(str(exc))
-        return 2
-
     app = f"mobile-dba-pileup-{secrets.token_hex(3)}"
     try:
         monitor = connect(
@@ -164,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         return stop
 
     try:
-        return common.run_scenario(Pileup(monitor, app), lambda: tree_direct(monitor), args, token)
+        return common.run_scenario(Pileup(monitor, app), lambda: tree_direct(monitor), args)
     finally:
         monitor.close()
 

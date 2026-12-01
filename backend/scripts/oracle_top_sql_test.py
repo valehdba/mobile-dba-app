@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify the Oracle Top SQL view (v$sqlstats) against a real Oracle database. Use a test database.
 
-Runs a workload with known counts as an application schema, then checks the gateway's real query
+Runs a workload with known counts as an application schema, then checks the real query
 (app.db.oracle.fetch_top_sql) from a separate monitoring user:
 
   * 400 indexed lookups, 5 CPU-bound queries, 3 x 100,000-row scans, 2 sleeps (see the note on idle waits below)
@@ -17,7 +17,7 @@ That is why it asks for confirmation (--yes), and --dry-run shows the plan witho
 
 Environment (never arguments, so nothing lands in `ps` or shell history):
     ORACLE_DSN                          host:1521/service
-    ORACLE_USER / ORACLE_PASSWORD       the monitoring user: SELECT on v_$sqlstats, v_$sqlarea, v_$parameter (gateway role)
+    ORACLE_USER / ORACLE_PASSWORD       the monitoring user: SELECT on v_$sqlstats, v_$sqlarea, v_$parameter (monitoring role)
     ORACLE_APP_USER / ORACLE_APP_PASSWORD   an application schema with CREATE SESSION, CREATE TABLE and a quota
     ORACLE_MIN_USER / ORACLE_MIN_PASSWORD   optional: a user WITHOUT those grants, to check the grant message
 
@@ -85,7 +85,7 @@ def scenario(table: str) -> None:
             cur.fetchall()
         mc = mon.cursor()
         for _ in range(3):
-            mc.execute("SELECT COUNT(*) FROM v$session")  # monitoring noise from the gateway-style user
+            mc.execute("SELECT COUNT(*) FROM v$session")  # monitoring noise from the monitoring-style user
             mc.fetchall()
         time.sleep(1)
 
@@ -93,7 +93,7 @@ def scenario(table: str) -> None:
             return fetch_top_sql(conn, order, limit, min_calls, monitoring)
 
         def mine(order="total_time", **kw):
-            """This run's statements only, in the gateway's order. Earlier runs' statistics are still in the pool."""
+            """This run's statements only, in the app's order. Earlier runs' statistics are still in the pool."""
             return [s for s in top(order, **kw).statements if tag in s.query]
 
         r = top()

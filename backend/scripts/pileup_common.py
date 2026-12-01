@@ -37,7 +37,7 @@ def wait_until(predicate: Callable[[], bool], timeout: float, what: str) -> None
     raise Failure(f"timed out after {timeout:.0f}s waiting for: {what}")
 
 
-# ---- tree helpers (work on the gateway's JSON shape, from either source) ----------------------
+# ---- tree helpers (work on the JSON shape the app also decodes) ----------------------
 
 
 def node_id(node: dict) -> str:
@@ -99,35 +99,13 @@ def check_tree(label: str, tree: list[dict], ids: dict[str, str]) -> None:
     log(f"  PASS  {label}")
 
 
-def tree_gateway(url: str, target: str, token: str) -> list[dict]:
-    import httpx
-
-    r = httpx.get(
-        f"{url.rstrip('/')}/api/targets/{target}/lock-tree",
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=20,
-    )
-    if r.status_code != 200:
-        raise Failure(f"gateway returned HTTP {r.status_code}: {r.text[:200]}")
-    return r.json()
-
-
 # ---- CLI plumbing and the scenario runner -----------------------------------------------------
 
 
 def add_common_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--dry-run", action="store_true", help="connect and report the plan; create nothing")
     ap.add_argument("--yes", action="store_true", help="skip the confirmation prompt (needed when not on a TTY)")
-    ap.add_argument("--gateway-url", help="also verify GET /lock-tree on this gateway (must watch the same server)")
-    ap.add_argument("--target", help="gateway target id for that server (required with --gateway-url)")
     ap.add_argument("--timeout", type=float, default=15, help="seconds to wait for each step (default 15)")
-
-
-def gateway_token(args: argparse.Namespace) -> str:
-    token = os.environ.get("MOBILE_DBA_TOKEN", "")
-    if args.gateway_url and not (args.target and token):
-        raise Failure("--gateway-url needs --target and the MOBILE_DBA_TOKEN environment variable")
-    return token
 
 
 def confirm_or_stop(args: argparse.Namespace, question: str) -> int | None:
@@ -145,11 +123,9 @@ def confirm_or_stop(args: argparse.Namespace, question: str) -> int | None:
     return None
 
 
-def run_scenario(pile, fetch_direct: Callable[[], list[dict]], args: argparse.Namespace, token: str) -> int:
+def run_scenario(pile, fetch_direct: Callable[[], list[dict]], args: argparse.Namespace) -> int:
     failures: list[str] = []
     steps: list[tuple[str, Callable[[], list[dict]]]] = [("direct", fetch_direct)]
-    if args.gateway_url:
-        steps.append(("gateway", lambda: tree_gateway(args.gateway_url, args.target, token)))
 
     try:
         log("Building pile-up ...")

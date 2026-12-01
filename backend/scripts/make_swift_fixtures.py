@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate the cross-language test cases for the iOS app's direct-access port.
 
-The app can talk to databases without the gateway, which means the gateway's Python logic (lock tree, filters, wait summary,
-replication severity, Oracle row mapping) exists a second time in Swift. This script runs the REAL Python functions over
+The app's analysis (lock tree, filters, wait summary, replication severity, Oracle row mapping) was ported from the Python in
+backend/app/db, so it exists twice, in Swift and Python. This script runs the REAL Python functions over
 seeded random inputs and writes inputs and outputs to ios/MobileDBATests/Fixtures/analysis_cases.json; the Swift tests
 (AnalysisEquivalenceTests) feed the same inputs to the Swift port and require identical output.
 
