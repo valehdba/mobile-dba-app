@@ -17,6 +17,15 @@ protocol Backend: Sendable {
     func tablespaces() async throws -> [TablespaceInfo]
     func datafiles(tablespace: String) async throws -> [DataFileInfo]
     func changeStorage(_ change: StorageChange) async throws -> String
+    func health() async throws -> InstanceHealth
+    func alertLog(hours: Int) async throws -> AlertLog
+    func backupJobs() async throws -> [BackupJob]
+    func longOperations() async throws -> [LongOperation]
+    func accountIssues() async throws -> [AccountIssue]
+    func logFiles() async throws -> [LogFile]
+    func logTail(file: String, lines: Int) async throws -> LogChunk
+    func logFollow(file: String, after: LogCursor, tailLines: Int) async throws -> LogChunk
+    func logSearch(file: String, query: String, limit: Int) async throws -> LogSearchResult
 }
 
 /// Straight from the phone to the database. Each call opens a short-lived connection (sessions are cheap to list and this keeps
@@ -41,8 +50,10 @@ struct DirectBackend: Backend {
     func lockTree() async throws -> [LockNode] { Analysis.buildLockTree(try await fetchSessions()) }
 
     func waitEvents(samples: Int, intervalMs: Int) async throws -> WaitSummary {
-        guard db.kind == .postgres else { throw BackendError.unsupported("Wait events are only available for PostgreSQL.") }
-        return try await guarded(seconds: 40) { try await PostgresDirect.waitSummary(self.db, password: self.password, samples: samples, intervalMs: intervalMs) }
+        try await guarded(seconds: 40) {
+            self.db.kind == .postgres ? try await PostgresDirect.waitSummary(self.db, password: self.password, samples: samples, intervalMs: intervalMs)
+                                      : try await OracleDirect.waitSummary(self.db, password: self.password, samples: samples, intervalMs: intervalMs)
+        }
     }
 
     func replication() async throws -> ReplicationStatus {
@@ -88,6 +99,63 @@ struct DirectBackend: Backend {
             throw BackendError.unsupported("Storage changes are turned off for this database. Turn on \"Allow storage changes\" in its settings.")
         }
         return try await guarded { try await OracleDirect.apply(self.db, password: self.password, change: change) }
+    }
+
+    private func oracleOnly(_ what: String) throws {
+        guard db.kind == .oracle else { throw BackendError.unsupported("\(what) is only available for Oracle.") }
+    }
+
+    func health() async throws -> InstanceHealth {
+        try oracleOnly("The health overview")
+        return try await guarded { try await OracleDirect.health(self.db, password: self.password) }
+    }
+
+    func alertLog(hours: Int) async throws -> AlertLog {
+        try oracleOnly("The alert log")
+        return try await guarded { try await OracleDirect.alertLog(self.db, password: self.password, hours: hours) }
+    }
+
+    func backupJobs() async throws -> [BackupJob] {
+        try oracleOnly("RMAN backups")
+        return try await guarded { try await OracleDirect.backupJobs(self.db, password: self.password) }
+    }
+
+    func longOperations() async throws -> [LongOperation] {
+        try oracleOnly("Long operations")
+        return try await guarded { try await OracleDirect.longOperations(self.db, password: self.password) }
+    }
+
+    func accountIssues() async throws -> [AccountIssue] {
+        try oracleOnly("Account checks")
+        return try await guarded { try await OracleDirect.accountIssues(self.db, password: self.password) }
+    }
+
+    func logFiles() async throws -> [LogFile] {
+        db.kind == .oracle ? [OracleDirect.alertLogFile] : try await guarded { try await PostgresDirect.logFiles(self.db, password: self.password) }
+    }
+
+    func logTail(file: String, lines: Int) async throws -> LogChunk {
+        try await guarded {
+            self.db.kind == .oracle ? try await OracleDirect.logTail(self.db, password: self.password, lines: lines)
+                                    : try await PostgresDirect.logTail(self.db, password: self.password, file: file, lines: lines)
+        }
+    }
+
+    func logFollow(file: String, after: LogCursor, tailLines: Int) async throws -> LogChunk {
+        try await guarded {
+            switch (self.db.kind, after) {
+            case (.oracle, .record(let id)): return try await OracleDirect.logFollow(self.db, password: self.password, after: id)
+            case (.postgres, .offset(let offset)): return try await PostgresDirect.logFollow(self.db, password: self.password, file: file, offset: offset, tailLines: tailLines)
+            default: throw BackendError.invalid("The log position does not belong to this database.")
+            }
+        }
+    }
+
+    func logSearch(file: String, query: String, limit: Int) async throws -> LogSearchResult {
+        try await guarded(seconds: 60) {
+            self.db.kind == .oracle ? try await OracleDirect.logSearch(self.db, password: self.password, query: query, limit: limit)
+                                    : try await PostgresDirect.logSearch(self.db, password: self.password, file: file, query: query, limit: limit)
+        }
     }
 
     /// For the "Test connection" button: what the role can and cannot do.

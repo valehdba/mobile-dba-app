@@ -12,11 +12,16 @@ struct TargetDetailView: View {
     @State private var mode: Mode = .longRunning
     @State private var rows: [DBSession] = []
     @State private var tree: [LockNode] = []
+    @State private var stateFilter: SessionStateFilter = .all
     @State private var thresholdSeconds = 60
     @State private var error: String?
     @State private var loading = false
 
     private var backend: Backend { settings.backend(for: target) }
+
+    /// The state filter applies to the All and Blocking lists. Long is already active / idle-in-transaction, and the Tree is blocking chains only.
+    private var filterApplies: Bool { mode == .all || mode == .blocking }
+    private var shownRows: [DBSession] { filterApplies ? SessionFilter.apply(rows, stateFilter) : rows }
 
     var body: some View {
         List {
@@ -27,33 +32,53 @@ struct TargetDetailView: View {
                 if mode == .longRunning {
                     Stepper("Older than \(thresholdSeconds)s", value: $thresholdSeconds, in: 5 ... 3600, step: 15)
                 }
+                if filterApplies {
+                    let counts = SessionFilter.counts(rows)
+                    Picker("Show", selection: $stateFilter) {
+                        ForEach(SessionStateFilter.choices(for: target.kind)) { f in Text("\(f.label) (\(counts[f] ?? 0))").tag(f) }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("stateFilterPicker")
+                }
             }
             if mode == .lockTree {
                 LockTreeSection(roots: tree, target: target) { await load() }
             } else {
-                ForEach(rows) { s in
+                ForEach(shownRows) { s in
                     NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: { SessionRow(session: s) }
                 }
             }
         }
         .overlay {
             if let error { ContentUnavailableView("Error", systemImage: "exclamationmark.triangle", description: Text(error)) }
-            else if (mode == .lockTree ? tree.isEmpty : rows.isEmpty) && !loading { ContentUnavailableView(mode == .lockTree ? "No blocking right now" : "Nothing to show", systemImage: "checkmark.circle") }
+            else if (mode == .lockTree ? tree.isEmpty : shownRows.isEmpty) && !loading {
+                if mode != .lockTree && filterApplies && stateFilter != .all && !rows.isEmpty {
+                    ContentUnavailableView("No \(stateFilter.label.lowercased()) sessions", systemImage: "line.3.horizontal.decrease.circle",
+                                           description: Text("\(rows.count) other sessions are hidden by the filter. Choose All to see them."))
+                        .accessibilityIdentifier("filteredEmpty")
+                } else {
+                    ContentUnavailableView(mode == .lockTree ? "No blocking right now" : "Nothing to show", systemImage: "checkmark.circle")
+                }
+            }
         }
         .navigationTitle(target.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if target.kind == .postgres {  // replication and wait events are PostgreSQL-only for now
+                if target.kind == .postgres {  // replication is PostgreSQL-only for now
                     NavigationLink { ReplicationView(target: target) } label: { Image(systemName: "arrow.left.arrow.right") }
                         .accessibilityLabel("Replication").accessibilityIdentifier("replicationButton")
-                    NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
-                        .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
                 }
                 if target.kind == .oracle {
+                    NavigationLink { OracleHealthView(target: target) } label: { Image(systemName: "heart.text.square") }
+                        .accessibilityLabel("Health").accessibilityIdentifier("healthButton")
                     NavigationLink { TablespacesView(target: target) } label: { Image(systemName: "chart.pie") }
                         .accessibilityLabel("Tablespaces").accessibilityIdentifier("tablespacesButton")
                 }
+                NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }  // PostgreSQL and Oracle
+                    .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
+                NavigationLink { LogViewerView(target: target) } label: { Image(systemName: "doc.text.magnifyingglass") }  // PostgreSQL and Oracle
+                    .accessibilityLabel("Log").accessibilityIdentifier("logButton")
                 NavigationLink { TopSqlView(target: target) } label: { Image(systemName: "list.number") }  // PostgreSQL and Oracle
                     .accessibilityLabel("Top SQL").accessibilityIdentifier("topSqlButton")
             }

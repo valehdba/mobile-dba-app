@@ -65,4 +65,13 @@ struct MissingBackend: Backend {
     func tablespaces() async throws -> [TablespaceInfo] { throw gone }
     func datafiles(tablespace: String) async throws -> [DataFileInfo] { throw gone }
     func changeStorage(_ change: StorageChange) async throws -> String { throw gone }
+    func health() async throws -> InstanceHealth { throw gone }
+    func alertLog(hours: Int) async throws -> AlertLog { throw gone }
+    func backupJobs() async throws -> [BackupJob] { throw gone }
+    func longOperations() async throws -> [LongOperation] { throw gone }
+    func accountIssues() async throws -> [AccountIssue] { throw gone }
+    func logFiles() async throws -> [LogFile] { throw gone }
+    func logTail(file: String, lines: Int) async throws -> LogChunk { throw gone }
+    func logFollow(file: String, after: LogCursor, tailLines: Int) async throws -> LogChunk { throw gone }
+    func logSearch(file: String, query: String, limit: Int) async throws -> LogSearchResult { throw gone }
 }

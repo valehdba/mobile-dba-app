@@ -7,7 +7,7 @@ import PostgresNIO
 
 /// PostgreSQL straight from the phone. The analysis is the Swift port of backend/app/db/base.py, waits.py and replication.py.
 enum PostgresDirect {
-    private static let logger: Logger = {
+    static let logger: Logger = {
         var l = Logger(label: "mobiledba.pg")
         l.logLevel = .critical
         return l
@@ -43,7 +43,7 @@ enum PostgresDirect {
         }
     }
 
-    private static func rows(_ conn: PostgresConnection, _ sql: String) async throws -> [PostgresRandomAccessRow] {
+    static func rows(_ conn: PostgresConnection, _ sql: String) async throws -> [PostgresRandomAccessRow] {
         var out: [PostgresRandomAccessRow] = []
         for try await row in try await conn.query(PostgresQuery(unsafeSQL: sql), logger: logger) { out.append(row.makeRandomAccess()) }
         return out
