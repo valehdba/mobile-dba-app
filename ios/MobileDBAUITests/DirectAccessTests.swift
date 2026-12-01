@@ -612,6 +612,115 @@ final class DirectAccessTests: DirectUITestCase {
         shot("pghealth-4-healthy")
     }
 
+    // MARK: groups on the home list
+
+    /// Four databases in groups: "Production" (a healthy server and one with a failing archiver, the second typed in another case), "Staging" and one
+    /// with no group that is not there. Needs DIRECT_PG_* (healthy) and DIRECT_PG2_* (failing archiver).
+    func testDatabaseGroupsOnTheHomeList() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["DIRECT_PG2_HOST"] != nil, env["GROUPS"] != nil else { throw XCTSkip("DIRECT_PG_*, DIRECT_PG2_*, GROUPS not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+
+        func add(_ name: String, group: String, port: String, user: String = "postgres") {
+            any("addDatabaseButton").tap()
+            fillForm(kind: "PostgreSQL", name: name, host: host, port: port, database: "postgres", user: user, password: "x")
+            let field = app.textFields["dbGroupField"]
+            for _ in 0 ..< 5 where !field.isHittable { app.swipeUp() }
+            if !group.isEmpty { setText(field, group); dismissKeyboard() }
+            for _ in 0 ..< 6 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+            app.buttons["dbSaveButton"].tap()
+            require(any("dbRow-\(name)"), 10, "\(name) was not saved")
+        }
+        add("Orders PG", group: "Production", port: env["DIRECT_PG_PORT"]!)
+        add("Billing PG", group: "production", port: env["DIRECT_PG2_PORT"]!)      // another case: still the same group
+        add("Staging PG", group: "Staging", port: env["DIRECT_PG_PORT"]!)
+        add("Old standby", group: "", port: "1")
+
+        // the group menu in the form offers the groups that exist
+        any("addDatabaseButton").tap()
+        let menu = any("dbGroupMenu")
+        for _ in 0 ..< 5 where !menu.isHittable { app.swipeUp() }
+        menu.tap()
+        XCTAssertTrue(app.buttons["Production"].waitForExistence(timeout: 5) && app.buttons["Staging"].exists, "the menu lists the existing groups")
+        XCTAssertFalse(app.buttons["production"].exists, "and Production only once")
+        app.buttons["Staging"].tap()
+        XCTAssertEqual(app.textFields["dbGroupField"].value as? String, "Staging")
+        for _ in 0 ..< 6 where !app.buttons["dbSaveButton"].isHittable && !app.navigationBars.buttons.element(boundBy: 0).isHittable { app.swipeDown() }
+        shot("groups-0-menu-chosen")
+        for _ in 0 ..< 3 where !app.buttons["settingsDoneButton"].exists {      // back without saving (the first tap may only close the menu)
+            app.navigationBars["Add database"].buttons.element(boundBy: 0).tap()     // the form's own bar: the home screen's lies under the sheet
+            Thread.sleep(forTimeInterval: 1)
+        }
+        require(app.buttons["settingsDoneButton"], 10, "back from the form did not return to Settings")
+        app.buttons["settingsDoneButton"].tap()
+
+        // sections in order, each with its own databases and its own status line
+        func header(_ title: String) -> XCUIElement { any("groupHeader-\(title)") }
+        func groupStatus(_ title: String) -> XCUIElement { any("groupStatus-\(title)") }
+        require(header("Production"), 20, "the Production group is missing")
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline, ["Production", "Staging", "Ungrouped"].contains(where: { !groupStatus($0).exists || groupStatus($0).label == "Checking…" || groupStatus($0).label.hasSuffix("checked") }) { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertEqual(groupStatus("Production").label, "1 critical", "the group shows its worst status")
+        XCTAssertEqual(groupStatus("Staging").label, "All healthy")
+        XCTAssertEqual(groupStatus("Ungrouped").label, "1 unreachable")
+        XCTAssertFalse(any("groupHeader-production").exists, "one Production group, not two")
+        func y(_ e: XCUIElement) -> CGFloat { e.frame.minY }
+        XCTAssertLessThan(y(header("Production")), y(app.staticTexts["Billing PG"]))
+        XCTAssertLessThan(y(app.staticTexts["Billing PG"]), y(header("Staging")), "Billing PG is listed under Production")
+        XCTAssertLessThan(y(header("Staging")), y(app.staticTexts["Staging PG"]))
+        XCTAssertLessThan(y(app.staticTexts["Staging PG"]), y(header("Ungrouped")))
+        XCTAssertLessThan(y(header("Ungrouped")), y(app.staticTexts["Old standby"]))
+        Thread.sleep(forTimeInterval: 1)
+        shot("groups-1-home")
+
+        // fold a group: its databases go, the header (and its status) stays
+        header("Staging").tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.staticTexts["Staging PG"])
+        _ = XCTWaiter().wait(for: [gone], timeout: 5)                  // the row animates out
+        shot("groups-2-folded")
+        XCTAssertFalse(app.staticTexts["Staging PG"].exists, "a folded group hides its databases")
+        XCTAssertEqual(header("Staging").value as? String, "collapsed")
+        XCTAssertEqual(groupStatus("Staging").label, "All healthy")
+        header("Staging").tap()
+        require(app.staticTexts["Staging PG"], 5, "unfolding shows them again")
+
+        // manage: rename, then delete (the databases stay)
+        app.buttons["settingsButton"].tap()
+        require(any("manageGroupsButton"), 10, "Manage groups is missing")
+        any("manageGroupsButton").tap()
+        require(any("group-Staging"), 10, "the group list did not open")
+        shot("groups-3-manage")
+        any("group-Staging").tap()
+        let alertField = app.alerts.textFields.firstMatch
+        require(alertField, 5, "the rename dialog did not open")
+        alertField.tap()
+        alertField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Staging".count))
+        alertField.typeText("QA")
+        for _ in 0 ..< 3 where app.alerts.firstMatch.exists {            // the first tap can only close the keyboard
+            app.alerts.buttons["Rename"].tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        require(any("group-QA"), 5, "the group was not renamed")
+        XCTAssertFalse(any("group-Staging").exists)
+        any("group-QA").swipeLeft()
+        app.buttons["Delete"].tap()
+        let confirm = app.buttons["Delete group, keep its databases"]
+        require(confirm, 5, "the delete confirmation is missing")
+        confirm.tap()
+        let rowGone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: any("group-QA"))
+        _ = XCTWaiter().wait(for: [rowGone], timeout: 6)
+        if any("group-QA").exists { shot("FAIL-group-still-listed") }
+        XCTAssertFalse(any("group-QA").exists, "the group is gone")
+        app.navigationBars["Groups"].buttons.element(boundBy: 0).tap()
+        app.buttons["settingsDoneButton"].tap()
+        require(header("Ungrouped"), 10, "the Ungrouped section is missing")
+        XCTAssertTrue(app.staticTexts["Staging PG"].waitForExistence(timeout: 5), "its database is still there")
+        XCTAssertFalse(header("QA").exists)
+        XCTAssertLessThan(y(header("Ungrouped")), y(app.staticTexts["Staging PG"]), "now under Ungrouped")
+    }
+
     // MARK: the two engines
 
     func testPostgresDirectEndToEnd() throws {
