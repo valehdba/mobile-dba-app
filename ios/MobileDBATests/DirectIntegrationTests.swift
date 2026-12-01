@@ -25,6 +25,105 @@ final class DirectIntegrationTests: XCTestCase {
         return (db, env[low ? "DIRECT_ORA_LOW_PASSWORD" : "DIRECT_ORA_PASSWORD"]!)
     }
 
+    // MARK: Oracle tablespaces (needs a user with SELECT_CATALOG_ROLE; the change tests need ALTER DATABASE / ALTER TABLESPACE
+    // and a SMALLFILE scratch tablespace named in DIRECT_ORA_SCRATCH_TS, which they grow and add a file to;
+    // DIRECT_ORA_BIGFILE_TS names a bigfile one, which can only be grown)
+
+    func testOracleTablespacesAndDatafilesAreReadCorrectly() async throws {
+        let (db, pw) = try oraDatabase()
+        let list = try await OracleDirect.tablespaces(db, password: pw)
+        for name in ["SYSTEM", "SYSAUX", "USERS", "TEMP"] { XCTAssertNotNil(list.first { $0.name == name }, "\(name) missing: \(list.map(\.name))") }
+        XCTAssertEqual(list.first { $0.name == "TEMP" }?.contents, "TEMPORARY")
+        for t in list {
+            XCTAssertLessThanOrEqual(t.freeBytes, t.allocatedBytes, "\(t.name): free above allocated")
+            XCTAssertGreaterThanOrEqual(t.maxBytes, t.allocatedBytes, "\(t.name): max below allocated")
+            XCTAssertTrue((0 ... 1).contains(t.usedFractionOfCapacity), t.name)
+        }
+        let system = try XCTUnwrap(list.first { $0.name == "SYSTEM" })
+        XCTAssertGreaterThan(system.usedBytes, 100 * 1_048_576, "SYSTEM is never nearly empty")
+
+        // the files add up to the tablespace, and a tempfile is reported as one
+        for name in ["USERS", "TEMP"] {
+            let ts = try XCTUnwrap(list.first { $0.name == name })
+            let files = try await OracleDirect.datafiles(db, password: pw, tablespace: name)
+            XCTAssertFalse(files.isEmpty, name)
+            XCTAssertEqual(files.map(\.bytes).reduce(0, +), ts.allocatedBytes, "\(name): file sizes do not add up")
+            XCTAssertEqual(files.allSatisfy(\.isTemp), ts.isTemp)
+        }
+    }
+
+    func testOracleTablespacesNeedTheCatalogRoleAndSayWhat() async throws {
+        let (db, pw) = try oraDatabase(low: true)
+        do {
+            _ = try await OracleDirect.tablespaces(db, password: pw)
+            XCTFail("a user with no grants must not read the DBA views")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("SELECT_CATALOG_ROLE"), error.localizedDescription)
+        }
+    }
+
+    func testOracleResizeAndAddDatafileOnTheScratchTablespace() async throws {
+        guard let scratch = env["DIRECT_ORA_SCRATCH_TS"] else { throw XCTSkip("DIRECT_ORA_SCRATCH_TS not set") }
+        let (db, pw) = try oraDatabase()
+
+        // grow the first file by 10 MiB
+        let before = try await OracleDirect.datafiles(db, password: pw, tablespace: scratch)
+        let file = try XCTUnwrap(before.first)
+        let target = Int(file.bytes / 1_048_576) + 10
+        let grow = try StorageScript.resize(file: file, toMiB: target)
+        _ = try await OracleDirect.apply(db, password: pw, change: grow)
+        let after = try await OracleDirect.datafiles(db, password: pw, tablespace: scratch)
+        XCTAssertEqual(after.first { $0.id == file.id }?.bytes, Int64(target) * 1_048_576, "the datafile did not grow")
+
+        // add a file, with autoextend, named from the existing one
+        let allSpaces = try await OracleDirect.tablespaces(db, password: pw)
+        let ts = try XCTUnwrap(allSpaces.first { $0.name == scratch })
+        let path = StorageScript.suggestedPath(for: ts, existing: after)
+        XCTAssertFalse(path.isEmpty)
+        let add = try StorageScript.addFile(to: ts, path: path, sizeMiB: 10, autoextend: true, nextMiB: 5, maxMiB: 50)
+        _ = try await OracleDirect.apply(db, password: pw, change: add)
+        let final = try await OracleDirect.datafiles(db, password: pw, tablespace: scratch)
+        XCTAssertEqual(final.count, after.count + 1)
+        let added = try XCTUnwrap(final.first { $0.name == path })
+        XCTAssertEqual(added.bytes, 10 * 1_048_576)
+        XCTAssertTrue(added.autoextend)
+        XCTAssertEqual(added.maxBytes, 50 * 1_048_576)
+        XCTAssertEqual(added.nextBytes, 5 * 1_048_576)
+
+        // the tablespace now totals both files
+        let afterSpaces = try await OracleDirect.tablespaces(db, password: pw)
+        let refreshed = try XCTUnwrap(afterSpaces.first { $0.name == scratch })
+        XCTAssertEqual(refreshed.allocatedBytes, final.map(\.bytes).reduce(0, +))
+    }
+
+    func testOracleBigfileTablespaceGrowsButTakesNoSecondFile() async throws {
+        guard let big = env["DIRECT_ORA_BIGFILE_TS"] else { throw XCTSkip("DIRECT_ORA_BIGFILE_TS not set") }
+        let (db, pw) = try oraDatabase()
+        let spaces = try await OracleDirect.tablespaces(db, password: pw)
+        let ts = try XCTUnwrap(spaces.first { $0.name == big })
+        XCTAssertTrue(ts.bigfile)
+        XCTAssertThrowsError(try StorageScript.addFile(to: ts, path: nil, sizeMiB: 10, autoextend: false, nextMiB: 1, maxMiB: nil))
+        let files = try await OracleDirect.datafiles(db, password: pw, tablespace: big)
+        XCTAssertEqual(files.count, 1)
+        let file = try XCTUnwrap(files.first)
+        let target = Int(file.bytes / 1_048_576) + 5
+        _ = try await OracleDirect.apply(db, password: pw, change: try StorageScript.resize(file: file, toMiB: target))
+        let after = try await OracleDirect.datafiles(db, password: pw, tablespace: big)
+        XCTAssertEqual(after.first?.bytes, Int64(target) * 1_048_576)
+    }
+
+    func testOracleStorageChangeIsRefusedWhenTheDatabaseDoesNotAllowIt() async throws {
+        let (db, pw) = try oraDatabase()
+        XCTAssertFalse(db.allowStorageChanges)
+        let change = try StorageScript.resize(file: DataFileInfo(id: 1, name: "/x.dbf", isTemp: false, bytes: 1_048_576, maxBytes: 1_048_576, autoextend: false, nextBytes: 0, freeBytes: 0, status: "AVAILABLE"), toMiB: 5)
+        do {
+            _ = try await DirectBackend(db: db, password: pw).changeStorage(change)
+            XCTFail("a database with storage changes off must refuse")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("Allow storage changes"), error.localizedDescription)
+        }
+    }
+
     // MARK: kill script shown to the user
 
     func testKillScriptIsTheExactStatementThatRuns() {

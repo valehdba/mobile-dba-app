@@ -120,6 +120,81 @@ final class DirectAccessTests: DirectUITestCase {
         shot("direct-oracle-sysdba-connected")
     }
 
+    // MARK: Oracle tablespaces
+
+    /// The Tablespaces screen on a real Oracle: usage list and chart, then (storage changes switched on for this database) grow a
+    /// datafile and add a datafile on a SMALLFILE scratch tablespace, each after reading the script and confirming.
+    /// Needs DIRECT_ORA_* plus DIRECT_ORA_SCRATCH_TS (smallfile) and DIRECT_ORA_SHOW_TS (a tablespace to show in the chart).
+    func testOracleTablespaces() throws {
+        guard let host = env["DIRECT_ORA_HOST"], let small = env["DIRECT_ORA_SCRATCH_TS"], let show = env["DIRECT_ORA_SHOW_TS"] else {
+            throw XCTSkip("DIRECT_ORA_* / DIRECT_ORA_SCRATCH_TS / DIRECT_ORA_SHOW_TS not set")
+        }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Oracle storage", host: host, port: env["DIRECT_ORA_PORT"]!, database: env["DIRECT_ORA_SERVICE"]!,
+                 user: env["DIRECT_ORA_USER"]!, password: env["DIRECT_ORA_PASSWORD"]!)
+        let toggle = app.switches["dbAllowStorageToggle"]
+        for _ in 0 ..< 4 where !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1", "allow-storage toggle did not switch on")
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Oracle storage"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+
+        app.staticTexts["Oracle storage"].tap()
+        require(app.buttons["tablespacesButton"], 15, "tablespaces button missing")
+        app.buttons["tablespacesButton"].tap()
+        require(any("tablespace-\(show)"), 30, "the tablespace list did not load")
+        require(any("tablespace-\(small)"), 5, "the scratch tablespace is not listed")
+        Thread.sleep(forTimeInterval: 1)
+        shot("tablespaces-1-list")
+
+        // the chart page of one tablespace
+        any("tablespace-\(show)").tap()
+        require(any("tablespaceDonut"), 20, "the usage chart did not show")
+        Thread.sleep(forTimeInterval: 1)
+        shot("tablespaces-2-detail")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // grow a datafile of the scratch tablespace
+        any("tablespace-\(small)").tap()
+        let resize = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resizeFile-'")).firstMatch
+        for _ in 0 ..< 4 where !resize.exists { app.swipeUp() }
+        require(resize, 20, "the increase-size button is missing although storage changes are on")
+        resize.tap()
+        let script = app.staticTexts["storageScript"]
+        require(script, 10, "the script is not shown")
+        XCTAssertTrue(script.label.hasPrefix("ALTER DATABASE DATAFILE '"), script.label)
+        XCTAssertTrue(script.label.hasSuffix("M;"), script.label)
+        require(app.buttons["copyStorageScriptButton"], 5, "copy script button missing")
+        shot("tablespaces-3-resize")
+        app.buttons["applyStorageButton"].tap()
+        let run = app.buttons["Run on Oracle storage"]
+        require(run, 10, "the confirmation is missing")
+        run.tap()
+        let result = app.staticTexts["storageResult"]
+        require(result, 30, "no result after the resize")
+        XCTAssertTrue(result.label.hasPrefix("Done:"), result.label)
+        Thread.sleep(forTimeInterval: 2.5)  // the sheet closes itself
+
+        // add a datafile
+        require(any("addDatafileButton"), 15, "add datafile is missing")
+        any("addDatafileButton").tap()
+        let addScript = app.staticTexts["storageScript"]
+        require(addScript, 10, "the add script is not shown")
+        XCTAssertTrue(addScript.label.hasPrefix("ALTER TABLESPACE \"\(small)\" ADD DATAFILE '"), addScript.label)
+        shot("tablespaces-4-add")
+        app.buttons["applyStorageButton"].tap()
+        require(app.buttons["Run on Oracle storage"], 10, "the add confirmation is missing")
+        app.buttons["Run on Oracle storage"].tap()
+        require(app.staticTexts["storageResult"], 30, "no result after adding the datafile")
+        XCTAssertTrue(app.staticTexts["storageResult"].label.hasPrefix("Done:"), app.staticTexts["storageResult"].label)
+    }
+
     // MARK: the two engines
 
     func testPostgresDirectEndToEnd() throws {
