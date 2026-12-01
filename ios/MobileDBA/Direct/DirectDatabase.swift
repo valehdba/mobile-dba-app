@@ -1,4 +1,5 @@
 import Foundation
+import OracleNIO
 
 enum TLSMode: String, Codable, CaseIterable, Identifiable {
     case off, on, onUnverified
@@ -8,6 +9,26 @@ enum TLSMode: String, Codable, CaseIterable, Identifiable {
         case .off: return "Off"
         case .on: return "On (verify certificate)"
         case .onUnverified: return "On (don't verify)"
+        }
+    }
+}
+
+/// How to log in to Oracle. SYS (and any account with SYSDBA/SYSOPER) must connect with the matching privilege.
+enum OracleRole: String, Codable, CaseIterable, Identifiable {
+    case normal, sysdba, sysoper
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .normal: return "Normal"
+        case .sysdba: return "SYSDBA"
+        case .sysoper: return "SYSOPER"
+        }
+    }
+    var mode: AuthenticationMode {
+        switch self {
+        case .normal: return .default
+        case .sysdba: return .sysDBA
+        case .sysoper: return .sysOPER
         }
     }
 }
@@ -22,6 +43,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     var port = 5432
     var database = ""            // PostgreSQL database name, or the Oracle service name (or SID)
     var oracleUsesSID = false
+    var oracleRole: OracleRole = .normal   // Oracle only: connect as a normal user, or AS SYSDBA / AS SYSOPER
     var username = ""
     var tls: TLSMode = .off
     var allowKill = false
@@ -38,7 +60,9 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
         Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, killRequiresProof: false)
     }
 
-    var summary: String { "\(kind.label) · \(host):\(port)/\(database)" }
+    var summary: String {
+        "\(kind.label) · \(host):\(port)/\(database)" + (kind == .oracle && oracleRole != .normal ? " · as \(oracleRole.label)" : "")
+    }
 
     /// Why this entry cannot be saved yet, or nil.
     func validationProblem(password: String) -> String? {
@@ -63,5 +87,25 @@ enum BackendError: LocalizedError {
         case let .timeout(s): return "The database did not answer within \(Int(s)) seconds."
         case let .invalid(what): return what
         }
+    }
+}
+
+/// Databases saved before the Oracle login role existed have no such key: they load as a normal login.
+extension DirectDatabase {
+    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        kind = try c.decode(DBKind.self, forKey: .kind)
+        host = try c.decode(String.self, forKey: .host)
+        port = try c.decode(Int.self, forKey: .port)
+        database = try c.decode(String.self, forKey: .database)
+        oracleUsesSID = try c.decodeIfPresent(Bool.self, forKey: .oracleUsesSID) ?? false
+        oracleRole = try c.decodeIfPresent(OracleRole.self, forKey: .oracleRole) ?? .normal
+        username = try c.decode(String.self, forKey: .username)
+        tls = try c.decodeIfPresent(TLSMode.self, forKey: .tls) ?? .off
+        allowKill = try c.decodeIfPresent(Bool.self, forKey: .allowKill) ?? false
     }
 }

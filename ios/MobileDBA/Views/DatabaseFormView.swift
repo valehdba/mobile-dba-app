@@ -80,6 +80,10 @@ struct DatabaseFormView: View {
                     .accessibilityIdentifier("dbDatabaseField")
                 if draft.kind == .oracle {
                     Toggle("Use a SID instead of a service name", isOn: $draft.oracleUsesSID)
+                    Picker("Connect as", selection: $draft.oracleRole) {
+                        ForEach(OracleRole.allCases) { Text($0.label).tag($0) }
+                    }
+                    .accessibilityIdentifier("dbOracleRolePicker")
                 }
             }
             Section("Login") {
@@ -91,6 +95,12 @@ struct DatabaseFormView: View {
                     .textContentType(Self.noAutofill)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityIdentifier("dbPasswordField")
+                if draft.kind == .oracle && draft.oracleRole != .normal {
+                    Text("Connecting \(draft.oracleRole.label) gives full administrative access to the database. Use it only when you must (for example the SYS account); a dedicated monitoring user is safer.")
+                        .font(.footnote).foregroundStyle(.orange)
+                } else if draft.kind == .oracle && draft.username.lowercased() == "sys" {
+                    Text("SYS cannot log in as a normal user: set \"Connect as\" to SYSDBA.").font(.footnote).foregroundStyle(.orange)
+                }
             }
             Section {
                 Picker("TLS", selection: $draft.tls) {

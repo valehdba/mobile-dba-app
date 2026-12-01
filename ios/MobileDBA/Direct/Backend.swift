@@ -142,7 +142,12 @@ enum DirectErrors {
             return "PostgreSQL connection problem (\(e.code))" + underlyingText(e.underlying) + hint(for: e.underlying, tlsCode: e.code.description)
         }
         if let e = error as? OracleSQLError {
-            if let message = e.serverInfo?.message { return "Oracle says: \(message.trimmingCharacters(in: .whitespacesAndNewlines))" }
+            if let message = e.serverInfo?.message {
+                var text = "Oracle says: \(message.trimmingCharacters(in: .whitespacesAndNewlines))"
+                if e.serverInfo?.number == 28009 { text += "\nSYS must connect as SYSDBA or SYSOPER: set \"Connect as\" in the database settings." }
+                if e.serverInfo?.number == 1017 { text += "\nIf this is SYS (or another administrative account), also check \"Connect as\"." }
+                return text
+            }
             return "Oracle connection problem (\(e.code))" + underlyingText(e.underlying) + hint(for: e.underlying, tlsCode: e.code.description)
         }
         return String(describing: error)

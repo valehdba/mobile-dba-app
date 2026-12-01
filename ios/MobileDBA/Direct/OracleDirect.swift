@@ -30,6 +30,7 @@ enum OracleDirect {
                                                     service: db.oracleUsesSID ? .sid(db.database) : .serviceName(db.database),
                                                     username: db.username, password: password)
         config.tls = try tls(db.tls)
+        config.mode = db.oracleRole.mode  // AS SYSDBA / AS SYSOPER when chosen
         config.options.connectTimeout = .seconds(8)
         let conn = try await OracleConnection.connect(configuration: config, id: 1, logger: logger)
         do {
@@ -172,7 +173,8 @@ enum OracleDirect {
             let sessions = await can("SELECT COUNT(*) AS N FROM v$session WHERE 1 = 0")
             let stats = await can("SELECT COUNT(*) AS N FROM v$sqlstats WHERE 1 = 0")
             let kill = (try? await rows(conn, "SELECT COUNT(*) AS N FROM session_privs WHERE privilege = 'ALTER SYSTEM'").first?["N"].decode(Int.self)) ?? 0 > 0
-            return "Connected to Oracle\(version) (database \(name)) as \(who).\n"
+            let role = db.oracleRole == .normal ? "" : " AS \(db.oracleRole.label)"
+            return "Connected to Oracle\(version) (database \(name)) as \(who)\(role).\n"
                 + (sessions ? "✓ v$session: sessions, blocking and the lock tree.\n" : "• Cannot read v$session: grant SELECT on sys.v_$session (and v_$sql).\n")
                 + (stats ? "✓ v$sqlstats: Top SQL.\n" : "• Cannot read v$sqlstats: Top SQL will show the grant to run.\n")
                 + (kill ? "✓ ALTER SYSTEM: can kill sessions." : "• No ALTER SYSTEM privilege: killing a session will fail.")
