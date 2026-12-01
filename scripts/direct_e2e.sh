@@ -66,31 +66,39 @@ leaf_of() { sed -E 's/.*S4=([^ ]+).*/\1/' <<<"$1"; }
 
 UDID="$(xcrun simctl create "MobileDBA Direct E2E" "$TYPE_ID" "$RUNTIME")"
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl ui "$UDID" appearance "${APPEARANCE:-dark}"   # README screenshots are dark; APPEARANCE=light for light
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3 >/dev/null
 "$ROOT/scripts/generate_project.sh" >/dev/null
 echo "Building ..."
 xcodebuild build-for-testing -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA -destination "platform=iOS Simulator,id=$UDID" \
   -derivedDataPath "$WORK/dd" >"$WORK/build.log" 2>&1 || { KEEP=1; grep -E "error:" "$WORK/build.log" | head -10; die "build failed (log: $WORK/build.log)"; }
 
-# Start the pile-ups only now: their sessions carry a 120 s lock_timeout, which a long build would otherwise eat.
-TEST_ENV=()
-if [[ $HAVE_PG -eq 1 ]]; then
-  HOLD_PG_PID="$(PGHOST="$DIRECT_PG_HOST" PGPORT="$DIRECT_PG_PORT" PGDATABASE="$DIRECT_PG_DB" PGUSER="$DIRECT_PG_USER" PGPASSWORD="$DIRECT_PG_PASSWORD" hold pg "$WORK/hold-pg.log")"
-  LINE="$(wait_ready "$WORK/hold-pg.log")"; echo "PostgreSQL pile-up: $LINE"
-  TEST_ENV+=(TEST_RUNNER_DIRECT_PG_HOST="$DIRECT_PG_HOST" TEST_RUNNER_DIRECT_PG_PORT="$DIRECT_PG_PORT" TEST_RUNNER_DIRECT_PG_DB="$DIRECT_PG_DB"
-             TEST_RUNNER_DIRECT_PG_USER="$DIRECT_PG_USER" TEST_RUNNER_DIRECT_PG_PASSWORD="$DIRECT_PG_PASSWORD" TEST_RUNNER_HOLD_PG_LEAF="$(leaf_of "$LINE")")
-fi
-if [[ $HAVE_ORA -eq 1 ]]; then
-  HOLD_ORA_PID="$(ORACLE_DSN="$DIRECT_ORA_HOST:$DIRECT_ORA_PORT/$DIRECT_ORA_SERVICE" ORACLE_USER="$DIRECT_ORA_USER" ORACLE_PASSWORD="$DIRECT_ORA_PASSWORD" hold oracle "$WORK/hold-ora.log")"
-  LINE="$(wait_ready "$WORK/hold-ora.log")"; echo "Oracle pile-up: $LINE"
-  TEST_ENV+=(TEST_RUNNER_DIRECT_ORA_HOST="$DIRECT_ORA_HOST" TEST_RUNNER_DIRECT_ORA_PORT="$DIRECT_ORA_PORT" TEST_RUNNER_DIRECT_ORA_SERVICE="$DIRECT_ORA_SERVICE"
-             TEST_RUNNER_DIRECT_ORA_USER="$DIRECT_ORA_USER" TEST_RUNNER_DIRECT_ORA_PASSWORD="$DIRECT_ORA_PASSWORD" TEST_RUNNER_HOLD_ORA_LEAF="$(leaf_of "$LINE")")
-fi
-
-echo "Running the UI test ..."
-env "${TEST_ENV[@]}" TEST_RUNNER_SCREENSHOT_DIR="$OUT" \
-  xcodebuild test-without-building -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA -destination "platform=iOS Simulator,id=$UDID" \
-    -derivedDataPath "$WORK/dd" -only-testing:MobileDBAUITests/DirectAccessTests >"$WORK/test.log" 2>&1 \
-  || { KEEP=1; grep -E "error:|failed|FAIL" "$WORK/test.log" | head -15; die "UI test failed (log: $WORK/test.log, screenshots: $OUT)"; }
-grep -E "Test Case .* (passed|failed|skipped)|Executed [0-9]+ test" "$WORK/test.log" | sed 's/^.*DirectAccessTests\./  /; s/^[[:space:]]*Executed/Executed/' | sort -u
+# One engine at a time, each pile-up started right before its own test: the pile-up sessions carry a 120 s lock_timeout, which a
+# long build (or an earlier engine's test) would otherwise eat.
+run_engine() {  # PG|ORA
+  local test env_vars=() line
+  if [[ "$1" == PG ]]; then
+    test=testPostgresDirectEndToEnd
+    HOLD_PG_PID="$(PGHOST="$DIRECT_PG_HOST" PGPORT="$DIRECT_PG_PORT" PGDATABASE="$DIRECT_PG_DB" PGUSER="$DIRECT_PG_USER" PGPASSWORD="$DIRECT_PG_PASSWORD" hold pg "$WORK/hold-pg.log")"
+    line="$(wait_ready "$WORK/hold-pg.log")"; echo "PostgreSQL pile-up: $line"
+    env_vars=(TEST_RUNNER_DIRECT_PG_HOST="$DIRECT_PG_HOST" TEST_RUNNER_DIRECT_PG_PORT="$DIRECT_PG_PORT" TEST_RUNNER_DIRECT_PG_DB="$DIRECT_PG_DB"
+              TEST_RUNNER_DIRECT_PG_USER="$DIRECT_PG_USER" TEST_RUNNER_DIRECT_PG_PASSWORD="$DIRECT_PG_PASSWORD" TEST_RUNNER_HOLD_PG_LEAF="$(leaf_of "$line")")
+  else
+    test=testOracleDirectEndToEnd
+    HOLD_ORA_PID="$(ORACLE_DSN="$DIRECT_ORA_HOST:$DIRECT_ORA_PORT/$DIRECT_ORA_SERVICE" ORACLE_USER="$DIRECT_ORA_USER" ORACLE_PASSWORD="$DIRECT_ORA_PASSWORD" hold oracle "$WORK/hold-ora.log")"
+    line="$(wait_ready "$WORK/hold-ora.log")"; echo "Oracle pile-up: $line"
+    env_vars=(TEST_RUNNER_DIRECT_ORA_HOST="$DIRECT_ORA_HOST" TEST_RUNNER_DIRECT_ORA_PORT="$DIRECT_ORA_PORT" TEST_RUNNER_DIRECT_ORA_SERVICE="$DIRECT_ORA_SERVICE"
+              TEST_RUNNER_DIRECT_ORA_USER="$DIRECT_ORA_USER" TEST_RUNNER_DIRECT_ORA_PASSWORD="$DIRECT_ORA_PASSWORD" TEST_RUNNER_HOLD_ORA_LEAF="$(leaf_of "$line")")
+  fi
+  echo "Running $test ..."
+  env "${env_vars[@]}" TEST_RUNNER_SCREENSHOT_DIR="$OUT" \
+    xcodebuild test-without-building -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA -destination "platform=iOS Simulator,id=$UDID" \
+      -derivedDataPath "$WORK/dd" -only-testing:"MobileDBAUITests/DirectAccessTests/$test" >"$WORK/test-$1.log" 2>&1 \
+    || { KEEP=1; grep -E "error:|failed|FAIL" "$WORK/test-$1.log" | head -15; die "UI test failed (log: $WORK/test-$1.log, screenshots: $OUT)"; }
+  grep -E "Test Case .* (passed|failed|skipped)" "$WORK/test-$1.log" | sed 's/^.*DirectAccessTests\./  /' | sort -u
+  if [[ "$1" == PG ]]; then kill -TERM "$HOLD_PG_PID" 2>/dev/null || true; wait "$HOLD_PG_PID" 2>/dev/null || true; HOLD_PG_PID=""
+  else kill -TERM "$HOLD_ORA_PID" 2>/dev/null || true; wait "$HOLD_ORA_PID" 2>/dev/null || true; HOLD_ORA_PID=""; fi
+}
+[[ $HAVE_PG -eq 1 ]] && run_engine PG
+[[ $HAVE_ORA -eq 1 ]] && run_engine ORA
 echo "Screenshots: $OUT"

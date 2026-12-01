@@ -55,46 +55,59 @@ final class ScreenshotTests: XCTestCase {
         settle()
         shot("02-long-running")
 
-        // 3. Lock tree
+        // 3. Blocking sessions: blockers first
+        app.segmentedControls.buttons["Blocking"].tap()
+        require(app.staticTexts["app_orders"].firstMatch, 15, "blocking list is empty")
+        settle()
+        shot("03-blocking")
+
+        // 4. Lock tree
         app.segmentedControls.buttons["Tree"].tap()
         require(app.staticTexts["app_orders"].firstMatch, 15, "lock tree is empty")
         settle()
-        shot("03-lock-tree")
+        shot("04-lock-tree")
 
-        // 4. Session detail with the kill controls
+        // 5. Session detail with the kill controls
         app.staticTexts["app_orders"].firstMatch.tap()  // the root blocker: the session you would terminate
         // The Action section sits below the fold and List builds off-screen rows lazily: scroll to it.
         for _ in 0 ..< 4 where !app.buttons["Dry run"].exists { app.swipeUp() }
         require(app.buttons["Dry run"], 10, "kill controls missing (operator + allow_kill)")
         settle(1)
-        shot("04-session-detail")
+        shot("05-session-detail")
+
+        // 6. The confirmation before a real kill (cancelled: nothing is killed)
+        app.buttons["Cancel query…"].tap()
+        settle(1)
+        shot("06-kill-confirm")
+        if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() } else { app.tap() }
+        settle(1)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // 5. Wait events
+        // 7. Wait events
         app.buttons["waitEventsButton"].tap()
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Average active sessions'")).firstMatch, 20, "wait events did not load")
         settle(2)
-        shot("05-wait-events")
+        shot("07-wait-events")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // 6. Replication
+        // 8. Replication
         app.buttons["replicationButton"].tap()
         require(app.staticTexts["Replication slots"], 20, "replication did not load")
         settle(2)
-        shot("06-replication")
+        shot("08-replication")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // 7. Top SQL
+        // 9. Top SQL
         app.buttons["topSqlButton"].tap()
         require(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'orders_archive'")).firstMatch, 20,
                 "top sql did not load")
         settle(2)
-        shot("07-top-sql")
+        shot("09-top-sql")
 
-        // 8. Statement detail (the most expensive statement)
+        // 10. Statement detail (the most expensive statement)
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'orders_archive'")).firstMatch.tap()
         require(app.staticTexts["Rows and I/O"], 10, "statement detail did not open")
         settle(1)
-        shot("08-statement-detail")
+        shot("10-statement-detail")
     }
 }

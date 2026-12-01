@@ -88,6 +88,7 @@ final class DirectAccessTests: XCTestCase {
 
         // 1. nothing configured: the app says what to do (no gateway needed)
         require(app.staticTexts["No databases yet"], 20, "empty state missing")
+        shot("direct-0-empty")
         app.buttons["emptyAddButton"].tap()
         require(any("addDatabaseButton"), 10, "settings did not open")
         any("addDatabaseButton").tap()
@@ -95,9 +96,13 @@ final class DirectAccessTests: XCTestCase {
         // 2. fill in the form, and test the connection before saving
         fillForm(kind: kind, name: name, host: host, port: port, database: database, user: user, password: password)
         testConnection(expecting: "Connected to \(kind)")
-        shot("direct-\(kind.lowercased())-1-form-tested")
+        for _ in 0 ..< 3 { app.swipeUp() }  // the result is at the very bottom of the form
+        shot("direct-\(kind.lowercased())-1c-test-ok")
+        for _ in 0 ..< 4 { app.swipeDown() }
+        shot("direct-\(kind.lowercased())-1-form")
         app.buttons["dbSaveButton"].tap()
         require(app.staticTexts[name], 10, "saved database not listed in settings")
+        shot("direct-\(kind.lowercased())-1b-settings-list")
         app.buttons["settingsDoneButton"].tap()
 
         // 3. the database is listed, and its live lock tree shows the pile-up

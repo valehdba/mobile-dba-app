@@ -58,6 +58,7 @@ trap cleanup EXIT
 UDID="$(xcrun simctl create "MobileDBA Screenshots" "$TYPE_ID" "$RUNTIME")"
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl ui "$UDID" appearance "${APPEARANCE:-dark}"   # README screenshots are dark; APPEARANCE=light for light
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularMode active --cellularBars 4 --wifiBars 3 >/dev/null
 
