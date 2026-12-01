@@ -13,6 +13,8 @@ struct TargetDetailView: View {
     @State private var rows: [DBSession] = []
     @State private var tree: [LockNode] = []
     @State private var stateFilter: SessionStateFilter = .all
+    @State private var query = ""
+    @State private var sort: SessionSort = .natural
     @State private var thresholdSeconds = 60
     @State private var error: String?
     @State private var loading = false
@@ -21,7 +23,12 @@ struct TargetDetailView: View {
 
     /// The state filter applies to the All and Blocking lists. Long is already active / idle-in-transaction, and the Tree is blocking chains only.
     private var filterApplies: Bool { mode == .all || mode == .blocking }
-    private var shownRows: [DBSession] { filterApplies ? SessionFilter.apply(rows, stateFilter) : rows }
+    private var parsedQuery: SessionQuery { SessionQuery.parse(query) }
+    /// State filter, then search, then sort: all on the sessions already fetched.
+    private var shownRows: [DBSession] {
+        mode == .lockTree ? rows : SessionView.shown(rows, state: filterApplies ? stateFilter : .all, query: parsedQuery, sort: sort)
+    }
+    private var narrowed: Bool { mode != .lockTree && shownRows.count != rows.count }
 
     var body: some View {
         List {
@@ -40,21 +47,37 @@ struct TargetDetailView: View {
                     .pickerStyle(.menu)
                     .accessibilityIdentifier("stateFilterPicker")
                 }
+                if mode != .lockTree {
+                    Picker("Sort", selection: $sort) {
+                        ForEach(SessionSort.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("sortPicker")
+                    if narrowed {
+                        Text("\(shownRows.count) of \(rows.count) sessions").font(.footnote).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("sessionCount")
+                    }
+                }
             }
             if mode == .lockTree {
                 LockTreeSection(roots: tree, target: target) { await load() }
             } else {
+                let query = parsedQuery
                 ForEach(shownRows) { s in
-                    NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: { SessionRow(session: s) }
+                    NavigationLink { SessionDetailView(target: target, session: s) { await load() } } label: {
+                        SessionRow(session: s, matchedIn: query.isEmpty ? [] : query.matchedFields(in: s))
+                    }
                 }
             }
         }
         .overlay {
             if let error { ContentUnavailableView("Error", systemImage: "exclamationmark.triangle", description: Text(error)) }
             else if (mode == .lockTree ? tree.isEmpty : shownRows.isEmpty) && !loading {
-                if mode != .lockTree && filterApplies && stateFilter != .all && !rows.isEmpty {
-                    ContentUnavailableView("No \(stateFilter.label.lowercased()) sessions", systemImage: "line.3.horizontal.decrease.circle",
-                                           description: Text("\(rows.count) other sessions are hidden by the filter. Choose All to see them."))
+                if mode != .lockTree && !rows.isEmpty {
+                    ContentUnavailableView(parsedQuery.isEmpty ? "No \(stateFilter.label.lowercased()) sessions" : "No session matches",
+                                           systemImage: "line.3.horizontal.decrease.circle",
+                                           description: Text("\(rows.count) sessions are hidden by the search or the filter."
+                                                             + (parsedQuery.isEmpty ? " Choose All to see them." : "\nTry: user:name  db:name  app:name  sql:text  wait:event  -word  \"exact phrase\"")))
                         .accessibilityIdentifier("filteredEmpty")
                 } else {
                     ContentUnavailableView(mode == .lockTree ? "No blocking right now" : "Nothing to show", systemImage: "checkmark.circle")
@@ -63,6 +86,7 @@ struct TargetDetailView: View {
         }
         .navigationTitle(target.name)
         .navigationBarTitleDisplayMode(.inline)
+        .searchableIf(mode != .lockTree, text: $query, prompt: "Search user, SQL, database, wait…")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if target.kind == .postgres {  // replication is PostgreSQL-only for now
@@ -106,8 +130,17 @@ struct TargetDetailView: View {
     }
 }
 
+extension View {
+    /// The search bar only where there is a list to search (not on the lock tree).
+    @ViewBuilder func searchableIf(_ condition: Bool, text: Binding<String>, prompt: String) -> some View {
+        if condition { self.searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(prompt)).textInputAutocapitalization(.never).autocorrectionDisabled() }
+        else { self }
+    }
+}
+
 struct SessionRow: View {
     let session: DBSession
+    var matchedIn: [SessionField] = []     // where the search words were found, when searching
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -124,6 +157,10 @@ struct SessionRow: View {
             }
             if let q = session.query, !q.isEmpty {
                 Text(q).font(.caption.monospaced()).lineLimit(2).foregroundStyle(.secondary)
+            }
+            if !matchedIn.isEmpty {
+                Text("matches: " + matchedIn.map(\.label).joined(separator: ", ")).font(.caption2).foregroundStyle(.tint)
+                    .accessibilityIdentifier("matchedIn")
             }
         }
     }
