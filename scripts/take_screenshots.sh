@@ -6,14 +6,14 @@
 # Needs: full Xcode with an iOS Simulator runtime, XcodeGen (brew install xcodegen), local PostgreSQL 14+ binaries,
 # and backend/.venv (see README). Starts backend/scripts/demo_lab.py (throwaway primary + standby + gateway on
 # localhost), runs the MobileDBAUITests screenshot test, writes docs/screenshots/*.png, then cleans everything up.
-# Env overrides: DEVELOPER_DIR, DEVICE_NAME (default "iPhone 17 Pro"), WARMUP (seconds, default 75).
+# Env overrides: DEVELOPER_DIR, DEVICE_NAME (default "iPhone 17 Pro"), WARMUP (seconds, default 75), OUT_DIR.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 DEVICE_NAME="${DEVICE_NAME:-iPhone 17 Pro}"
 WARMUP="${WARMUP:-75}"   # sessions must age past the app's 60 s long-running threshold
-OUT="$ROOT/docs/screenshots"
+OUT="${OUT_DIR:-$ROOT/docs/screenshots}"
 PY="$ROOT/backend/.venv/bin/python"
 DRY_RUN=0
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1

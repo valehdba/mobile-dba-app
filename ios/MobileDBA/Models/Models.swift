@@ -178,7 +178,7 @@ func formatBytes(_ n: Int64) -> String {
 // MARK: - Top SQL (PostgreSQL pg_stat_statements)
 
 enum SqlOrder: String, CaseIterable, Identifiable {
-    case totalTime = "total_time", meanTime = "mean_time", calls, rows, reads, temp, wal
+    case totalTime = "total_time", meanTime = "mean_time", calls, rows, reads, gets, cpu, temp, wal
 
     var id: String { rawValue }
     var label: String {
@@ -188,8 +188,18 @@ enum SqlOrder: String, CaseIterable, Identifiable {
         case .calls: return "Calls"
         case .rows: return "Rows"
         case .reads: return "Disk reads"
+        case .gets: return "Logical reads"
+        case .cpu: return "CPU time"
         case .temp: return "Temp spill"
         case .wal: return "WAL"
+        }
+    }
+
+    /// The orderings each engine can provide: PostgreSQL has temp spills and WAL, Oracle has CPU time.
+    static func supported(for kind: DBKind) -> [SqlOrder] {
+        switch kind {
+        case .postgres: return [.totalTime, .meanTime, .calls, .rows, .reads, .gets, .temp, .wal]
+        case .oracle: return [.totalTime, .meanTime, .calls, .rows, .reads, .gets, .cpu]
         }
     }
 }
@@ -202,18 +212,21 @@ struct StatementStat: Codable, Hashable {
     let calls: Int64
     let totalMs: Double
     let meanMs: Double
-    let maxMs: Double
-    let stddevMs: Double
+    let maxMs: Double?          // Oracle's v$sqlstats does not track these
+    let stddevMs: Double?
+    let cpuMs: Double?          // Oracle only
     let rows: Int64
     let rowsPerCall: Double
     let pctOfTotalTime: Double
     let cacheHitPct: Double?
-    let sharedReadBytes: Int64
-    let tempBytes: Int64
-    let walBytes: Int64
+    let sharedReadBytes: Int64?
+    let logicalReads: Int64?    // buffer accesses (PostgreSQL hit + read blocks, Oracle buffer gets)
+    let tempBytes: Int64?       // PostgreSQL only
+    let walBytes: Int64?        // PostgreSQL only
 }
 
 struct TopSql: Codable {
+    let source: String          // "pg_stat_statements" or "v$sqlstats"
     let available: Bool
     let reason: String?
     let orderBy: String

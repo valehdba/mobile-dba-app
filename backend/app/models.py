@@ -139,7 +139,8 @@ class ReplicationStatus(BaseModel):
     standby: StandbyInfo | None = None
 
 
-OrderBy = Literal["total_time", "mean_time", "calls", "rows", "reads", "temp", "wal"]
+# gets = logical reads (both engines); cpu = CPU time (Oracle only); temp / wal = PostgreSQL only.
+OrderBy = Literal["total_time", "mean_time", "calls", "rows", "reads", "gets", "cpu", "temp", "wal"]
 
 
 class StatementStat(BaseModel):
@@ -152,18 +153,21 @@ class StatementStat(BaseModel):
     calls: int
     total_ms: float
     mean_ms: float
-    max_ms: float
-    stddev_ms: float
+    max_ms: float | None = None  # not tracked by Oracle's v$sqlstats
+    stddev_ms: float | None = None  # not tracked by Oracle's v$sqlstats
+    cpu_ms: float | None = None  # Oracle only
     rows: int
     rows_per_call: float
     pct_of_total_time: float  # share of all execution time recorded in the view
     cache_hit_pct: float | None = None  # shared buffers hit / (hit + read); None when no block access
-    shared_read_bytes: int  # read from outside shared buffers (disk or OS cache)
-    temp_bytes: int  # temp-file reads + writes (sorts / hashes that spilled)
-    wal_bytes: int
+    shared_read_bytes: int | None = None  # read from outside the buffer cache (disk or OS cache)
+    logical_reads: int | None = None  # buffer accesses: PostgreSQL hit + read blocks, Oracle buffer gets
+    temp_bytes: int | None = None  # PostgreSQL: temp-file reads + writes (sorts / hashes that spilled)
+    wal_bytes: int | None = None  # PostgreSQL only
 
 
 class TopSql(BaseModel):
+    source: str = "pg_stat_statements"  # or "v$sqlstats"
     available: bool
     reason: str | None = None  # why it is unavailable, with the fix
     order_by: OrderBy = "total_time"

@@ -43,15 +43,15 @@ struct TargetDetailView: View {
         .navigationTitle(target.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if target.kind == .postgres {  // wait events and replication are PostgreSQL-only for now
-                ToolbarItemGroup(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if target.kind == .postgres {  // replication and wait events are PostgreSQL-only for now
                     NavigationLink { ReplicationView(target: target) } label: { Image(systemName: "arrow.left.arrow.right") }
                         .accessibilityLabel("Replication").accessibilityIdentifier("replicationButton")
                     NavigationLink { WaitEventsView(target: target) } label: { Image(systemName: "chart.bar.xaxis") }
                         .accessibilityLabel("Wait events").accessibilityIdentifier("waitEventsButton")
-                    NavigationLink { TopSqlView(target: target) } label: { Image(systemName: "list.number") }
-                        .accessibilityLabel("Top SQL").accessibilityIdentifier("topSqlButton")
                 }
+                NavigationLink { TopSqlView(target: target) } label: { Image(systemName: "list.number") }  // PostgreSQL and Oracle
+                    .accessibilityLabel("Top SQL").accessibilityIdentifier("topSqlButton")
             }
         }
         .refreshable { await load() }

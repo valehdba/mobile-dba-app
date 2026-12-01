@@ -27,11 +27,12 @@ import psycopg  # noqa: E402
 from psycopg.rows import dict_row  # noqa: E402
 
 import replication_lab as rl  # noqa: E402
+from app.db.base import UnsupportedOrder  # noqa: E402
 from app.db.postgres import ORDER_EXPR, fetch_top_sql  # noqa: E402
 
 PRELOAD = "-c shared_preload_libraries=pg_stat_statements"
 FIELD = {"total_time": "total_ms", "mean_time": "mean_ms", "calls": "calls", "rows": "rows",
-         "reads": "shared_read_bytes", "temp": "temp_bytes", "wal": "wal_bytes"}
+         "reads": "shared_read_bytes", "gets": "logical_reads", "temp": "temp_bytes", "wal": "wal_bytes"}
 results: list[tuple[str, bool]] = []
 
 
@@ -132,6 +133,16 @@ def scenario(cluster: rl.Cluster) -> None:
     check("wal: top is the UPDATE, with WAL bytes > 0", s.query.startswith("UPDATE lab_orders") and s.wal_bytes > 0, str(s))
     s = top(su, "mean_time").statements[0]
     check("mean_time: slowest per call is pg_sleep", "pg_sleep" in s.query, s.query)
+    s = top(su, "gets").statements[0]
+    check("gets: top logical reader scans the table (hit + read blocks), and the field is populated",
+          "lab_orders" in s.query and (s.logical_reads or 0) > 1000, str(s))
+    for oracle_only in ("cpu",):
+        try:
+            top(su, oracle_only)
+            rejected = False
+        except UnsupportedOrder:
+            rejected = True
+        check(f"order_by={oracle_only} is a clean 'unsupported' error on PostgreSQL, not SQL", rejected)
 
     check("limit=2 returns exactly 2", len(top(su, limit=2).statements) == 2)
     mc = top(su, min_calls=100).statements

@@ -191,7 +191,7 @@ replay while writing ~270 MB of WAL, resumes, then stops the standby to leave th
 real SQL at each stage. The real alert poller runs against the primary throughout (only APNs is faked) and the lab asserts
 exactly one push for the lag, silence on recovery, and one more for the inactive slot (`--dry-run` shows the plan; `--pg-bin DIR` or `PG_BIN` picks the binaries).
 
-## Top SQL (PostgreSQL)
+## Top SQL (PostgreSQL and Oracle)
 
 `GET /api/targets/{id}/top-sql` ranks the costliest statements from `pg_stat_statements` (database toolbar, list icon).
 Order by total time (where the time goes), average time, calls, rows, disk reads, temp-file spills or WAL. Each statement
@@ -213,10 +213,63 @@ default so they do not drown the real workload (`include_monitoring=true` shows 
 authenticated users with access to that target; it is never put in push notifications. `queryid` is NULL for statements
 the role is not allowed to see. Entries are per `(user, database, queryid)`, so the same text from two users appears twice.
 
-`backend/scripts/top_sql_lab.py` verifies all of it on a real throwaway cluster (29 checks): the "not installed" and "not
+**Oracle** shows the same screen from `v$sqlstats`, the cheap per-`sql_id` view whose statistics survive a cursor aging out
+of `v$sql`. Orderings: total (elapsed) time, average, executions, rows, disk reads, logical reads (buffer gets) and CPU time.
+Differences from PostgreSQL: no per-call slowest/std-deviation and no temp or WAL figures (those two orderings are a 422);
+the query text is the first 1000 characters; the parsing schema comes from `v$sqlarea` and is looked up only for the rows
+returned (never per candidate, which would be quadratic on a large shared pool); cache hit is the classic
+`1 - disk_reads / buffer_gets`. By default recursive SQL parsed by dictionary schemas (`SYS`, `SYSTEM`, `DBSNMP`, ...) and
+this gateway's own monitoring queries are hidden (`include_monitoring=true` shows them). It needs Oracle 12.1+ and
+`GRANT SELECT ON sys.v_$sqlstats` and `sys.v_$sqlarea` (or `SELECT_CATALOG_ROLE`); without them the screen shows the grant to
+run instead of failing. Single instance (`v$`, not `gv$`). One Oracle-specific thing to know: `ELAPSED_TIME` is *database
+time*, so idle-class waits such as `DBMS_SESSION.SLEEP` are not counted (a 1 s sleep shows about 1 ms). That is Oracle's
+semantics, not a gateway quirk, and the app's footer says so. The query is not free either: on a small test pool each call costs about 100 ms of database CPU (it
+aggregates `v$sqlstats` and scans `v$sqlarea` once for the schema filter), more on a very large shared pool, and it is subject
+to the gateway's 10 s call timeout. It is on demand only (nothing polls it), and it hides itself by default. **Verified against Oracle Free 23ai (23.26.4)** by
+`scripts/oracle_top_sql_test.py` (below); other Oracle versions are untested.
+
+`backend/scripts/top_sql_lab.py` verifies the PostgreSQL side on a real throwaway cluster (32 checks): the "not installed" and "not
 preloaded" messages, a workload with known counts (400 lookups, 4 x 0.5 s sleeps, 600,000 rows, a spilling sort, updates)
 against every ordering and filter, the percentages, the privilege warning before and after `GRANT pg_read_all_stats`, and
 that an injection attempt through `order_by` or `database` is rejected or inert (`--dry-run` shows the plan).
+
+## Testing against a real Oracle (Docker)
+
+Three scripts exercise the Oracle code on a real database. **Use a test database**: they create sessions, and two of them
+create or kill things (each only ever touches objects it created itself, and says so in its `--dry-run` plan). All read
+credentials from the environment, never from arguments.
+
+| Script | Proves | Touches |
+|---|---|---|
+| `backend/scripts/pileup_oracle_test.py` | the `v$session` SQL, `DBMS_LOCK` blocking and the lock tree, directly and through the gateway | 4 tagged sessions, no objects |
+| `backend/scripts/oracle_top_sql_test.py` | Top SQL: every ordering, units, filters, parsing schema, the missing-grant message (a real ORA-00942), injection | one scratch table `LAB_TOPSQL_<id>` it drops again |
+| `backend/scripts/oracle_gateway_e2e.py` | all Oracle endpoints through a real gateway, and **kill** (`ALTER SYSTEM KILL SESSION`) with its dry run, confirm, 404 and audit log | one victim session it creates itself |
+
+A disposable Oracle Free server (the `slim-faststart` image is pre-initialized, so it is ready in seconds; about 6 GB on disk):
+
+```bash
+docker run -d --name mobile-dba-oracle -p 127.0.0.1:1521:1521 -e ORACLE_PASSWORD="$(openssl rand -base64 18)" gvenzl/oracle-free:slim-faststart
+docker logs mobile-dba-oracle 2>&1 | grep "DATABASE IS READY TO USE"      # then connect to service FREEPDB1 as SYS (SYSDBA)
+```
+
+Create the users as SYS (grants on `V_$` views need SYS, `SYSTEM` is not enough):
+
+```sql
+CREATE USER mdba IDENTIFIED BY "<password>";   -- the gateway user
+GRANT CREATE SESSION TO mdba;
+GRANT SELECT ON sys.v_$session TO mdba;  GRANT SELECT ON sys.v_$sql TO mdba;      GRANT SELECT ON sys.v_$sqlstats TO mdba;
+GRANT SELECT ON sys.v_$sqlarea TO mdba;  GRANT SELECT ON sys.v_$parameter TO mdba; GRANT EXECUTE ON sys.dbms_lock TO mdba;
+GRANT ALTER SYSTEM TO mdba;                     -- only if you want to test kill
+CREATE USER lab_app IDENTIFIED BY "<password>"; -- a workload schema
+GRANT CREATE SESSION, CREATE TABLE, UNLIMITED TABLESPACE TO lab_app;
+```
+
+```bash
+export ORACLE_DSN=127.0.0.1:1521/FREEPDB1 ORACLE_USER=mdba ORACLE_PASSWORD=... ORACLE_APP_USER=lab_app ORACLE_APP_PASSWORD=...
+cd backend && for s in pileup_oracle_test oracle_top_sql_test oracle_gateway_e2e; do .venv/bin/python scripts/$s.py --dry-run; done
+cd backend && .venv/bin/python scripts/oracle_top_sql_test.py --yes        # likewise the other two
+docker rm -f mobile-dba-oracle                                             # when done (the image stays cached)
+```
 
 ## Try it locally (no real database needed)
 
@@ -258,7 +311,7 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 | GET | `/api/targets/{id}/blocking` | blockers and blocked sessions (flat) |
 | GET | `/api/targets/{id}/wait-events?samples=5&interval_ms=200` | PostgreSQL: average active sessions by wait type/event, sampled (`samples * interval_ms <= 5000`); Oracle returns 501 |
 | GET | `/api/targets/{id}/replication` | PostgreSQL: standbys, replication slots and lag with a severity per item; works on a primary or a standby; Oracle returns 501 |
-| GET | `/api/targets/{id}/top-sql?order_by=total_time&limit=20&min_calls=1&include_monitoring=false&database=` | PostgreSQL: costliest statements from `pg_stat_statements`; `order_by` is one of `total_time, mean_time, calls, rows, reads, temp, wal`; Oracle returns 501 |
+| GET | `/api/targets/{id}/top-sql?order_by=total_time&limit=20&min_calls=1&include_monitoring=false&database=` | costliest statements: `pg_stat_statements` (PostgreSQL) or `v$sqlstats` (Oracle). `order_by`: `total_time, mean_time, calls, rows, reads, gets`, plus `cpu` (Oracle only) or `temp, wal` (PostgreSQL only; an unsupported one is a 422) |
 | GET | `/api/targets/{id}/lock-tree` | blocking chains as a nested tree (root blocker → who it blocks → …) |
 | POST | `/api/targets/{id}/sessions/{sid}/kill` | `{mode, confirm, dry_run}` |
 | PUT | `/api/devices` | register APNs device token `{token, sandbox}` |
@@ -266,6 +319,6 @@ cd ios && xcodegen generate && open MobileDBA.xcodeproj
 
 ## Roadmap
 
-1. Alert when a standby disappears (expected-standby list); Oracle: top SQL (`v$sqlstats`), wait classes and Data Guard lag
+1. Alert when a standby disappears (expected-standby list); Oracle: wait classes, Data Guard lag, RAC (`gv$`); test other Oracle versions (12c, 19c)
 2. Server-side proof of the Face ID approval (Secure Enclave key signs a kill challenge)
 3. Oracle RAC (`gv$session`), PG `pg_stat_statements`

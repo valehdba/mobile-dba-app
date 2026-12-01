@@ -17,7 +17,7 @@ struct TopSqlView: View {
         List {
             Section {
                 Picker("Order by", selection: $order) {
-                    ForEach(SqlOrder.allCases) { Text($0.label).tag($0) }
+                    ForEach(SqlOrder.supported(for: target.kind)) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
@@ -58,7 +58,9 @@ struct TopSqlView: View {
     }
 
     private func footerText(_ r: TopSql) -> String {
-        var parts = ["Normalized statements ($1, $2 …)"]
+        var parts = [r.source == "v$sqlstats"
+            ? "From v$sqlstats · elapsed time is database time (idle waits such as sleeps are not included) · statistics are kept while cursors stay in the shared pool · text is the first 1000 characters"
+            : "Normalized statements ($1, $2 …)"]
         if let s = r.statsSinceSeconds { parts.append("statistics since \(formatDuration(s)) ago") }
         if let e = r.evicted, e > 0 { parts.append("\(e) entries evicted: raise pg_stat_statements.max") }
         return parts.joined(separator: " · ")
@@ -92,9 +94,11 @@ struct StatementRow: View {
         case .meanTime: return formatMs(stat.meanMs)
         case .calls: return compactCount(stat.calls)
         case .rows: return compactCount(stat.rows)
-        case .reads: return formatBytes(stat.sharedReadBytes)
-        case .temp: return formatBytes(stat.tempBytes)
-        case .wal: return formatBytes(stat.walBytes)
+        case .reads: return stat.sharedReadBytes.map(formatBytes) ?? "-"
+        case .gets: return stat.logicalReads.map(compactCount) ?? "-"
+        case .cpu: return stat.cpuMs.map(formatMs) ?? "-"
+        case .temp: return stat.tempBytes.map(formatBytes) ?? "-"
+        case .wal: return stat.walBytes.map(formatBytes) ?? "-"
         }
     }
 
@@ -110,7 +114,7 @@ struct StatementRow: View {
                 Badge(text: stat.calls == 1 ? "1 call" : "\(compactCount(stat.calls)) calls", color: .blue)
                 Badge(text: "avg \(formatMs(stat.meanMs))", color: .teal)
                 if stat.pctOfTotalTime >= 1 { Badge(text: String(format: "%.0f%% of time", stat.pctOfTotalTime), color: .red) }
-                if stat.tempBytes > 0 { Badge(text: "spills", color: .orange) }
+                if (stat.tempBytes ?? 0) > 0 { Badge(text: "spills", color: .orange) }
             }
         }
         .padding(.vertical, 2)
@@ -128,16 +132,18 @@ struct StatementDetailView: View {
                 LabeledContent("Total time", value: formatMs(stat.totalMs))
                 LabeledContent("Share of all time", value: String(format: "%.1f%%", stat.pctOfTotalTime))
                 LabeledContent("Average", value: formatMs(stat.meanMs))
-                LabeledContent("Slowest call", value: formatMs(stat.maxMs))
-                LabeledContent("Std deviation", value: formatMs(stat.stddevMs))
+                if let cpu = stat.cpuMs { LabeledContent("CPU time", value: formatMs(cpu)) }
+                if let max = stat.maxMs { LabeledContent("Slowest call", value: formatMs(max)) }
+                if let sd = stat.stddevMs { LabeledContent("Std deviation", value: formatMs(sd)) }
             }
             Section("Rows and I/O") {
                 LabeledContent("Rows returned", value: stat.rows.formatted())
                 LabeledContent("Rows per call", value: stat.rowsPerCall.formatted(.number.precision(.fractionLength(0 ... 1))))
                 if let hit = stat.cacheHitPct { LabeledContent("Cache hit", value: String(format: "%.1f%%", hit)) }
-                LabeledContent("Read outside cache", value: formatBytes(stat.sharedReadBytes))
-                LabeledContent("Temp files", value: formatBytes(stat.tempBytes))
-                LabeledContent("WAL written", value: formatBytes(stat.walBytes))
+                if let b = stat.sharedReadBytes { LabeledContent("Read outside cache", value: formatBytes(b)) }
+                if let g = stat.logicalReads { LabeledContent("Logical reads", value: g.formatted()) }
+                if let b = stat.tempBytes { LabeledContent("Temp files", value: formatBytes(b)) }
+                if let b = stat.walBytes { LabeledContent("WAL written", value: formatBytes(b)) }
             }
             Section("Where") {
                 LabeledContent("User", value: stat.user ?? "-")

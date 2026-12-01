@@ -13,7 +13,7 @@ from app.alerts import run_poller
 from app.apns import ApnsClient, ApnsConfig
 from app.audit import AuditLog
 from app.config import Target, load_targets
-from app.db.base import Adapter, build_lock_tree, filter_blocking, filter_long_running
+from app.db.base import Adapter, UnsupportedOrder, build_lock_tree, filter_blocking, filter_long_running
 from app.db.oracle import OracleAdapter
 from app.db.postgres import PostgresAdapter
 from app.db.waits import summarize
@@ -222,9 +222,11 @@ def top_sql(
     include_monitoring: bool = False,
     database: str | None = Query(default=None, max_length=63),
 ) -> TopSql:
-    """Most expensive statements from pg_stat_statements (PostgreSQL). Query text is normalized ($1, $2 ...)."""
+    """Most expensive statements: pg_stat_statements (PostgreSQL) or v$sqlstats (Oracle). `database` is PostgreSQL only."""
     try:
         return adapter_for(t).top_sql(order_by, limit, min_calls, include_monitoring, database)
+    except UnsupportedOrder as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     except NotImplementedError:
         raise HTTPException(status_code=501, detail=f"top SQL is not available for {t.kind} yet")
     except Exception as exc:

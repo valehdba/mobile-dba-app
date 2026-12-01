@@ -5,6 +5,10 @@ from abc import ABC, abstractmethod
 from app.models import DBSession, LockNode, ReplicationStatus, TopSql
 
 
+class UnsupportedOrder(ValueError):
+    """A valid top-SQL ordering that this database engine cannot provide (e.g. WAL on Oracle)."""
+
+
 class Adapter(ABC):
     """One adapter per database engine. All methods are read-only except kill()."""
 

@@ -237,3 +237,21 @@ def test_top_sql_endpoint_params_validation_and_501(env):
     fake.top_sql = lambda *a: Adapter.top_sql(fake, *a)  # the default every non-PostgreSQL adapter has
     r = client.get("/api/targets/pg1/top-sql", headers=H("tok-bob"))
     assert r.status_code == 501 and "not available" in r.json()["detail"]
+
+
+def test_top_sql_accepts_new_orderings_and_maps_unsupported_to_422(env):
+    from app.db.base import UnsupportedOrder
+    from app.models import TopSql
+
+    client, fake, _ = env
+    fake.top_sql = lambda order_by, *a: TopSql(available=True, order_by=order_by, source="v$sqlstats")
+    for order in ("cpu", "gets"):  # valid API values (Oracle: cpu; both engines: gets)
+        r = client.get(f"/api/targets/pg1/top-sql?order_by={order}", headers=H("tok-bob"))
+        assert r.status_code == 200 and r.json()["order_by"] == order and r.json()["source"] == "v$sqlstats"
+
+    def unsupported(*a):
+        raise UnsupportedOrder("order_by 'wal' is not available for Oracle")
+
+    fake.top_sql = unsupported
+    r = client.get("/api/targets/pg1/top-sql?order_by=wal", headers=H("tok-bob"))
+    assert r.status_code == 422 and "not available for Oracle" in r.json()["detail"]

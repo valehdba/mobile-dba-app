@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import time
+from typing import get_args
 
 import psycopg
 from psycopg.rows import dict_row
 
 from app.config import Target
-from app.db.base import Adapter, link_blockers
+from app.db.base import Adapter, UnsupportedOrder, link_blockers
 from app.db.replication import build_status
-from app.models import DBSession, ReplicationStatus, StatementStat, TopSql
+from app.models import DBSession, OrderBy, ReplicationStatus, StatementStat, TopSql
 
 SESSIONS_SQL = """
 SELECT pid::text AS id,
@@ -97,6 +98,7 @@ ORDER_EXPR = {
     "calls": "calls",
     "rows": "rows",
     "reads": "shared_blks_read",
+    "gets": "(shared_blks_hit + shared_blks_read)",
     "temp": "(temp_blks_read + temp_blks_written)",
     "wal": "wal_bytes",
 }
@@ -121,6 +123,7 @@ SELECT queryid::text AS queryid,
            AS pct_of_total_time,
        (100 * shared_blks_hit::float8 / NULLIF(shared_blks_hit + shared_blks_read, 0))::float8 AS cache_hit_pct,
        (shared_blks_read * current_setting('block_size')::bigint)::bigint AS shared_read_bytes,
+       (shared_blks_hit + shared_blks_read)::bigint AS logical_reads,
        ((temp_blks_read + temp_blks_written) * current_setting('block_size')::bigint)::bigint AS temp_bytes,
        wal_bytes::bigint AS wal_bytes
   FROM pg_stat_statements
@@ -138,6 +141,10 @@ def fetch_top_sql(conn: psycopg.Connection, order_by: str, limit: int, min_calls
 
     `conn` must use dict_row. Raises KeyError for an order_by outside the whitelist.
     """
+    if order_by not in ORDER_EXPR:
+        if order_by in get_args(OrderBy):
+            raise UnsupportedOrder(f"order_by '{order_by}' is not available for PostgreSQL")
+        raise KeyError(order_by)  # not a known ordering at all: never reaches the SQL
     order = ORDER_EXPR[order_by]
     db = conn.execute("SELECT current_database() AS d").fetchone()["d"]
     if not conn.execute("SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'").fetchone():
