@@ -15,8 +15,8 @@ queries, find blocking chains, and (optionally) cancel/terminate a session.
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/04-lock-tree.png" width="230"><br><sub><b>Lock tree</b><br>root blocker and who waits on whom</sub></td>
-    <td align="center"><img src="docs/screenshots/05-session-detail.png" width="230"><br><sub><b>Session detail</b><br>dry run, then Face ID-approved cancel/terminate</sub></td>
-    <td align="center"><img src="docs/screenshots/06-kill-confirm.png" width="230"><br><sub><b>Kill confirmation</b><br>nothing runs until you confirm</sub></td>
+    <td align="center"><img src="docs/screenshots/05-session-detail.png" width="230"><br><sub><b>Session detail</b><br>the exact SQL to read and copy, dry run, Face ID-approved cancel/terminate</sub></td>
+    <td align="center"><img src="docs/screenshots/06-kill-confirm.png" width="230"><br><sub><b>Kill confirmation</b><br>the statement is shown again; nothing runs until you confirm</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/07-wait-events.png" width="230"><br><sub><b>Wait events</b><br>average active sessions by wait type</sub></td>
