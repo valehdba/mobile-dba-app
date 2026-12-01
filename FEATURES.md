@@ -1,0 +1,79 @@
+# Feature ideas
+
+One list, built one at a time, top to bottom unless the priority changes. Status: `todo`, `doing`, `done`, `parked` (needs a decision or a server).
+
+Add an idea by appending a row and a section below it; the owner of the idea is noted in the table.
+
+| # | Idea | Engines | Status | From |
+|---|---|---|---|---|
+| F1 | Session state filter: a combobox to show All / Active / Inactive / Idle in transaction | PG, Oracle | done | Valeh |
+| F2 | Database log viewer: `tail -f` style live follow, and search | PG, Oracle | done | Valeh |
+| F3 | Session search and sort: by user, program, database, SQL text; sort by duration / state / user | PG, Oracle | todo | proposed |
+| F4 | Status on the databases list: a health dot per saved database (reachable, worst issue) | PG, Oracle | todo | proposed |
+| F5 | PostgreSQL health overview: connections vs `max_connections`, transaction ID wraparound age, archiver failures, slot lag, cache hit, longest transaction | PG | todo | proposed |
+| F6 | PostgreSQL storage: biggest databases and tables, dead tuples / vacuum needs, unused indexes | PG | todo | proposed |
+| F7 | Oracle Data Guard lag and ASM disk group usage | Oracle | todo | proposed |
+| F8 | Execution plan for a statement (`DBMS_XPLAN.DISPLAY_CURSOR` by SQL_ID; `EXPLAIN` without running it on PG) | PG, Oracle | todo | proposed |
+| F9 | Auto-refresh (5 / 10 / 30 s) on the session lists, with a pause switch | PG, Oracle | todo | proposed |
+| F10 | Share a snapshot: copy sessions or the lock tree as text for a ticket or chat | PG, Oracle | todo | proposed |
+| F11 | Optional app lock: Face ID when the app opens | both | todo | proposed |
+| F12 | Azerbaijani and Turkish interface | both | todo | proposed |
+| F13 | iPad and landscape layout | both | todo | proposed |
+| F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | parked | proposed |
+
+## Definition of done (every feature)
+
+1. **Read-only by default.** Anything that changes a database sits behind a per-database switch in its settings, shows the exact SQL first (copyable),
+   asks for confirmation, and asks for Face ID. Names and numbers that become SQL are validated.
+2. **Pure logic is unit-tested** (thresholds, parsing, filters), with the bad inputs as well as the good ones.
+3. **Verified against a real database**, not only mocks: a throwaway PostgreSQL (`initdb`) and the Oracle Free container. What could not be tested says so
+   in the README.
+4. **A UI test** drives the screen end to end on the Simulator and saves dark-theme screenshots.
+5. **README** describes it, with the privileges it needs, and the screenshots are added.
+6. Privilege problems produce a message that says which grant is missing, never a raw driver error.
+
+---
+
+## F1. Session state filter
+
+A menu on the session lists to choose which sessions to see.
+
+- **All**: everything.
+- **Active**: running something right now (`active`).
+- **Inactive**: connected and idle, not inside a transaction (`idle` on PostgreSQL, `INACTIVE` on Oracle).
+- **Idle in transaction** (PostgreSQL): holding a transaction open while doing nothing, the usual cause of blocked vacuum and lock pile-ups.
+
+The menu shows a count next to each choice and keeps the choice while the screen is open. It applies to the All and Blocking lists
+(Long is already active / idle-in-transaction by definition, and the Tree shows only blocking chains).
+
+## F2. Database log viewer
+
+Read the database's log from the phone, like `tail -n 100 -f`, and search it.
+
+- **PostgreSQL**: the server log files. `pg_ls_logdir()` lists them (newest first) and `pg_read_binary_file()` reads them, so the account needs `pg_monitor`
+  (listing) and `pg_read_server_files` (reading), or superuser. If `logging_collector` is off there are no files and the screen says so.
+- **Oracle**: the alert log through `v$diag_alert_ext` (every message, not just errors), which needs `SELECT` on `sys.v_$diag_alert_ext`.
+- **Last N lines**: 100 by default, 500 or 1000 on request.
+- **Follow**: new lines are fetched every 2 seconds and appended; the view stays at the bottom unless you scroll up. Rotation of the file is handled.
+- **Search**: filters the lines on screen as you type (case-insensitive, with a match count), and *Search the whole log* looks further back
+  (PostgreSQL: backwards through the file in chunks, up to a cap; Oracle: on the server).
+- **Levels**: errors and warnings are coloured, and a switch limits the view to them.
+- Copy the visible lines.
+
+Out of scope: downloading whole log files, trace files, and the listener log.
+
+---
+
+## Parked: F14 bulk actions
+
+Ending many sessions at once is the most dangerous thing the app could do. It needs its own design (preview the exact list and the exact SQL, a cap on how many,
+a second confirmation) before any code.
+
+---
+
+## Done notes
+
+- **F1**: `SessionFilter.swift`, menu on the All and Blocking lists. Checked on a PostgreSQL with one session in each state (UI test `testSessionStateFilterMenu`).
+- **F2**: `LogViewer.swift` (parsing, severity, search, buffer), `PostgresLog.swift`, `OracleLog.swift`, `LogViewerView.swift`. Checked on PostgreSQL 18 (list, tail,
+  follow, truncation reset, rotation notice, plain-text search, refused path tricks, both grant hints) and Oracle Free 23ai (tail, follow with a real `KILL SESSION`
+  record, case-insensitive search). Left out on purpose: trace files, the listener log, downloading whole files.

@@ -50,6 +50,26 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td></td>
     <td></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/23-oracle-health.png" width="230"><br><sub><b>Oracle: Health</b><br>what needs attention, worst first</sub></td>
+    <td align="center"><img src="docs/screenshots/24-oracle-health-limits.png" width="230"><br><sub><b>Limits</b><br>sessions, processes, recovery area</sub></td>
+    <td align="center"><img src="docs/screenshots/25-oracle-alert-log.png" width="230"><br><sub><b>Alert log</b><br>ORA- / TNS- errors, newest first</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/26-oracle-accounts.png" width="230"><br><sub><b>Accounts</b><br>locked, expired and expiring</sub></td>
+    <td align="center"><img src="docs/screenshots/27-oracle-long-operations.png" width="230"><br><sub><b>Long operations</b><br>running jobs with progress</sub></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/28-session-state-filter.png" width="230"><br><sub><b>Session state filter</b><br>All / Active / Inactive / Idle in transaction</sub></td>
+    <td align="center"><img src="docs/screenshots/29-log-viewer.png" width="230"><br><sub><b>Log viewer</b><br>PostgreSQL server log, newest at the bottom</sub></td>
+    <td align="center"><img src="docs/screenshots/30-log-search.png" width="230"><br><sub><b>Search the whole log</b><br>matches highlighted, newest first</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/31-log-oracle-alert-log.png" width="230"><br><sub><b>Oracle alert log</b><br>the same viewer, from v$diag_alert_ext</sub></td>
+    <td></td>
+    <td></td>
+  </tr>
 </table>
 
 ## How it works
@@ -92,18 +112,81 @@ so there is no libpq or Oracle client to install. The database must be reachable
 
 | Screen | PostgreSQL | Oracle |
 |---|---|---|
-| Sessions: All / Long / Blocking / Tree | `pg_stat_activity`, `pg_blocking_pids()` | `v$session` |
-| Wait events | sampled average active sessions by wait type | not available |
+| Sessions: All / Long / Blocking / Tree, with a state filter | `pg_stat_activity`, `pg_blocking_pids()` | `v$session` |
+| Database log: tail, follow, search | the server log files (`pg_ls_logdir()`, `pg_read_binary_file()`) | the alert log (`v$diag_alert_ext`) |
+| Wait events | sampled average active sessions by wait type | sampled from `v$session`, by wait class (`CPU` when not waiting) |
 | Replication | standbys, slots, lag, severities | not available |
 | Top SQL | `pg_stat_statements` | `v$sqlstats` |
 | Tablespaces: usage chart, grow a datafile, add a datafile | not available | `dba_tablespaces`, `dba_data_files`, `dba_free_space`, `dba_temp_files` |
+| Health: instance, limits, recovery area, archiving | not available | `v$instance`, `v$database`, `v$resource_limit`, `v$recovery_file_dest`, `v$archive_dest` |
+| Alert log errors | not available | `v$diag_alert_ext` |
+| RMAN backups | not available | `v$rman_backup_job_details` |
+| Long operations | not available | `v$session_longops` |
+| Locked and expiring accounts | not available | `dba_users` |
 
 The analysis (lock tree, filters, wait summary, replication severity, Oracle row mapping) is Swift code ported from the Python in
 `backend/app/db` and checked against it (see Tests).
 
+### Session state filter
+
+On the **All** and **Blocking** lists, the *Show* menu picks which sessions to see, with a count next to each choice: **All**, **Active** (running
+something right now), **Inactive** (connected and idle, not in a transaction) and, on PostgreSQL, **Idle in transaction** (holding a transaction
+open while doing nothing: the usual cause of blocked vacuum and lock pile-ups). If the filter hides everything, the screen says how many sessions
+it is hiding. Long is already active / idle-in-transaction by definition, and the Tree shows blocking chains only, so the menu is not shown there.
+
+### Database log viewer (document icon in the toolbar)
+
+Reads the database's log from the phone, like `tail -n 100 -f`, and searches it.
+
+- **Tail**: the last 100 lines (500 or 1000 from the menu), opening at the newest. Warnings and errors are orange, `FATAL` / `PANIC` and the
+  serious ORA- errors red; a statement that spans lines stays one entry.
+- **Follow** (play button): fetches what was appended every 2 seconds and keeps the newest line in view. Pause it to read. If the file is
+  truncated it starts again from a fresh tail; if PostgreSQL rotates to a new file a banner offers to switch; a burst larger than one read says
+  how much it skipped; a failed poll shows a notice without clearing the screen.
+- **Search**: the field filters the lines on screen as you type (case-insensitive, matches highlighted, with a count), and *Search the whole log*
+  goes further back: PostgreSQL reads the file backwards in 1 MiB steps (up to 32 MiB, stopping at 200 matches), Oracle searches on the server.
+  Text is matched literally, so `%`, `/`, `(`, `*` are just characters.
+- **Menu**: choose the file (PostgreSQL lists them newest first), the number of lines, *Warnings and errors only*, and copy the visible lines.
+
+PostgreSQL needs `logging_collector = on` (otherwise there are no files and the screen says so), `pg_monitor` to list the files and
+`pg_read_server_files` (or a superuser) to read them. A file name is only ever taken from `pg_ls_logdir()`, never from input, so a path
+cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v_$diag_alert_ext`. In a pluggable database you see only that
+PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
+truncation, partial last lines, multi-byte text and refused path tricks.
+
 ### Lock tree
 
 Blocking chains as a nested tree: the root blocker, who it blocks, who waits on those. The root is the session you would terminate.
+
+### Oracle health (heart icon in an Oracle database's toolbar)
+
+An overview that starts with **what needs attention, worst first**, then the instance (status, open mode, role, archive log mode, uptime),
+the limits, and links to four more checks. Every rule is a fixed, unit-tested threshold:
+
+| Check | Warning | Critical |
+|---|---|---|
+| Instance / database state | | not OPEN, or only mounted |
+| Sessions, processes | >= 80 % of the limit | >= 90 % |
+| Recovery area (reclaimable space counts as free) | >= 85 % | >= 95 % (archiving stops at 100 %: ORA-19809, then ORA-00257) |
+| Archive destination | | any destination in ERROR (the archiver is failing now) |
+| Archive log mode off on a primary | yes | |
+| Last successful RMAN backup | older than 2 days, or none recorded | older than 7 days |
+
+- **Alert log errors**: ORA- and TNS- messages of the last hour, 24 hours or 7 days, newest first. Internal errors (ORA-00600, ORA-07445) and
+  a full recovery area are marked critical. Connected to a **pluggable database** you only see that PDB's own messages; instance-wide
+  errors (storage, archiving, crashes) are logged for the container database, so the screen says so and you connect to the root service
+  to see them.
+- **RMAN backups**: the latest 30 jobs with status, type, start, duration and size (failed jobs red). Backups made with other tools do not show.
+- **Long operations**: what `v$session_longops` is tracking and that made progress in the last 5 minutes, with a progress bar and an estimate.
+- **Accounts**: locked, expired (and in grace) accounts and passwords expiring within 7 days, Oracle-maintained users left out. It never
+  changes an account: a locked one shows `ALTER USER "X" ACCOUNT UNLOCK;` to copy and run where you administer the database.
+- **Wait events** (chart icon) now works for Oracle too, sampled from `v$session` by wait class: row-lock waits show as *Application*.
+
+Privileges: `SELECT_CATALOG_ROLE` covers all of it **except the alert log**, which needs `GRANT SELECT ON sys.v_$diag_alert_ext` (the view
+is granted to `DBA` only). Limits in a pluggable database: `v$resource_limit` is empty there, so sessions and processes are counted from
+`v$session` / `v$process` against the instance parameters, and the screen says so. All of this is read-only. Verified against Oracle Free
+23ai, including a real archiver failure (ORA-19809 / ORA-00257), row-lock waits, locked/expired accounts and a registered long operation.
+The slim test image has no RMAN, so non-empty backup jobs are checked through the row mapping only, not against real RMAN output.
 
 ### Tablespaces (Oracle)
 
@@ -206,7 +289,7 @@ that script and rerun it to change the icon.
 |---|---|
 | Swift unit tests (analysis port vs Python, saved-database compatibility, kill script) | `xcodebuild test -project ios/MobileDBA.xcodeproj -scheme MobileDBA -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:MobileDBATests` |
 | Python unit tests (the reference logic) | `cd backend && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m pytest` |
-| Direct drivers against REAL servers | the same `xcodebuild test`, with `TEST_RUNNER_DIRECT_PG_HOST/PORT/DB/USER/PASSWORD` and/or `TEST_RUNNER_DIRECT_ORA_HOST/PORT/SERVICE/USER/PASSWORD` (plus `..._LOW_USER/LOW_PASSWORD`, `..._ORA_SYS_PASSWORD` for the SYSDBA test, and `..._ORA_SCRATCH_TS` / `..._ORA_BIGFILE_TS`: a SMALLFILE and a BIGFILE scratch tablespace the tablespace tests grow); skipped when unset |
+| Direct drivers against REAL servers | the same `xcodebuild test`, with `TEST_RUNNER_DIRECT_PG_HOST/PORT/DB/USER/PASSWORD` and/or `TEST_RUNNER_DIRECT_ORA_HOST/PORT/SERVICE/USER/PASSWORD` (plus `..._LOW_USER/LOW_PASSWORD`, `..._ORA_SYS_PASSWORD` for the SYSDBA test, and `..._ORA_SCRATCH_TS` / `..._ORA_BIGFILE_TS`: a SMALLFILE and a BIGFILE scratch tablespace the tablespace tests grow, and `..._ORA_EXPECT_FRA` / `..._EXPECT_ACCOUNT_PROBLEMS` / `..._EXPECT_LOCK_TABLE` / `..._EXPECT_ALERT_ERRORS`, which switch on the health tests that need a recovery area, problem accounts, `mdba.t_lock` or alert-log errors in the database); `..._PG_LOGGING` (the PostgreSQL log tests: `logging_collector` on) and `..._ORA_EXPECT_ALERT_LOG` (the Oracle alert log tests); skipped when unset |
 | The whole app, end to end in the Simulator | `scripts/direct_e2e.sh` (below) |
 
 **Cross-language equivalence.** `backend/scripts/make_swift_fixtures.py` runs the real Python functions over seeded random inputs and
@@ -227,6 +310,7 @@ DIRECT_ORA_HOST=... DIRECT_ORA_PORT=1521 DIRECT_ORA_SERVICE=FREEPDB1 DIRECT_ORA_
 
 The Tablespaces screen has its own UI test on a real Oracle (`DirectAccessTests/testOracleTablespaces`: list, chart, then grow a datafile and
 add one on a scratch SMALLFILE tablespace); it needs `TEST_RUNNER_DIRECT_ORA_*` plus `..._SCRATCH_TS` and `..._SHOW_TS`.
+The Oracle health screens have one too (`testOracleHealthScreens`, as SYS AS SYSDBA with `..._ORA_SYS_PASSWORD`; it checks the overview names a failing archiver when `..._EXPECT_ISSUE` is set).
 
 ### Lock pile-up scripts (PostgreSQL and Oracle)
 
