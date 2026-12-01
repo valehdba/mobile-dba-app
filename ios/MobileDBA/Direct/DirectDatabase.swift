@@ -81,12 +81,14 @@ enum BackendError: LocalizedError {
     case unsupported(String)
     case timeout(Double)
     case invalid(String)
+    case privilege(String)   // connected, but a grant is missing; the message says which
 
     var errorDescription: String? {
         switch self {
         case let .unsupported(what): return what
         case let .timeout(s): return "The database did not answer within \(Int(s)) seconds."
         case let .invalid(what): return what
+        case let .privilege(what): return what
         }
     }
 }

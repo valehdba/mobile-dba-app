@@ -13,7 +13,8 @@ extension OracleDirect {
       FROM v$instance i CROSS JOIN v$database d
     """
 
-    static func health(_ db: DirectDatabase, password: String) async throws -> InstanceHealth {
+    /// `full: false` skips the two dictionary scans (invalid objects, problem accounts), which can be slow on a big database: the status dot uses that.
+    static func health(_ db: DirectDatabase, password: String, full: Bool = true) async throws -> InstanceHealth {
         do {
             return try await withConnection(db, password: password) { conn in
                 let row = try await rows(conn, instanceSQL).first
@@ -65,14 +66,14 @@ extension OracleDirect {
                     uptimeSeconds: try r["UPTIME_SECONDS"].decode(Double.self), databaseName: try r["DB_NAME"].decode(String.self),
                     openMode: try r["OPEN_MODE"].decode(String.self), role: try r["DB_ROLE"].decode(String.self), logMode: try r["LOG_MODE"].decode(String.self),
                     sessions: lim["sessions"], processes: lim["processes"], recoveryArea: await recoveryArea(),
-                    invalidObjects: await count("SELECT COUNT(*) AS N FROM dba_objects WHERE status = 'INVALID' AND oracle_maintained = 'N'"),
-                    problemAccounts: await count("SELECT COUNT(*) AS N FROM dba_users WHERE oracle_maintained = 'N' AND (account_status <> 'OPEN' OR expiry_date < SYSDATE + 7)"),
+                    invalidObjects: full ? await count("SELECT COUNT(*) AS N FROM dba_objects WHERE status = 'INVALID' AND oracle_maintained = 'N'") : nil,
+                    problemAccounts: full ? await count("SELECT COUNT(*) AS N FROM dba_users WHERE oracle_maintained = 'N' AND (account_status <> 'OPEN' OR expiry_date < SYSDATE + 7)") : nil,
                     lastBackupAgeSeconds: (try? backupRow?["AGE"].decode(Double?.self)) ?? nil,
                     backupsReadable: backupRow != nil,
                     archiveErrors: await archiveErrors())
             }
         } catch where isMissingPrivilege(error) {
-            throw BackendError.invalid(healthGrantHint)
+            throw BackendError.privilege(healthGrantHint)
         }
     }
 

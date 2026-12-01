@@ -26,6 +26,8 @@ protocol Backend: Sendable {
     func logTail(file: String, lines: Int) async throws -> LogChunk
     func logFollow(file: String, after: LogCursor, tailLines: Int) async throws -> LogChunk
     func logSearch(file: String, query: String, limit: Int) async throws -> LogSearchResult
+    /// The quick check behind the dot on the home list. Never throws: a failure is the answer.
+    func status() async -> DatabaseStatus
 }
 
 /// Straight from the phone to the database. Each call opens a short-lived connection (sessions are cheap to list and this keeps
@@ -158,6 +160,20 @@ struct DirectBackend: Backend {
         }
     }
 
+    func status() async -> DatabaseStatus {
+        do {
+            let issues: [HealthIssue]
+            if db.kind == .oracle {
+                issues = OracleHealth.assess(try await guarded(seconds: 20) { try await OracleDirect.health(self.db, password: self.password, full: false) })
+            } else {
+                issues = PostgresHealth.assess(try await guarded(seconds: 20) { try await PostgresHealth.quick(self.db, password: self.password) })
+            }
+            return DatabaseStatus(kind: .checked, issues: issues, checkedAt: Date())
+        } catch {
+            return DatabaseStatus.from(error: error)
+        }
+    }
+
     /// For the "Test connection" button: what the role can and cannot do.
     func test() async throws -> String {
         try await guarded {
@@ -193,6 +209,7 @@ enum DirectErrors {
     }
 
     static func describe(_ error: Error) -> String {
+        if let e = error as? BackendError { return e.localizedDescription }
         if let e = error as? PSQLError {
             if let message = e.serverInfo?[.message] {
                 var text = "PostgreSQL says: \(message)"

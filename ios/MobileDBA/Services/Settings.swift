@@ -74,4 +74,5 @@ struct MissingBackend: Backend {
     func logTail(file: String, lines: Int) async throws -> LogChunk { throw gone }
     func logFollow(file: String, after: LogCursor, tailLines: Int) async throws -> LogChunk { throw gone }
     func logSearch(file: String, query: String, limit: Int) async throws -> LogSearchResult { throw gone }
+    func status() async -> DatabaseStatus { DatabaseStatus(kind: .unreachable("This database was removed."), checkedAt: Date()) }
 }
