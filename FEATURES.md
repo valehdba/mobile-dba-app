@@ -19,6 +19,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F11 | Optional app lock: Face ID when the app opens | both | todo | proposed |
 | F12 | Azerbaijani and Turkish interface | both | todo | proposed |
 | F13 | iPad and landscape layout | both | todo | proposed |
+| F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
 | F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | parked | proposed |
 
 ## Definition of done (every feature)
@@ -89,3 +90,6 @@ a second confirmation) before any code.
 - **F5**: `PostgresFullHealth.swift` (model, rules, queries), `PostgresHealthView.swift`; the quick rules from F4 are reused unchanged. Added on top: oldest open transaction, orphaned prepared transactions,
   dead rows per table, cache hit, deadlocks, autovacuum off, replication (the existing Replication check), WAL size, a note when the user cannot see everyone's sessions. Checked on a normal server and a deliberately
   broken one (autovacuum off, failing archiver, 30,000 dead rows, an orphaned prepared transaction, an inactive slot) and with a restricted role. **Left for F6:** table and database sizes, bloat estimates, unused indexes.
+- **F15**: `DatabaseGroups.swift` (names, ordering, rename/merge, delete, the header summary), `Settings` (groups, order and folded state, with an injectable store so tests never touch real data), grouped home list, the Group field and `GroupsView`. Found by the real-UI test and fixed: a plain button
+  ignores empty space, so folding only worked when tapping the text; the whole header row is tappable now. Checked on two real PostgreSQL servers (healthy / failing archiver) and a dead port: group order, membership by position, each
+  group's status, folding, rename, delete, and that the databases survive a group delete. Not tested: drag-reordering through the UI (the move logic is unit-tested, including saving and reloading).

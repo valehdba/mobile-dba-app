@@ -80,6 +80,14 @@ Dark theme. The PostgreSQL screens run against the [demo lab](#try-it-locally-no
     <td align="center"><img src="docs/screenshots/36-postgresql-health-vacuum.png" width="230"><br><sub><b>Dead rows, transactions</b><br>the figures behind it</sub></td>
     <td align="center"><img src="docs/screenshots/37-postgresql-health-ok.png" width="230"><br><sub><b>A healthy server</b><br>says so</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/38-groups-home.png" width="230"><br><sub><b>Groups</b><br>Production, Staging ... each with its worst status</sub></td>\n    <td align="center"><img src="docs/screenshots/39-groups-folded.png" width="230"><br><sub><b>A folded group</b><br>only its header and status stay</sub></td>\n    <td align="center"><img src="docs/screenshots/40-groups-manage.png" width="230"><br><sub><b>Manage groups</b><br>rename, merge, reorder, delete</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/41-group-field.png" width="230"><br><sub><b>Group field</b><br>type a name or pick an existing group</sub></td>
+    <td></td>
+    <td></td>
+  </tr>
 </table>
 
 ## How it works
@@ -136,6 +144,19 @@ so there is no libpq or Oracle client to install. The database must be reachable
 
 The analysis (lock tree, filters, wait summary, replication severity, Oracle row mapping) is Swift code ported from the Python in
 `backend/app/db` and checked against it (see Tests).
+
+### Groups
+
+Give a database a **group** ("Production", "Staging", "Customers A" ...) in its settings: type a name, or tap the folder icon to pick one that exists.
+The home list then has a section per group, each with its count and its **worst status** ("1 critical · 1 unreachable", "All healthy"); databases with no
+group are listed under *Ungrouped*. Tap a group's header to fold it (its status stays visible; the folded state is remembered). Without any group the
+list looks exactly as before.
+
+- Group names ignore case ("production" joins "Production" and keeps the first spelling), are tidied (extra spaces collapsed, at most 40 characters) and may contain any letters.
+- Databases inside a group are sorted by name; the groups are alphabetical until you order them.
+- **Settings > Databases > Manage groups**: tap a group to rename it (a name that already exists merges the two; a renamed group keeps its place and stays folded),
+  *Edit* to drag the groups into the order you want, swipe to delete. Deleting a group never deletes a database: its databases just become ungrouped.
+- Groups are stored on the phone with the databases (no password is involved).
 
 ### Status on the databases list
 
