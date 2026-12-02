@@ -11,8 +11,10 @@ struct MetricSample: Codable, Equatable, Sendable {
     var waiting: Int?            // active sessions that are waiting on something other than being idle
     var cacheHits: Int64?        // cumulative counters since the server started: only the CHANGE between two samples means anything
     var cacheReads: Int64?
+    var sizeBytes: Int64?        // F31: the total size of the databases; goes to the 60-day size series, not the 24-hour charts
+    var sizeWholeServer: Bool?   // false: only the database the phone connects to could be sized
 
-    private enum CodingKeys: String, CodingKey { case time = "t", connections = "c", maxConnections = "m", waiting = "w", cacheHits = "h", cacheReads = "r" }
+    private enum CodingKeys: String, CodingKey { case time = "t", connections = "c", maxConnections = "m", waiting = "w", cacheHits = "h", cacheReads = "r", sizeBytes = "b", sizeWholeServer = "a" }
 }
 
 enum History {
@@ -122,19 +124,25 @@ final class HistoryStore: ObservableObject {
 
     @Published private(set) var revision = 0               // views redraw when it changes
     private var data: [String: [MetricSample]] = [:]
+    private var sizes: [String: [SizePoint]] = [:]            // F31: the size of the databases, one point about every half hour, 60 days
     private let url: URL?
+    private let sizeURL: URL?
+    private let sizeSpacing: TimeInterval
     private let minSpacing: TimeInterval
     private let defaults: UserDefaults
     private let writer = DispatchQueue(label: "history.writer", qos: .utility)     // one at a time: two saves must not finish out of order
 
     init(url: URL? = HistoryStore.defaultURL(), defaults: UserDefaults = .standard, minSpacing: TimeInterval? = nil) {
         self.url = url
+        self.sizeURL = url.map { $0.deletingLastPathComponent().appendingPathComponent($0.deletingPathExtension().lastPathComponent + "-size.json") }
         self.defaults = defaults
         #if DEBUG
         let override = defaults.double(forKey: "historySpacing")         // UI tests: samples seconds apart instead of a minute
         self.minSpacing = minSpacing ?? (override > 0 ? override : History.minSpacing)
+        self.sizeSpacing = defaults.double(forKey: "sizeSpacing") > 0 ? defaults.double(forKey: "sizeSpacing") : SizeSeries.minSpacing
         #else
         self.minSpacing = minSpacing ?? History.minSpacing
+        self.sizeSpacing = SizeSeries.minSpacing
         #endif
         load()
     }
@@ -145,12 +153,45 @@ final class HistoryStore: ObservableObject {
     }
 
     func samples(_ id: UUID) -> [MetricSample] { data[id.uuidString] ?? [] }
+    func sizePoints(_ id: UUID) -> [SizePoint] { sizes[id.uuidString] ?? [] }
     var sampleCount: Int { data.values.reduce(0) { $0 + $1.count } }
+    var sizePointCount: Int { sizes.values.reduce(0) { $0 + $1.count } }
 
-    /// The size of the file, for the Settings line.
+    /// The size of the files, for the Settings line.
     var fileBytes: Int {
-        guard let url, let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else { return 0 }
-        return (attrs[.size] as? Int) ?? 0
+        [url, sizeURL].compactMap { $0 }.reduce(0) { total, u in
+            total + (((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? Int) ?? 0)
+        }
+    }
+
+    #if DEBUG
+    /// UI tests: replaces the series with five days of steady growth (from 20 GiB) that never happened, ending where the newest real reading was.
+    func seedSizesForTesting(_ id: UUID, perDayBytes: Double) {
+        guard let last = sizes[id.uuidString]?.last else { return }
+        let base: Int64 = 20 * 1_073_741_824
+        sizes[id.uuidString] = stride(from: 20, through: 0, by: -1).map { k in
+            let age = Double(k) * 6 * 3600
+            return SizePoint(time: last.time.addingTimeInterval(-age), bytes: base + Int64(perDayBytes * (5 * 86_400 - age) / 86_400))
+        }
+        revision += 1
+        saveSizes()
+    }
+    #endif
+
+    /// F31: this database's forecast, judged by its own limits.
+    func forecast(_ db: DirectDatabase, now: Date = Date()) -> SpaceForecast {
+        let l = db.limits.clamped
+        return SpaceForecast.estimate(sizePoints(db.id), capacityBytes: l.spaceGiB > 0 ? Int64(l.spaceGiB) * 1_073_741_824 : nil, now: now)
+    }
+
+    /// The status with the forecast's finding added (when a space limit is set and the growth says it will run out soon).
+    func withForecast(_ status: DatabaseStatus, for db: DirectDatabase, now: Date = Date()) -> DatabaseStatus {
+        guard db.kind == .postgres, db.limits.spaceGiB > 0, case .checked = status.kind else { return status }
+        let extra = SpaceForecast.issues(forecast(db, now: now), limits: db.limits)
+        guard !extra.isEmpty else { return status }
+        var s = status
+        s.issues = (s.issues + extra).sorted { $0.severity > $1.severity }
+        return s
     }
 
     func isDue(_ id: UUID, now: Date = Date()) -> Bool {
@@ -159,6 +200,11 @@ final class HistoryStore: ObservableObject {
 
     func record(_ sample: MetricSample, for id: UUID) {
         guard HistoryStore.enabled(defaults) else { return }
+        if let bytes = sample.sizeBytes {
+            let before = sizes[id.uuidString] ?? []
+            let after = SizeSeries.appending(SizePoint(time: sample.time, bytes: bytes, wholeServer: sample.sizeWholeServer ?? true), to: before, minSpacing: sizeSpacing)
+            if after != before { sizes[id.uuidString] = after; revision += 1; saveSizes() }
+        }
         let before = data[id.uuidString] ?? []
         let after = History.appending(sample, to: before, minSpacing: minSpacing)
         guard after != before else { return }
@@ -168,25 +214,43 @@ final class HistoryStore: ObservableObject {
     }
 
     /// Forget one database's history (it was deleted) or all of it.
-    func remove(_ id: UUID) { if data.removeValue(forKey: id.uuidString) != nil { revision += 1; save() } }
-    func clear() { data = [:]; revision += 1; save() }
+    func remove(_ id: UUID) {
+        let a = data.removeValue(forKey: id.uuidString) != nil, b = sizes.removeValue(forKey: id.uuidString) != nil
+        if a || b { revision += 1; save(); saveSizes() }
+    }
+    func clear() { data = [:]; sizes = [:]; revision += 1; save(); saveSizes() }
 
     /// Forget the history of databases that are no longer saved.
     func keepOnly(_ ids: Set<UUID>) {
         let keep = Set(ids.map(\.uuidString))
         let drop = data.keys.filter { !keep.contains($0) }
-        guard !drop.isEmpty else { return }
+        let dropSizes = sizes.keys.filter { !keep.contains($0) }
+        guard !drop.isEmpty || !dropSizes.isEmpty else { return }
         for k in drop { data[k] = nil }
+        for k in dropSizes { sizes[k] = nil }
         revision += 1
-        save()
+        save(); saveSizes()
     }
 
     // MARK: file
 
     private func load() {
-        guard let url, let raw = try? Data(contentsOf: url) else { return }
         let d = JSONDecoder(); d.dateDecodingStrategy = .secondsSince1970
+        if let sizeURL, let raw = try? Data(contentsOf: sizeURL) { sizes = (try? d.decode([String: [SizePoint]].self, from: raw)) ?? [:] }
+        guard let url, let raw = try? Data(contentsOf: url) else { return }
         data = (try? d.decode([String: [MetricSample]].self, from: raw)) ?? [:]       // a damaged file is a fresh start, never a crash
+    }
+
+    private func saveSizes() {
+        guard let sizeURL else { return }
+        let e = JSONEncoder(); e.dateEncodingStrategy = .secondsSince1970
+        guard let raw = try? e.encode(sizes) else { return }
+        writer.async {
+            try? raw.write(to: sizeURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var u = sizeURL
+            var values = URLResourceValues(); values.isExcludedFromBackup = true
+            try? u.setResourceValues(values)
+        }
     }
 
     private func save() {

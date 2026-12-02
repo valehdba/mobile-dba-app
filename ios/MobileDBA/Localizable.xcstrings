@@ -7584,6 +7584,134 @@
           }
         }
       }
+    },
+    "Set how much space the databases may use (edit the database, Alert limits) to see when it runs out.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nə vaxt bitəcəyini görmək üçün bazaların istifadə edə biləcəyi yeri təyin edin (bazanı redaktə edin, Xəbərdarlıq limitləri)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne zaman biteceğini görmek için veritabanlarının kullanabileceği alanı belirleyin (veritabanını düzenleyin, Uyarı limitleri)."
+          }
+        }
+      }
+    },
+    "The total size of the databases, about every half hour, kept 60 days on this phone. Growth is the median pace of the last two weeks, so a one-off load or purge does not distort it; the forecast is a range, not a date. It counts the databases, not the disk.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazaların ümumi ölçüsü, təxminən yarım saatdan bir, bu telefonda 60 gün saxlanır. Artım son iki həftənin median sürətidir, ona görə birdəfəlik yükləmə və ya təmizləmə onu pozmur; proqnoz tarix deyil, aralıqdır. Disk yox, bazalar sayılır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanlarının toplam boyutu, yaklaşık yarım saatte bir, bu telefonda 60 gün saklanır. Büyüme son iki haftanın medyan hızıdır, bu yüzden tek seferlik bir yükleme veya temizlik onu bozmaz; tahmin bir tarih değil, bir aralıktır. Disk değil, veritabanları sayılır."
+          }
+        }
+      }
+    },
+    "Space for the databases (GiB)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazalar üçün yer (GiB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanları için alan (GiB)"
+          }
+        }
+      }
+    },
+    "Most they may use": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən çox istifadə edə biləcəkləri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanabilecekleri en fazla"
+          }
+        }
+      }
+    },
+    "not set": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "təyin edilməyib"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ayarlanmadı"
+          }
+        }
+      }
+    },
+    "Not the disk size: the part of it the databases may fill (WAL, logs and other programs use the same disk). Set it to get a forecast of when it runs out. Empty: no forecast.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk ölçüsü deyil: bazaların doldura biləcəyi hissə (WAL, loglar və digər proqramlar eyni diskdən istifadə edir). Nə vaxt bitəcəyinin proqnozu üçün təyin edin. Boşdursa: proqnoz yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk boyutu değil: veritabanlarının doldurabileceği kısım (WAL, loglar ve diğer programlar aynı diski kullanır). Ne zaman biteceğinin tahmini için ayarlayın. Boşsa: tahmin yok."
+          }
+        }
+      }
+    },
+    "Warn when it runs out in (days)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitməsinə qalan gün (xəbərdarlıq)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmesine kalan gün (uyarı)"
+          }
+        }
+      }
+    },
+    "Critical when it runs out in (days)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitməsinə qalan gün (kritik)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmesine kalan gün (kritik)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

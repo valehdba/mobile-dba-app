@@ -25,6 +25,13 @@ extension PostgresDirect {
                 s.cacheHits = try? c["hits"].decode(Int64.self)
                 s.cacheReads = try? c["reads"].decode(Int64.self)
             }
+            // F31: the size of the databases. All of them when the user may size them all; otherwise the one the phone connects to, and the sample says so.
+            if let z = try? await rows(conn, "SELECT COALESCE(sum(pg_database_size(oid)), 0)::int8 AS bytes FROM pg_database WHERE datallowconn").first,
+               let b = try? z["bytes"].decode(Int64.self) {
+                s.sizeBytes = b; s.sizeWholeServer = true
+            } else if let z = try? await rows(conn, "SELECT pg_database_size(current_database())::int8 AS bytes").first, let b = try? z["bytes"].decode(Int64.self) {
+                s.sizeBytes = b; s.sizeWholeServer = false
+            }
             return s
         }
     }

@@ -1823,4 +1823,60 @@ final class DirectAccessTests: DirectUITestCase {
         shot("users-5-revoked")
     }
 
+    /// F31 against a real PostgreSQL (HOLD_SPACEUI, SPACE_PORT): the Space card, driven by five days of growth the debug hook puts in (1 GiB a day from
+    /// 20 GiB). Without a space limit the card gives the pace and asks for one; with 35 GiB set aside the forecast says about 10 days and the dot is orange.
+    func testSpaceForecastShowsInHistoryAndTurnsTheDotOrange() throws {
+        guard env["HOLD_SPACEUI"] != nil, let port = env["SPACE_PORT"] else { throw XCTSkip("HOLD_SPACEUI / SPACE_PORT not set") }
+        app.launchArguments += ["-seedGrowthPerDay", "1073741824", "-sizeSpacing", "1800"]
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Space PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Space PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        func level() -> String { (any("dbStatusDot-Space PG").value as? String) ?? "?" }
+        for _ in 0 ..< 30 where level() != "healthy" { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertEqual(level(), "healthy", "no space set: no finding")
+        app.staticTexts["Space PG"].tap()
+        tapTool("historyButton")
+        require(any("spaceGrowth"), 40, "the Space card has no growth yet (the first reading and the seeded days)")
+        XCTAssertTrue(any("spaceGrowth").label.contains("Grows about 1.0 GiB a day"), any("spaceGrowth").label)
+        require(any("spaceNoCapacity"), 5, "without a space limit the card asks for one")
+        XCTAssertFalse(any("spaceRunOut").exists)
+        shot("space-0-no-limit")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // set 35 GiB aside for the databases
+        app.buttons["settingsButton"].tap()
+        require(any("dbRow-Space PG"), 10, "database missing in settings")
+        any("dbRow-Space PG").tap()
+        let header = app.buttons["Alert limits"].firstMatch
+        for _ in 0 ..< 8 where !header.isHittable { app.swipeUp() }
+        header.tap()
+        let space = any("limit-space")
+        for _ in 0 ..< 12 where !space.exists || !space.isHittable { app.swipeUp() }
+        require(space, 5, "the space field is missing")
+        space.tap(); space.typeText("35"); dismissKeyboard()
+        shot("space-1-limit")
+        for _ in 0 ..< 12 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Space PG"].tap()
+        tapTool("historyButton")
+        require(any("spaceRunOut"), 30, "the forecast sentence is missing")
+        XCTAssertTrue(any("spaceRunOut").label.contains("runs out in about"), any("spaceRunOut").label)
+        XCTAssertTrue(any("spaceRunOut").label.contains("10 days") || any("spaceRunOut").label.contains("9 days"), any("spaceRunOut").label)
+        require(any("chartSpace"), 5, "the size chart is missing")
+        shot("space-2-forecast")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        for _ in 0 ..< 40 where level() != "warning" { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertEqual(level(), "warning", "10 days left is under the 14-day limit")
+        shot("space-3-home-warning")
+    }
+
 }

@@ -21,6 +21,7 @@ struct HistoryView: View {
                 Picker("Range", selection: $range) { ForEach(History.Range.allCases) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).accessibilityIdentifier("historyRange")
             }
+            spaceCard
             if !HistoryStore.enabled() {
                 Section { Text("History is switched off in Settings > History. Nothing is being collected.").foregroundStyle(.secondary).accessibilityIdentifier("historyOff") }
             } else if shown.count < 2 {
@@ -67,7 +68,12 @@ struct HistoryView: View {
     }
 
     private func sampleNow() async {
-        guard let id, store.isDue(id) else { return }
+        guard let id else { return }
+        #if DEBUG
+        let seed = UserDefaults.standard.double(forKey: "seedGrowthPerDay")             // UI tests: five days of growth that never happened, so the forecast has something to say
+        if seed > 0, (1 ..< 6).contains(store.sizePoints(id).count) { store.seedSizesForTesting(id, perDayBytes: seed) }
+        #endif
+        guard store.isDue(id) else { return }
         do {
             store.record(try await settings.backend(for: target).metricSample(), for: id)
             note = nil
@@ -77,6 +83,46 @@ struct HistoryView: View {
     }
 
     // MARK: cards
+
+    /// F31: the size of the databases over the last days, how fast it grows, and when the space the user set aside runs out.
+    @ViewBuilder private var spaceCard: some View {
+        if target.kind == .postgres, HistoryStore.enabled(), let db = settings.database(for: target) {
+            let all = store.sizePoints(db.id)
+            let f = store.forecast(db, now: now)
+            let pts = all.count > 400 ? stride(from: 0, to: all.count, by: all.count / 400 + 1).map { all[$0] } : all
+            let capacity = db.limits.clamped.spaceGiB
+            Section {
+                if pts.count >= 2 {
+                    Chart {
+                        ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
+                            LineMark(x: .value("Time", p.time), y: .value("GiB", Double(p.bytes) / 1_073_741_824)).foregroundStyle(.purple)
+                        }
+                        if capacity > 0 { RuleMark(y: .value("Space set aside", capacity)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(.red.opacity(0.6)) }
+                    }
+                    .frame(height: 140)
+                    .accessibilityIdentifier("chartSpace")
+                    .accessibilityLabel("Size of the databases, \(pts.count) points")
+                }
+                if let cur = f.currentBytes {
+                    Text("Databases now: \(formatBytes(cur))\(all.last?.wholeServer == false ? " (only this database could be measured)" : "")")
+                        .font(.subheadline).accessibilityIdentifier("spaceNow")
+                }
+                if case let .notEnough(why) = f.state {
+                    Text(why).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("spaceNotEnough")
+                } else {
+                    if let g = f.growthSentence { Text(g).font(.footnote).accessibilityIdentifier("spaceGrowth") }
+                    if let r = f.runOutSentence {
+                        Text(r).font(.footnote).foregroundStyle(f.state == .overCapacity ? .red : .orange).accessibilityIdentifier("spaceRunOut")
+                    } else if capacity == 0 {
+                        Text("Set how much space the databases may use (edit the database, Alert limits) to see when it runs out.")
+                            .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("spaceNoCapacity")
+                    }
+                }
+            } header: { Text("Space") } footer: {
+                Text("The total size of the databases, about every half hour, kept 60 days on this phone. Growth is the median pace of the last two weeks, so a one-off load or purge does not distort it; the forecast is a range, not a date. It counts the databases, not the disk.")
+            }
+        }
+    }
 
     private func describe(_ t: (trend: History.Trend, from: Double?, to: Double?), unit: String, digits: Int = 0) -> String {
         func f(_ v: Double?) -> String { v.map { String(format: "%.\(digits)f", $0) + unit } ?? "?" }

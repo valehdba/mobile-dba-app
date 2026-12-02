@@ -12,6 +12,8 @@ struct AlertLimits: Codable, Hashable, Sendable {
     var lagWarnSeconds = 60, lagCriticalSeconds = 600            // a standby's replay lag
     var sequenceWarn = 85, sequenceCritical = 95                 // percent of a sequence used up
     var slotWarnGiB = 1, slotCriticalGiB = 10                    // WAL kept back by a replication slot
+    var spaceGiB = 0                                             // F31: how much space the databases may use (0: not set, so no forecast)
+    var forecastWarnDays = 14, forecastCriticalDays = 3          // F31: days until that space runs out
 
     static let standard = AlertLimits()
     var isStandard: Bool { self == AlertLimits.standard }
@@ -20,6 +22,7 @@ struct AlertLimits: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case connectionsWarn, connectionsCritical, idleTxWarnMinutes, idleTxCriticalMinutes, blockedWarnSeconds, blockedCriticalSeconds
         case xidWarnMillions, xidCriticalMillions, lagWarnSeconds, lagCriticalSeconds, sequenceWarn, sequenceCritical, slotWarnGiB, slotCriticalGiB
+        case spaceGiB, forecastWarnDays, forecastCriticalDays
     }
     init() {}
     init(from decoder: Decoder) throws {
@@ -39,6 +42,9 @@ struct AlertLimits: Codable, Hashable, Sendable {
         sequenceCritical = try c.decodeIfPresent(Int.self, forKey: .sequenceCritical) ?? d.sequenceCritical
         slotWarnGiB = try c.decodeIfPresent(Int.self, forKey: .slotWarnGiB) ?? d.slotWarnGiB
         slotCriticalGiB = try c.decodeIfPresent(Int.self, forKey: .slotCriticalGiB) ?? d.slotCriticalGiB
+        spaceGiB = try c.decodeIfPresent(Int.self, forKey: .spaceGiB) ?? d.spaceGiB
+        forecastWarnDays = try c.decodeIfPresent(Int.self, forKey: .forecastWarnDays) ?? d.forecastWarnDays
+        forecastCriticalDays = try c.decodeIfPresent(Int.self, forKey: .forecastCriticalDays) ?? d.forecastCriticalDays
         self = clamped          // a damaged or hand-edited file can never produce an impossible limit
     }
 
@@ -56,6 +62,9 @@ struct AlertLimits: Codable, Hashable, Sendable {
         (o.lagWarnSeconds, o.lagCriticalSeconds) = pair(lagWarnSeconds, lagCriticalSeconds, 1 ... 86_400)
         (o.sequenceWarn, o.sequenceCritical) = pair(sequenceWarn, sequenceCritical, 50 ... 100)
         (o.slotWarnGiB, o.slotCriticalGiB) = pair(slotWarnGiB, slotCriticalGiB, 1 ... 100_000)
+        o.spaceGiB = min(max(spaceGiB, 0), 10_000_000)
+        o.forecastWarnDays = min(max(forecastWarnDays, 1), 3650)
+        o.forecastCriticalDays = min(max(forecastCriticalDays, 1), o.forecastWarnDays)      // sooner is worse: critical is never later than warning
         return o
     }
 

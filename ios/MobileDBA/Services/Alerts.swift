@@ -218,10 +218,12 @@ enum AlertRunner {
                     return (db.id, db.name, st, sample)
                 }
             }
-            for await (id, name, st, sample) in group {
+            let byId = Dictionary(uniqueKeysWithValues: due.map { ($0.0.id, $0.0) })
+            for await (id, name, raw, sample) in group {
+                if let sample { history.record(sample, for: id) }
+                let st = byId[id].map { history.withForecast(raw, for: $0) } ?? raw        // F31: running out of space is a finding like any other
                 checks.append(AlertRules.Check(id: id, name: name, level: st.level))
                 statuses[id] = st
-                if let sample { history.record(sample, for: id) }
             }
         }
         WidgetPublisher.publish(databases: settings.databases, statuses: statuses, defaults: defaults)      // F19: the widget gets this check too

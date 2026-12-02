@@ -276,6 +276,15 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Disk-full forecast (PostgreSQL, Tools > History)
+
+The **Space** card at the top of History shows the total size of the databases over the last days, how fast it grows, and when the space you set aside for them runs out. Tell it how much space the databases may use in the database form (**Alert limits > Space for the databases**): the forecast is about that figure, because the size of the databases is not the size of the disk (WAL, logs and other programs use it too). It gives a **range of days, never a date**, ignores a one-off load or purge, and says so when it has too little data. When the space will run out sooner than your warning days (14 by default, critical 3), the status dot and the alerts say so. The sizes are kept for 60 days on the phone only.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/89-space-forecast.png" width="230"><br><sub><b>Space</b><br>pace and forecast</sub></td>
+<td align="center"><img src="docs/screenshots/90-space-home.png" width="230"><br><sub><b>On the home list</b><br>the dot turns orange</sub></td>
+</tr></table>
+
 ### Users and permissions (PostgreSQL, Tools > Users)
 
 Switch on **Allow managing users and permissions** in the database form (it is off by default, and an imported database never arrives with it on). Then **Tools > Users** lists the roles, shows what one can do now (database, schemas, how many tables it can read and write, counting what it gets through PUBLIC and through its roles), and offers: **create a user** (or a role that cannot log in, to group privileges), **grant or revoke** privileges on the database, a schema or all tables of a schema, **add to or remove from a role**, **a new password**, and **stop or allow login**.

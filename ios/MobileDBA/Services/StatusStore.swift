@@ -40,10 +40,11 @@ final class StatusStore: ObservableObject {
                     return (db.id, status, sample)
                 }
             }
+            let byId = Dictionary(uniqueKeysWithValues: due.map { ($0.0.id, $0.0) })
             for await (id, status, sample) in group {
-                statuses[id] = status
-                refreshing.remove(id)
                 if let sample { history.record(sample, for: id) }
+                statuses[id] = byId[id].map { history.withForecast(status, for: $0) } ?? status         // F31
+                refreshing.remove(id)
             }
         }
         WidgetPublisher.publish(databases: settings.databases, statuses: statuses)      // F19
