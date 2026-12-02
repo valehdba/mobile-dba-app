@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, connections, risks, config, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, connections, risks, config, access, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -10,6 +10,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .connections: return "Connections"
         case .risks: return "Risks"
         case .config: return "Configuration"
+        case .access: return "Access rules"
         case .users: return "Users"
         case .changes: return "Change log"
         case .replication: return "Replication"
@@ -29,6 +30,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .connections: return "person.3.sequence"
         case .risks: return "exclamationmark.shield"
         case .config: return "slider.horizontal.3"
+        case .access: return "lock.shield"
         case .users: return "person.2.badge.gearshape"
         case .changes: return "clock.arrow.circlepath"
         case .replication: return "arrow.left.arrow.right"
@@ -48,6 +50,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .connections: return "connectionsButton"
         case .risks: return "risksButton"
         case .config: return "configButton"
+        case .access: return "accessButton"
         case .users: return "usersButton"
         case .changes: return "changesButton"
         case .replication: return "replicationButton"
@@ -63,7 +66,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -121,6 +124,7 @@ struct TargetDetailView: View {
         case .connections: ConnectionsView(target: target)
         case .risks: RisksView(target: target)
         case .config: ConfigView(target: target)
+        case .access: HBAView(target: target)
         case .users: UsersView(target: target)
         case .changes: ChangeLogView(onlyDatabase: settings.database(for: target)?.id)
         case .replication: ReplicationView(target: target)

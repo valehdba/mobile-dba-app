@@ -276,6 +276,15 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Access rules (PostgreSQL, Tools > Access rules)
+
+The server's `pg_hba.conf` rules **in order** (the first match wins), with what is wrong with them: a rule the server ignores (with its own reason), **a rule that can never be used because an earlier one already decides every connection it would match**, trust from the network, clear-text `password`, deprecated `md5`, no SSL, and rules open to every address. **Try a connection** takes a type, user, database and address and says which line decides and what it means; it is exact for what it can decide and says "cannot tell" for group membership, files, host names and `samehost` rather than guessing. Read-only. Only a superuser may read `pg_hba_file_rules` by default; the screen says what to grant otherwise.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/98-access-findings.png" width="230"><br><sub><b>What is wrong</b></sub></td>
+<td align="center"><img src="docs/screenshots/99-access-rules.png" width="230"><br><sub><b>The rules in order</b></sub></td>
+</tr></table>
+
 ### Connections (Tools > Connections)
 
 Who is using the connections, **grouped by user, application, client address or database**: how many each, a bar of active / idle / idle in a transaction, and how long the oldest idle transaction has been idle (it holds locks and stops vacuum). A group opens to its sessions and from there to the session screen. A line says how many of the server's connections are in use, which group holds the most, and which sessions are stuck in a transaction. A PostgreSQL user without `pg_monitor` sees only its own sessions: the screen says so instead of showing a total that is too low.

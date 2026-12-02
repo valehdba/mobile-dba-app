@@ -2054,4 +2054,45 @@ final class DirectAccessTests: DirectUITestCase {
         shot("conns-2-group")
     }
 
+    /// F35 against a real PostgreSQL with a crafted pg_hba.conf (HOLD_HBAUI, HBA_PORT): the rules in order, what is wrong with them, and asking which
+    /// rule decides a connection (hba_late's own trust rule is hidden behind the catch-all on line 8).
+    func testAccessRulesShowFindingsAndAnswerWhichRuleDecides() throws {
+        guard env["HOLD_HBAUI"] != nil, let port = env["HBA_PORT"] else { throw XCTSkip("HOLD_HBAUI / HBA_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "HBA PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-HBA PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["HBA PG"].tap()
+        tapTool("accessButton")
+        require(any("hbaFinding"), 30, "no findings: the rules should have some")
+        shot("hba-0-findings")
+        func find(_ id: String) {                       // the list is lazy and keeps its place: look down, then up
+            for _ in 0 ..< 10 where !(any(id).exists && any(id).isHittable) { app.swipeUp() }
+            for _ in 0 ..< 10 where !(any(id).exists && any(id).isHittable) { app.swipeDown() }
+        }
+
+        find("probeUser")
+        let user = app.textFields["probeUser"]
+        user.tap(); user.typeText("hba_late"); dismissKeyboard()
+        find("probeDatabase")
+        app.textFields["probeDatabase"].tap(); app.textFields["probeDatabase"].typeText("postgres"); dismissKeyboard()
+        find("probeAddress")
+        app.textFields["probeAddress"].tap(); app.textFields["probeAddress"].typeText("127.0.0.1"); dismissKeyboard()
+        find("probeAsk")
+        app.buttons["probeAsk"].tap()
+        require(any("probeResult"), 10, "no answer")
+        XCTAssertTrue(any("probeResult").label.contains("Line 8 decides it"), any("probeResult").label)
+        XCTAssertTrue(any("probeResult").label.contains("scram-sha-256"), any("probeResult").label)
+        shot("hba-1-answer")
+        for _ in 0 ..< 12 where !any("hbaRule-9").exists { app.swipeUp() }
+        require(any("hbaRule-9"), 5, "the rules are not listed")
+        XCTAssertTrue(any("hbaRule-9").label.contains("hba_late"), any("hbaRule-9").label)
+        shot("hba-2-rules")
+    }
+
 }

@@ -8368,6 +8368,198 @@
           }
         }
       }
+    },
+    "Access rules": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş qaydaları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişim kuralları"
+          }
+        }
+      }
+    },
+    "Try a connection": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantını yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir bağlantıyı dene"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı"
+          }
+        }
+      }
+    },
+    "Local socket": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lokal soket"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel soket"
+          }
+        }
+      }
+    },
+    "TCP, no SSL": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP, SSL-siz"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP, SSL'siz"
+          }
+        }
+      }
+    },
+    "TCP with SSL": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP, SSL ilə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP, SSL ile"
+          }
+        }
+      }
+    },
+    "Client address (IP)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müştəri ünvanı (IP)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstemci adresi (IP)"
+          }
+        }
+      }
+    },
+    "Replication connection": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replikasiya bağlantısı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replikasyon bağlantısı"
+          }
+        }
+      }
+    },
+    "Which rule decides?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hansı qayda həll edir?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangi kural karar verir?"
+          }
+        }
+      }
+    },
+    "Checks the rules in order, the way PostgreSQL does, and stops at the first that decides. A group (+role), a file (@file), samerole, a host name and samehost / samenet depend on things not known here: it says so instead of guessing.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qaydaları PostgreSQL kimi ardıcıllıqla yoxlayır və qərar verən birincidə dayanır. Qrup (+rol), fayl (@fayl), samerole, host adı və samehost / samenet burada bilinməyən şeylərdən asılıdır: təxmin etmək əvəzinə bunu deyir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuralları PostgreSQL gibi sırayla kontrol eder ve karar veren ilkinde durur. Bir grup (+rol), bir dosya (@dosya), samerole, bir ana bilgisayar adı ve samehost / samenet burada bilinmeyen şeylere bağlıdır: tahmin etmek yerine bunu söyler."
+          }
+        }
+      }
+    },
+    "From the pg_hba_file_rules view. This shows the file as the server last read it; a change to the file counts after a reload.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pg_hba_file_rules görünüşündən. Bu, faylı serverin sonuncu oxuduğu kimi göstərir; faylda dəyişiklik yenidən yükləmədən sonra qüvvəyə minir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pg_hba_file_rules görünümünden. Bu, dosyayı sunucunun son okuduğu haliyle gösterir; dosyadaki değişiklik yeniden yüklemeden sonra geçerli olur."
+          }
+        }
+      }
+    },
+    "Cannot read the access rules": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş qaydaları oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişim kuralları okunamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

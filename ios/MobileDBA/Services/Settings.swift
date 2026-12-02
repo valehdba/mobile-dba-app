@@ -170,6 +170,7 @@ struct MissingBackend: Backend {
     func risks() async throws -> RiskReport { throw gone }
     func settings() async throws -> [PGSetting] { throw gone }
     func seesAllSessions() async -> Bool { true }
+    func hbaRules() async throws -> [HBARule] { throw gone }
     func roleCatalog() async throws -> PGRoleCatalog { throw gone }
     func roleAccess(_ role: String) async throws -> PGRoleAccess { throw gone }
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome { throw gone }

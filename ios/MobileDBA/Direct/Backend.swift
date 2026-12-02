@@ -24,6 +24,8 @@ protocol Backend: Sendable {
     func jobProgress() async throws -> [JobProgress]
     /// F34: whether this user can see every session. PostgreSQL shows a plain user only its own (other users' rows are blanked and not listed).
     func seesAllSessions() async -> Bool
+    /// F35: the access rules (pg_hba.conf) in order. PostgreSQL only; needs a superuser.
+    func hbaRules() async throws -> [HBARule]
     /// F30: users and permissions (PostgreSQL only, and only when the database allows it).
     func roleCatalog() async throws -> PGRoleCatalog
     func roleAccess(_ role: String) async throws -> PGRoleAccess
@@ -190,6 +192,11 @@ struct DirectBackend: Backend {
             let unmet = o.checks.filter { !$0.met }
             return unmet.isEmpty ? "Done. Everything asked for is true afterwards." : "Done, but not as asked: " + unmet.map { RoleAdmin.describe($0) }.joined(separator: "; ")
         }, run)
+    }
+
+    func hbaRules() async throws -> [HBARule] {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Access rules are only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.hbaRules(self.db, password: self.password) }
     }
 
     func seesAllSessions() async -> Bool {
