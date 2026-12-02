@@ -47,6 +47,7 @@ struct RisksView: View {
                 } header: { Text("What was checked") } footer: {
                     Text("Read-only catalog queries, run when this screen opens or you pull down. \"not checked\" means this user may not read it. The limits are per database (edit the database, Alert limits). These checks also feed the status dot and the alerts.")
                 }
+                fixSection(report.risks)
             }
         }
         .overlay {
@@ -57,6 +58,33 @@ struct RisksView: View {
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    /// F38: the two findings that can be fixed from here. Offered only where the database allows maintenance.
+    @ViewBuilder private func fixSection(_ r: PGRisks) -> some View {
+        let bad = r.invalidIndexes ?? []
+        let slots = (r.slots ?? []).filter { !$0.active }
+        if !bad.isEmpty || !slots.isEmpty {
+            Section {
+                ForEach(bad) { i in
+                    if target.allowMaintenance {
+                        NavigationLink { RiskFixView(target: target, fix: .dropInvalidIndex(schema: i.schema, index: i.index), done: { Task { await load() } }) } label: {
+                            Label("Drop invalid index \(i.schema).\(i.index)…", systemImage: "trash")
+                        }.accessibilityIdentifier("fixIndex-\(i.id)")
+                    } else { Label("Invalid index \(i.schema).\(i.index)", systemImage: "exclamationmark.triangle").font(.subheadline) }
+                }
+                ForEach(slots) { sl in
+                    if target.allowMaintenance {
+                        NavigationLink { RiskFixView(target: target, fix: .dropSlot(name: sl.name), done: { Task { await load() } }) } label: {
+                            Label("Drop inactive slot \(sl.name)…" + (sl.retainedBytes.map { " (keeps \(formatBytes($0)))" } ?? ""), systemImage: "trash")
+                        }.accessibilityIdentifier("fixSlot-\(sl.name)")
+                    } else { Label("Inactive slot \(sl.name)", systemImage: "exclamationmark.triangle").font(.subheadline) }
+                }
+            } header: { Text("Fix") } footer: {
+                if !target.allowMaintenance { Text("Switch on \"Allow maintenance\" in the database's settings to fix these from the phone.") }
+                else { Text("Each fix shows the exact SQL, needs the typed name and Face ID, and goes in the change log. They cannot be undone.") }
+            }
+        }
     }
 
     private func line(_ title: LocalizedStringKey, _ value: String?, id: String) -> some View {

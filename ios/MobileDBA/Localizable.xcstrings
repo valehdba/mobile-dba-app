@@ -8944,6 +8944,166 @@
           }
         }
       }
+    },
+    "Fix": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzəlt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzelt"
+          }
+        }
+      }
+    },
+    "The index as it was": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeks əvvəlki halında"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeks eski haliyle"
+          }
+        }
+      }
+    },
+    "Copy the definition": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tərifi kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanımı kopyala"
+          }
+        }
+      }
+    },
+    "Drop…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil…"
+          }
+        }
+      }
+    },
+    "Confirmed: it is gone": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təsdiqləndi: silindi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulandı: silindi"
+          }
+        }
+      }
+    },
+    "Still there": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ də var"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hâlâ duruyor"
+          }
+        }
+      }
+    },
+    "Cannot read it": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunamıyor"
+          }
+        }
+      }
+    },
+    "Switch on \"Allow maintenance\" in the database's settings to fix these from the phone.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunları telefondan düzəltmək üçün bazanın parametrlərində \"Təmir və baxıma icazə ver\" seçimini aktiv edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunları telefondan düzeltmek için veritabanı ayarlarında \"Bakıma izin ver\" seçeneğini açın."
+          }
+        }
+      }
+    },
+    "Each fix shows the exact SQL, needs the typed name and Face ID, and goes in the change log. They cannot be undone.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər düzəliş dəqiq SQL-i göstərir, yazılmış ad və Face ID tələb edir və dəyişiklik jurnalına düşür. Geri qaytarıla bilməz."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her düzeltme tam SQL'i gösterir, yazılan adı ve Face ID'yi gerektirir ve değişiklik günlüğüne işlenir. Geri alınamaz."
+          }
+        }
+      }
+    },
+    "It runs on its own connection (an index cannot be dropped concurrently inside a transaction), with a 5 second lock timeout: if something holds a lock it stops and changes nothing.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öz bağlantısında işləyir (indeks əməliyyat daxilində paralel silinə bilməz), 5 saniyəlik kilid gözləmə həddi ilə: nəsə kilid saxlayırsa dayanır və heç nəyi dəyişmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi bağlantısında çalışır (bir indeks işlem içinde eşzamanlı silinemez), 5 saniyelik kilit zaman aşımıyla: bir şey kilit tutuyorsa durur ve hiçbir şeyi değiştirmez."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

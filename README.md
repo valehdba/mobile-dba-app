@@ -276,6 +276,15 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Fix from Risks (PostgreSQL, Tools > Risks)
+
+With **Allow maintenance** switched on, two findings of the Risks screen can be fixed from the phone: an **invalid index** (a failed `CREATE INDEX CONCURRENTLY`) is dropped with `DROP INDEX CONCURRENTLY`, and an **inactive replication slot** that keeps WAL back is dropped. Both **cannot be undone**, so each shows the exact SQL, needs the typed name and Face ID, and goes in the change log; an index is shown as it was so it can be built again, and a slot needs one more "I know nothing needs this slot" switch and says what depended on it may have to be rebuilt. An index that is valid, being built right now, a primary key or behind a constraint, and a slot that is in use, are never dropped. "Done" means it was read back and is really gone.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/105-risk-fix-index.png" width="230"><br><sub><b>Drop a broken index</b></sub></td>
+<td align="center"><img src="docs/screenshots/106-risk-fix-slot.png" width="230"><br><sub><b>Drop an unused slot</b></sub></td>
+</tr></table>
+
 ### Autovacuum and wraparound (PostgreSQL, Tools > Autovacuum)
 
 Is autovacuum keeping up? The autovacuum workers running now (the **emergency** ones, "to prevent wraparound", are marked), the tables with the **oldest transaction IDs** against the 2,100 million wraparound limit, the tables whose dead rows are well past the point where autovacuum should have cleaned them (or that autovacuum is switched off for), and from the history the app keeps, **how many transaction IDs the database uses a day and when that would reach the limit**. When wraparound is closer than your warning days the status dot and the alerts say so. Read-only: use Tools > Maintenance to vacuum a table.

@@ -28,6 +28,9 @@ protocol Backend: Sendable {
     func hbaRules() async throws -> [HBARule]
     /// F37: autovacuum workers, the oldest transaction IDs, tables autovacuum is behind on (PostgreSQL only).
     func autovacuum() async throws -> AutovacuumReport
+    /// F38: fixing findings of the Risks screen (PostgreSQL only, under the maintenance switch).
+    func riskFixState(_ fix: RiskFix) async throws -> RiskFixState?
+    func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome
     /// F36: maintenance on one table (PostgreSQL only, and only when the database allows it).
     func maintenanceTables() async throws -> [PGTableInfo]
     func maintenanceCheck(schema: String, name: String) async throws -> PGTableInfo?
@@ -222,6 +225,21 @@ struct DirectBackend: Backend {
         if let why = Maintenance.checkProblem(current, action: plan.action) { throw BackendError.invalid(why + " Nothing was run.") }
         return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: MaintenanceOutcome) -> String? in o.message }) {
             try await guarded(seconds: 900) { try await PostgresDirect.runMaintenance(self.db, password: self.password, plan: plan) }
+        }
+    }
+
+    func riskFixState(_ fix: RiskFix) async throws -> RiskFixState? {
+        try maintenanceGate()
+        return try await guarded { try await PostgresDirect.riskFixState(self.db, password: self.password, fix: fix) }
+    }
+
+    func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome {
+        try maintenanceGate()
+        // looked at again, NOW: something in use, valid, or already gone is refused here and is not recorded (it never reached the statement)
+        let current = try await riskFixState(plan.fix)
+        if case let .failure(.why(w)) = RiskFixes.plan(plan.fix, state: current) { throw BackendError.invalid(w + " Nothing was run.") }
+        return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: RiskFixOutcome) -> String? in o.message }) {
+            try await guarded(seconds: 300) { try await PostgresDirect.runRiskFix(self.db, password: self.password, plan: plan) }
         }
     }
 

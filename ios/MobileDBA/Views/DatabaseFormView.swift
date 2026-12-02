@@ -140,7 +140,7 @@ struct DatabaseFormView: View {
                         .accessibilityIdentifier("dbAllowQueryToggle")
                     Toggle("Allow managing users and permissions (Tools > Users)", isOn: $draft.allowAdmin)
                         .accessibilityIdentifier("dbAllowAdminToggle")
-                    Toggle("Allow maintenance: VACUUM, ANALYZE, REINDEX (Tools > Maintenance)", isOn: $draft.allowMaintenance)
+                    Toggle("Allow maintenance: VACUUM, ANALYZE, REINDEX, and fixes from Risks", isOn: $draft.allowMaintenance)
                         .accessibilityIdentifier("dbAllowMaintenanceToggle")
                 }
                 if draft.kind == .oracle {

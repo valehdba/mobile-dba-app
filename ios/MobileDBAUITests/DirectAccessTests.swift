@@ -2182,4 +2182,78 @@ final class DirectAccessTests: DirectUITestCase {
         shot("av-2-ages")
     }
 
+    /// F38 against a real PostgreSQL (HOLD_FIXUI, FIX_PORT): the harness left an invalid index (public.ui_fx_uq) and an inactive replication slot (ui_fx_slot) that
+    /// keeps WAL. From the Risks screen: the index, then the slot (which needs the extra "I know" switch); each shows the exact SQL, needs the typed name, and is
+    /// confirmed gone; the Risks screen then no longer offers it.
+    func testRisksCanBeFixedByDroppingABrokenIndexAndAnUnusedSlot() throws {
+        guard env["HOLD_FIXUI"] != nil, let port = env["FIX_PORT"] else { throw XCTSkip("HOLD_FIXUI / FIX_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Fix PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["dbAllowMaintenanceToggle"]
+        for _ in 0 ..< 6 where !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Fix PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Fix PG"].tap()
+        tapTool("risksButton")
+        func find(_ id: String) { for _ in 0 ..< 10 where !(any(id).exists && any(id).isHittable) { app.swipeUp() }
+            for _ in 0 ..< 10 where !(any(id).exists && any(id).isHittable) { app.swipeDown() } }
+        find("fixIndex-public.ui_fx_uq")
+        require(any("fixIndex-public.ui_fx_uq"), 20, "the broken index is not offered for a fix")
+        shot("fix-0-risks")
+        func confirm(_ word: String) {
+            find("fixConfirmField")
+            Thread.sleep(forTimeInterval: 0.7)
+            let f = app.textFields["fixConfirmField"]
+            f.tap()
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { f.tap() }
+            f.typeText(word); dismissKeyboard()
+        }
+
+        any("fixIndex-public.ui_fx_uq").tap()
+        require(any("fixScript"), 10, "no statement shown")
+        XCTAssertTrue(any("fixScript").label.contains("DROP INDEX CONCURRENTLY \"public\".\"ui_fx_uq\";"), any("fixScript").label)
+        find("fixDefinition")
+        XCTAssertTrue(any("fixDefinition").label.contains("CREATE UNIQUE INDEX ui_fx_uq"), any("fixDefinition").label)
+        find("fixRun")
+        XCTAssertFalse(app.buttons["fixRun"].isEnabled, "nothing runs before the name is typed")
+        shot("fix-1-index-preview")
+        confirm("ui_fx_uq")
+        find("fixRun")
+        XCTAssertTrue(app.buttons["fixRun"].isEnabled)
+        app.buttons["fixRun"].tap()
+        require(any("fixMessage"), 30, "no result")
+        XCTAssertEqual(any("fixMessage").label, "Done. It is gone.")
+        find("fixVerified")
+        require(any("fixVerified"), 5, "not confirmed")
+        shot("fix-2-index-done")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // the slot
+        find("fixSlot-ui_fx_slot")
+        require(any("fixSlot-ui_fx_slot"), 20, "the inactive slot is not offered for a fix")
+        XCTAssertFalse(any("fixIndex-public.ui_fx_uq").exists, "the index is not offered any more")
+        any("fixSlot-ui_fx_slot").tap()
+        require(any("fixScript"), 10, "no statement shown")
+        XCTAssertTrue(any("fixScript").label.contains("SELECT pg_drop_replication_slot('ui_fx_slot');"), any("fixScript").label)
+        confirm("ui_fx_slot")
+        find("fixRun")
+        XCTAssertFalse(app.buttons["fixRun"].isEnabled, "the name is typed but the extra confirmation is not")
+        find("fixAcknowledge")
+        app.switches["fixAcknowledge"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        find("fixRun")
+        XCTAssertTrue(app.buttons["fixRun"].isEnabled)
+        shot("fix-3-slot-preview")
+        app.buttons["fixRun"].tap()
+        require(any("fixMessage"), 30, "no result")
+        XCTAssertEqual(any("fixMessage").label, "Done. It is gone.")
+        find("fixVerified")
+        require(any("fixVerified"), 5, "not confirmed")
+    }
+
 }
