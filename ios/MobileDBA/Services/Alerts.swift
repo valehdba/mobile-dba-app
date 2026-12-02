@@ -298,18 +298,23 @@ enum AlertRunner {
         var statuses: [UUID: DatabaseStatus] = [:]
         let history = HistoryStore.shared
         let wantSample = Set(due.map(\.0.id).filter { history.isDue($0) })
-        await withTaskGroup(of: (UUID, String, DatabaseStatus, MetricSample?).self) { group in
+        let snapshots = QuerySnapshotStore.shared
+        let wantSnapshot = Set(due.filter { $0.0.kind == .postgres }.map(\.0.id).filter { snapshots.isDue($0) })          // F44
+        await withTaskGroup(of: (UUID, String, DatabaseStatus, MetricSample?, QuerySnapshot?).self) { group in
             for (db, backend) in due {
                 let sampling = wantSample.contains(db.id)
+                let snapshotting = wantSnapshot.contains(db.id)
                 group.addTask {
                     let st = await backend.status()
                     let sample: MetricSample? = (sampling && st.level != .unreachable) ? try? await backend.metricSample() : nil     // F21: the background check feeds the history too
-                    return (db.id, db.name, st, sample)
+                    let snapshot: QuerySnapshot? = (snapshotting && st.level != .unreachable) ? try? await backend.querySnapshot() : nil
+                    return (db.id, db.name, st, sample, snapshot)
                 }
             }
             let byId = Dictionary(uniqueKeysWithValues: due.map { ($0.0.id, $0.0) })
-            for await (id, name, raw, sample) in group {
+            for await (id, name, raw, sample, snapshot) in group {
                 if let sample { history.record(sample, for: id) }
+                if let snapshot { snapshots.record(snapshot, for: id) }
                 let st = byId[id].map { history.withForecast(raw, for: $0) } ?? raw        // F31: running out of space is a finding like any other
                 checks.append(AlertRules.Check(id: id, name: name, level: st.level))
                 statuses[id] = st

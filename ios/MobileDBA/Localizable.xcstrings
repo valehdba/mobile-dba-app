@@ -9648,6 +9648,246 @@
           }
         }
       }
+    },
+    "Query changes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğu dəyişiklikləri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgu değişiklikleri"
+          }
+        }
+      }
+    },
+    "Got slower": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yavaşlayanlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yavaşlayanlar"
+          }
+        }
+      }
+    },
+    "New and expensive": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni və bahalı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni ve pahalı"
+          }
+        }
+      }
+    },
+    "Where the time went": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaxt hara getdi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaman nereye gitti"
+          }
+        }
+      }
+    },
+    "Take a snapshot now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndi snapshot götür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi anlık görüntü al"
+          }
+        }
+      }
+    },
+    "Query snapshots": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğu snapshotları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgu anlık görüntüleri"
+          }
+        }
+      }
+    },
+    "Keep query snapshots on this iPhone": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğu snapshotlarını bu iPhone-da saxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgu anlık görüntülerini bu iPhone'da sakla"
+          }
+        }
+      }
+    },
+    "Clear query snapshots": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğu snapshotlarını təmizlə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgu anlık görüntülerini temizle"
+          }
+        }
+      }
+    },
+    "Clear every query snapshot?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün sorğu snapshotları təmizlənsin?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm sorgu anlık görüntüleri temizlensin mi?"
+          }
+        }
+      }
+    },
+    "Nothing stored yet.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ heç nə saxlanmayıb."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz bir şey saklanmadı."
+          }
+        }
+      }
+    },
+    "Nothing got slower and nothing new is expensive": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç nə yavaşlamayıb və yeni bahalı sorğu yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir şey yavaşlamadı ve yeni pahalı sorgu yok"
+          }
+        }
+      }
+    },
+    "The statistics were reset since that snapshot, so there is nothing to compare. A new baseline builds up from now.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistika həmin snapshotdan sonra sıfırlanıb, müqayisə üçün heç nə yoxdur. Yeni baza indidən yığılır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistikler o görüntüden sonra sıfırlandı, karşılaştıracak bir şey yok. Yeni temel şimdiden birikiyor."
+          }
+        }
+      }
+    },
+    "Snapshots are switched off in Settings > Query snapshots.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshotlar Ayarlar > Sorğu snapshotları bölməsində söndürülüb."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlık görüntüler Ayarlar > Sorgu anlık görüntüleri bölümünde kapalı."
+          }
+        }
+      }
+    },
+    "Query changes are not available": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğu dəyişiklikləri əlçatan deyil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgu değişiklikleri kullanılamıyor"
+          }
+        }
+      }
+    },
+    "There is no older snapshot to compare with yet.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müqayisə üçün hələ daha köhnə snapshot yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karşılaştırmak için henüz daha eski bir görüntü yok."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

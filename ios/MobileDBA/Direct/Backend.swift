@@ -34,6 +34,8 @@ protocol Backend: Sendable {
     func walReport() async throws -> WalReport
     /// F43: installed and available extensions (PostgreSQL only, read-only).
     func extensionReport() async throws -> ExtensionReport
+    /// F44: a snapshot of pg_stat_statements for comparing the workload over time (PostgreSQL only). Throws the reason when it cannot be read.
+    func querySnapshot() async throws -> QuerySnapshot
     /// F42: a light read for the fleet overview. Never throws: what could not be read is left empty.
     func fleetInfo() async -> FleetInfo?
     /// F38: fixing findings of the Risks screen (PostgreSQL only, under the maintenance switch).
@@ -259,6 +261,11 @@ struct DirectBackend: Backend {
         i.version = h.version; i.uptimeSeconds = h.uptimeSeconds; i.role = h.role
         i.connections = h.sessions?.current; i.maxConnections = h.sessions?.limit
         return i
+    }
+
+    func querySnapshot() async throws -> QuerySnapshot {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Query changes are only available for PostgreSQL.") }
+        return try await guarded(seconds: 30) { try await PostgresDirect.querySnapshot(self.db, password: self.password) }
     }
 
     func extensionReport() async throws -> ExtensionReport {

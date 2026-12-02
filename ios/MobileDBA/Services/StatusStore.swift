@@ -30,19 +30,24 @@ final class StatusStore: ObservableObject {
         refreshing.formUnion(due.map(\.0.id))
         let history = HistoryStore.shared
         let wantSample = Set(due.map(\.0.id).filter { history.isDue($0) })        // F21: one extra connection at most once a minute per database
-        await withTaskGroup(of: (UUID, DatabaseStatus, MetricSample?).self) { group in
+        let snapshots = QuerySnapshotStore.shared
+        let wantSnapshot = Set(due.filter { $0.0.kind == .postgres }.map(\.0.id).filter { snapshots.isDue($0) })          // F44: one extra read every few hours
+        await withTaskGroup(of: (UUID, DatabaseStatus, MetricSample?, QuerySnapshot?).self) { group in
             for (db, backend) in due {
                 let sampling = wantSample.contains(db.id)
+                let snapshotting = wantSnapshot.contains(db.id)
                 group.addTask {
                     let status = await backend.status()
                     var sample: MetricSample?
                     if sampling, status.level != .unreachable { sample = try? await backend.metricSample() }
-                    return (db.id, status, sample)
+                    let snapshot: QuerySnapshot? = (snapshotting && status.level != .unreachable) ? try? await backend.querySnapshot() : nil
+                    return (db.id, status, sample, snapshot)
                 }
             }
             let byId = Dictionary(uniqueKeysWithValues: due.map { ($0.0.id, $0.0) })
-            for await (id, status, sample) in group {
+            for await (id, status, sample, snapshot) in group {
                 if let sample { history.record(sample, for: id) }
+                if let snapshot { snapshots.record(snapshot, for: id) }
                 statuses[id] = byId[id].map { history.withForecast(status, for: $0) } ?? status         // F31
                 refreshing.remove(id)
             }

@@ -75,6 +75,7 @@ final class Settings: ObservableObject {
         Keychain.delete(db.sshKeychainAccount)
         Keychain.delete(db.sshKeyKeychainAccount)
         HistoryStore.shared.remove(db.id)          // F21: its history goes with it
+        QuerySnapshotStore.shared.remove(db.id)    // F44: so do its query snapshots
         databases.removeAll { $0.id == db.id }
         persist()
     }
@@ -175,6 +176,7 @@ struct MissingBackend: Backend {
     func indexReport() async throws -> IndexReport { throw gone }
     func walReport() async throws -> WalReport { throw gone }
     func extensionReport() async throws -> ExtensionReport { throw gone }
+    func querySnapshot() async throws -> QuerySnapshot { throw gone }
     func fleetInfo() async -> FleetInfo? { nil }
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState? { throw gone }
     func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome { throw gone }

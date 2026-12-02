@@ -2404,4 +2404,35 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertTrue(any("extCopy-pg_trgm").label.contains("Copied"), any("extCopy-pg_trgm").label)
     }
 
+    /// F44 against a real PostgreSQL with pg_stat_statements loaded (HOLD_QCHUI, QCH_PORT, QCH_READY / QCH_DONE = flag files): the first snapshot is kept as if it were a
+    /// day old; the harness then makes the same statement 15 times slower and adds a new heavy one; a second snapshot shows both.
+    func testQueryChangesShowsAStatementThatGotSlowerAndANewHeavyOne() throws {
+        guard env["HOLD_QCHUI"] != nil, let port = env["QCH_PORT"], let ready = env["QCH_READY"], let done = env["QCH_DONE"] else { throw XCTSkip("HOLD_QCHUI / QCH_PORT / QCH_READY / QCH_DONE not set") }
+        app.launchArguments += ["-qcBaselineHoursAgo", "24"]
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "QCH PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-QCH PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["QCH PG"].tap()
+        tapTool("queryChangesButton")
+        require(any("qcNone"), 30, "against the day-old baseline taken a moment ago nothing has changed yet")
+        shot("qc-0-first")
+        FileManager.default.createFile(atPath: ready, contents: Data("go".utf8))              // the harness now makes the workload slower
+        for _ in 0 ..< 120 where !FileManager.default.fileExists(atPath: done) { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: done), "the harness did not finish the workload")
+        app.buttons["qcTake"].tap()
+        require(any("qc-slower"), 30, "the slower statement is not shown")
+        XCTAssertTrue(any("qc-slower").label.contains("slower"), any("qc-slower").label)
+        require(any("qc-new"), 5, "the new expensive statement is not shown")
+        shot("qc-1-changes")
+        for _ in 0 ..< 8 where !any("qc-time").exists { app.swipeUp() }
+        require(any("qc-time"), 5, "no list of where the time went")
+        shot("qc-2-time")
+    }
+
 }

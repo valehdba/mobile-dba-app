@@ -119,6 +119,7 @@ struct SettingsView: View {
                 AlertsSection()
                 WidgetSection()
                 HistorySection()
+                QuerySnapshotsSection()
                 TransferSection()
                 ChangeLogSection()
                 Section {
