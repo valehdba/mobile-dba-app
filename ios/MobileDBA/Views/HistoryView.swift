@@ -35,10 +35,12 @@ struct HistoryView: View {
                 let conns = History.connections(shown)
                 let cache = History.cacheHit(shown)
                 let waits = History.waiting(shown)
+                let walPts = History.walRate(shown)
                 if !conns.isEmpty { connectionsCard(conns) }
                 if !cache.isEmpty { cacheCard(cache) }
                 if !waits.isEmpty { waitingCard(waits) }
-                if conns.isEmpty && cache.isEmpty && waits.isEmpty {
+                if !walPts.isEmpty { walCard(walPts) }
+                if conns.isEmpty && cache.isEmpty && waits.isEmpty && walPts.isEmpty {
                     Section { Text("The database did not give any of these numbers to this user.").foregroundStyle(.secondary) }
                 }
                 Section {} footer: {
@@ -168,6 +170,20 @@ struct HistoryView: View {
                 .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("trendCache")
         } header: { Text("Cache hit ratio") } footer: {
             Text("Share of block reads served from memory between two samples. A point is only drawn when there was enough traffic to mean something.")
+        }
+    }
+
+    @ViewBuilder private func walCard(_ points: [History.Point]) -> some View {
+        Section {
+            Chart(points) { p in
+                BarMark(x: .value("Time", p.time), y: .value("MiB per minute", p.value)).foregroundStyle(.teal)
+            }
+            .frame(height: 110)
+            .accessibilityIdentifier("chartWal")
+            .accessibilityLabel("WAL written, \(points.count) points")
+            Text(describe(History.trend(points, minChange: 5), unit: " MiB/min", digits: 1)).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("trendWal")
+        } header: { Text("WAL written") } footer: {
+            Text("How much write-ahead log the server produced per minute between two samples. A burst is a bulk load, a big update or a vacuum.")
         }
     }
 

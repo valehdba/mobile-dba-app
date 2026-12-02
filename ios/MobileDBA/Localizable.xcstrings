@@ -9392,6 +9392,134 @@
           }
         }
       }
+    },
+    "WAL & checkpoints": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL və checkpoint-lər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL ve checkpoint'ler"
+          }
+        }
+      }
+    },
+    "Checkpoints and WAL look fine": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkpoint-lər və WAL yaxşı görünür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkpoint'ler ve WAL iyi görünüyor"
+          }
+        }
+      }
+    },
+    "Checkpoints": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkpoint-lər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkpoint'ler"
+          }
+        }
+      }
+    },
+    "WAL": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL"
+          }
+        }
+      }
+    },
+    "WAL (this standby)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL (bu ehtiyat server)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL (bu yedek sunucu)"
+          }
+        }
+      }
+    },
+    "Measuring the WAL rate…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL sürəti ölçülür…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL hızı ölçülüyor…"
+          }
+        }
+      }
+    },
+    "How much write-ahead log the server produced per minute between two samples. A burst is a bulk load, a big update or a vacuum.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server iki nümunə arasında dəqiqədə nə qədər öncədən yazma jurnalı (WAL) yaratdı. Sıçrayış kütləvi yükləmə, böyük yeniləmə və ya vakuumdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucunun iki örnek arasında dakikada ne kadar önceden yazma günlüğü (WAL) ürettiği. Ani artış toplu yükleme, büyük güncelleme veya vacuum'dur."
+          }
+        }
+      }
+    },
+    "Cannot read WAL and checkpoints": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL və checkpoint-lər oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL ve checkpoint'ler okunamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

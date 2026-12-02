@@ -13,9 +13,10 @@ struct MetricSample: Codable, Equatable, Sendable {
     var cacheReads: Int64?
     var sizeBytes: Int64?        // F31: the total size of the databases; goes to the 60-day size series, not the 24-hour charts
     var sizeWholeServer: Bool?   // false: only the database the phone connects to could be sized
+    var walBytes: Int64?         // F41: the WAL position in bytes (it only grows): the change between two samples is the WAL written
     var xidAge: Int64?           // F37: the oldest transaction ID age of any database (age(datfrozenxid)); goes to the 60-day series
 
-    private enum CodingKeys: String, CodingKey { case time = "t", connections = "c", maxConnections = "m", waiting = "w", cacheHits = "h", cacheReads = "r", sizeBytes = "b", sizeWholeServer = "a", xidAge = "x" }
+    private enum CodingKeys: String, CodingKey { case time = "t", connections = "c", maxConnections = "m", waiting = "w", cacheHits = "h", cacheReads = "r", sizeBytes = "b", sizeWholeServer = "a", xidAge = "x", walBytes = "l" }
 }
 
 enum History {
@@ -73,6 +74,20 @@ enum History {
     }
 
     static func connections(_ s: [MetricSample]) -> [Point] { segmented(s.compactMap { x in x.connections.map { (x.time, Double($0)) } }) }
+    /// WAL written, in MiB per minute, between consecutive samples. A position that went backwards (a restored or promoted server) and a long gap give no point.
+    static func walRate(_ s: [MetricSample]) -> [Point] {
+        var items: [(Date, Double)] = []
+        var prev: MetricSample?
+        for x in s {
+            defer { prev = x }
+            guard let p = prev, let a = p.walBytes, let b = x.walBytes, b >= a else { continue }
+            let dt = x.time.timeIntervalSince(p.time)
+            guard dt >= 10, dt <= gap else { continue }
+            items.append((x.time, Double(b - a) / 1_048_576 / (dt / 60)))
+        }
+        return segmented(items)
+    }
+
     static func waiting(_ s: [MetricSample]) -> [Point] { segmented(s.compactMap { x in x.waiting.map { (x.time, Double($0)) } }) }
 
     /// The newest known connection limit (it rarely changes).

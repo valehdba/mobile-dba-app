@@ -276,6 +276,14 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### WAL and checkpoints (PostgreSQL, Tools > WAL & checkpoints)
+
+Checkpoints **on schedule against forced by WAL volume** (the classic cause of write stalls), WAL written, the share of **full-page images** (and whether `wal_compression` would help), WAL buffers full, the **live WAL rate** while the screen is open, and the settings that decide all of it, in one place. History gets a **WAL written per minute** chart. Reads `pg_stat_checkpointer` (PostgreSQL 17 and later) or `pg_stat_bgwriter`, so it is right on each version: verified on PostgreSQL 15, 17 and 18.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/109-wal-checkpoints.png" width="230"><br><sub><b>WAL and checkpoints</b></sub></td>
+</tr></table>
+
 ### Index hints (PostgreSQL, Tools > Indexes)
 
 Indexes that cost something and give nothing: **duplicates** (the same index under two names), indexes **covered by a longer one** (or by a unique one), indexes **never used** (with how many days the usage statistics cover, because "never used in two hours" proves nothing), and big tables that are **read in full over and over** (a column nobody indexed). Every finding opens to the index definitions (copyable, so an index can be built again) and says what to check before dropping. Read-only: it never creates or drops anything. Verified on PostgreSQL 15, 17 and 18.

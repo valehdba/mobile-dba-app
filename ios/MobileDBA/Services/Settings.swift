@@ -173,6 +173,7 @@ struct MissingBackend: Backend {
     func hbaRules() async throws -> [HBARule] { throw gone }
     func autovacuum() async throws -> AutovacuumReport { throw gone }
     func indexReport() async throws -> IndexReport { throw gone }
+    func walReport() async throws -> WalReport { throw gone }
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState? { throw gone }
     func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome { throw gone }
     func maintenanceTables() async throws -> [PGTableInfo] { throw gone }

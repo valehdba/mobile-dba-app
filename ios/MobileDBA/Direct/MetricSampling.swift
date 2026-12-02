@@ -25,6 +25,7 @@ extension PostgresDirect {
                 s.cacheHits = try? c["hits"].decode(Int64.self)
                 s.cacheReads = try? c["reads"].decode(Int64.self)
             }
+            if let w = (try? await rows(conn, "SELECT pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, '0/0')::int8 AS pos"))?.first, let p = (try? w["pos"].decode(Int64?.self)) ?? nil { s.walBytes = p }      // F41
             if let x = try? await rows(conn, "SELECT max(age(datfrozenxid))::int8 AS age FROM pg_database WHERE datallowconn").first, let a = try? x["age"].decode(Int64.self) { s.xidAge = a }      // F37
             // F31: the size of the databases. All of them when the user may size them all; otherwise the one the phone connects to, and the sample says so.
             if let z = try? await rows(conn, "SELECT COALESCE(sum(pg_database_size(oid)), 0)::int8 AS bytes FROM pg_database WHERE datallowconn").first,

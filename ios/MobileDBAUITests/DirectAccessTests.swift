@@ -2317,4 +2317,29 @@ final class DirectAccessTests: DirectUITestCase {
         shot("idx-1-detail")
     }
 
+    /// F41 against a real PostgreSQL (HOLD_WALUI, WAL_PORT): the counters, the settings next to them, and the live WAL rate that appears after the second reading.
+    func testWalAndCheckpointScreenShowsCountersSettingsAndALiveRate() throws {
+        guard env["HOLD_WALUI"] != nil, let port = env["WAL_PORT"] else { throw XCTSkip("HOLD_WALUI / WAL_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "WAL PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-WAL PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["WAL PG"].tap()
+        tapTool("walButton")
+        require(any("walTimed"), 30, "no checkpoint counters")
+        XCTAssertTrue(any("walRequested").exists)
+        shot("wal-0-top")
+        require(any("walRate"), 20, "the live rate appears after the second reading")
+        XCTAssertTrue(any("walRate").label.contains("/ s"), any("walRate").label)
+        for _ in 0 ..< 8 where !any("walSetMax").exists { app.swipeUp() }
+        require(any("walSetMax"), 5, "no settings")
+        XCTAssertTrue(any("walSetMax").label.contains("max_wal_size"), any("walSetMax").label)
+        shot("wal-1-settings")
+    }
+
 }

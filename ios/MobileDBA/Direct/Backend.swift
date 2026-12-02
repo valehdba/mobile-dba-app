@@ -30,6 +30,8 @@ protocol Backend: Sendable {
     func autovacuum() async throws -> AutovacuumReport
     /// F40: duplicate, covered and unused indexes, and tables read by sequential scans (PostgreSQL only, read-only).
     func indexReport() async throws -> IndexReport
+    /// F41: checkpoints and WAL (PostgreSQL only, read-only).
+    func walReport() async throws -> WalReport
     /// F38: fixing findings of the Risks screen (PostgreSQL only, under the maintenance switch).
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState?
     func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome
@@ -243,6 +245,11 @@ struct DirectBackend: Backend {
         return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: RiskFixOutcome) -> String? in o.message }) {
             try await guarded(seconds: 300) { try await PostgresDirect.runRiskFix(self.db, password: self.password, plan: plan) }
         }
+    }
+
+    func walReport() async throws -> WalReport {
+        guard db.kind == .postgres else { throw BackendError.unsupported("WAL and checkpoint details are only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.walReport(self.db, password: self.password) }
     }
 
     func indexReport() async throws -> IndexReport {
