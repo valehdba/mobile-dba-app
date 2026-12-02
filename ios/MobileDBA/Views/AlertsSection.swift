@@ -6,6 +6,8 @@ struct AlertsSection: View {
     @State private var enabled = AlertPrefs.enabled()
     @State private var onUnreachable = AlertPrefs.onUnreachable()
     @State private var quiet = AlertPrefs.quietHours()
+    @State private var snoozes = AlertPrefs.snoozes()
+    @State private var choosingSnooze = false
     @State private var denied = false
     @State private var running = false
     @State private var result: String?
@@ -43,6 +45,7 @@ struct AlertsSection: View {
                             .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("quietSummary")
                     }
                 }
+                snoozeRows
                 if !AlertScheduler.backgroundRefreshAvailable {
                     Text("Background App Refresh is off for this app, so nothing is checked while it is closed. Turn it on in the iPhone Settings > General > Background App Refresh.")
                         .font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("alertsNoBackground")
@@ -65,6 +68,36 @@ struct AlertsSection: View {
             }
         } header: { Text("Alerts") } footer: {
             Text("Best effort, not a monitoring system: iOS decides when the app may check, about every 15 minutes at the soonest and often much less, and not at all if Background App Refresh or notifications are off or the phone is in Low Power Mode. A notification shows only the database name and the level. While alerts are on, the database passwords are stored so they can be read in the background after the first unlock since the phone started (a weaker Keychain setting than the default); turning alerts off puts it back.")
+        }
+    }
+
+    /// F39: databases silenced for a while (from the Snooze button of an alert, or here), and a way to snooze one.
+    @ViewBuilder private var snoozeRows: some View {
+        let now = Date()
+        ForEach(settings.databases) { db in
+            if let end = snoozes.end(of: db.id, at: now) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(db.name.isEmpty ? db.host : db.name)
+                        Text("Snoozed until \(end.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("End") { snoozes.end(db.id); AlertPrefs.save(snoozes) }.buttonStyle(.borderless).accessibilityIdentifier("snoozeEnd-\(db.name)")
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("snoozeRow-\(db.name)")
+            }
+        }
+        if !settings.databases.isEmpty {
+            Button("Snooze a database…") { choosingSnooze = true }
+                .accessibilityIdentifier("snoozeMenu")
+                .confirmationDialog("Snooze which database, and for how long?", isPresented: $choosingSnooze, titleVisibility: .visible) {
+                    ForEach(settings.databases) { db in
+                        ForEach(SnoozeChoice.allCases) { c in
+                            Button((db.name.isEmpty ? db.host : db.name) + ": " + String(localized: String.LocalizationValue(c.label))) { snoozes.snooze(db.id, c, now: Date()); AlertPrefs.save(snoozes) }
+                        }
+                    }
+                }
         }
     }
 

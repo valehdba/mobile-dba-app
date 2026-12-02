@@ -12,6 +12,7 @@ struct MobileDBAApp: App {
     init() {
         AlertScheduler.register()      // F18: must happen before the app finishes launching
         UNUserNotificationCenter.current().delegate = SystemNotifier.shared
+        SystemNotifier.registerCategories()        // F39: Snooze buttons under an alert
     }
 
     var body: some Scene {

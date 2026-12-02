@@ -462,6 +462,8 @@ is separate and fires only after two failed checks in a row. The notification sh
 
 **Quiet hours** (Settings > Alerts) silence the notifications in a daily window, 22:00 to 07:00 unless you change it. Nothing is lost: a database that is still critical or unreachable when the window ends is reported at the first check after it, and one that cured itself overnight is not reported at all. "Check now" ignores quiet hours, and there is no "except critical" exception.
 
+**Snooze.** An alert has two buttons that do not open the app: **Snooze 1 hour** and **Snooze until tomorrow** (08:00). The database is silenced, not forgotten: if it is still critical or down when the snooze ends it is reported at the first check after that. Settings > Alerts lists what is snoozed (with End) and can snooze a database without waiting for an alert. "Check now" keeps a snooze too.
+
 This is best effort, not monitoring: iOS decides when the app runs (about every 15 minutes at the soonest, often much less), and not at all with Background App Refresh or notifications off or in Low Power Mode.
 To read passwords in the background the app stores the database passwords as "after first unlock" while alerts are on (a weaker Keychain setting); turning alerts off puts it back.
 

@@ -30,7 +30,7 @@ struct AlertMemory: Codable, Equatable {
 }
 
 struct DatabaseAlert: Equatable {
-    enum Kind: String, Equatable { case critical, unreachable }
+    enum Kind: String, Equatable, CaseIterable { case critical, unreachable }
     let id: UUID
     let name: String
     let kind: Kind
@@ -52,7 +52,8 @@ enum AlertRules {
     /// - `known` are all saved databases: memory of a deleted one is dropped; one that was not checked this time keeps its memory.
     /// - `quiet` (F29, quiet hours): nothing is sent, and nothing is marked as sent either, so a database that is still critical (or still down) when
     ///   the quiet hours end is alerted at the first check after that. `held` are the alerts that would have been sent.
-    static func evaluate(_ checks: [Check], memory: AlertMemory, known: Set<UUID>, onUnreachable: Bool, quiet: Bool = false)
+    /// - `snoozed` (F39): databases the user silenced for a while: held exactly like quiet hours, per database.
+    static func evaluate(_ checks: [Check], memory: AlertMemory, known: Set<UUID>, onUnreachable: Bool, quiet: Bool = false, snoozed: Set<UUID> = [])
         -> (alerts: [DatabaseAlert], memory: AlertMemory, held: [DatabaseAlert]) {
         var held: [DatabaseAlert] = []
         var next = AlertMemory()
@@ -60,6 +61,7 @@ enum AlertRules {
         var alerts: [DatabaseAlert] = []
         for c in checks {
             let key = c.id.uuidString
+            let quiet = quiet || snoozed.contains(c.id)
             var e = next.entries[key] ?? AlertMemory.Entry()
             switch c.level {
             case .critical:
@@ -86,6 +88,9 @@ enum AlertRules {
         }
         return (alerts, next, held)
     }
+
+    /// The identifiers of the notifications of one database.
+    static func identifiers(for id: UUID) -> [String] { DatabaseAlert.Kind.allCases.map { "alert-\(id.uuidString)-\($0.rawValue)" } }
 
     /// The text of a notification: the database name and the level. Nothing else.
     static func text(_ a: DatabaseAlert) -> (title: String, body: String) {
@@ -120,6 +125,66 @@ struct QuietHours: Codable, Equatable, Sendable {
     static func label(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60, minute % 60) }
 }
 
+// MARK: - Snooze (F39)
+
+enum SnoozeChoice: String, CaseIterable, Identifiable, Sendable {
+    case oneHour, untilTomorrow
+    var id: String { rawValue }
+    var label: String { self == .oneHour ? "1 hour" : "Until tomorrow morning" }
+    /// The identifiers of the notification's action buttons.
+    var actionIdentifier: String { self == .oneHour ? "snooze.1h" : "snooze.tomorrow" }
+    init?(actionIdentifier: String) {
+        guard let c = SnoozeChoice.allCases.first(where: { $0.actionIdentifier == actionIdentifier }) else { return nil }
+        self = c
+    }
+
+    /// When the snooze ends. "Until tomorrow morning" is the next 08:00 on the phone's clock (this morning, if it is still night).
+    func end(from now: Date, calendar: Calendar = .current, morningHour: Int = 8) -> Date {
+        switch self {
+        case .oneHour: return now.addingTimeInterval(3600)
+        case .untilTomorrow:
+            return calendar.nextDate(after: now, matching: DateComponents(hour: morningHour, minute: 0, second: 0), matchingPolicy: .nextTime) ?? now.addingTimeInterval(12 * 3600)
+        }
+    }
+}
+
+/// Databases the user silenced for a while, and until when. An alert for a snoozed database is held, not lost: if it is still critical when the snooze
+/// ends, it is sent at the first check after that (the same rule as quiet hours).
+struct AlertSnoozes: Codable, Equatable, Sendable {
+    var until: [String: TimeInterval] = [:]            // database id -> the end, seconds since 1970
+
+    func active(at now: Date) -> Set<UUID> {
+        Set(until.compactMap { k, v in v > now.timeIntervalSince1970 ? UUID(uuidString: k) : nil })
+    }
+    func end(of id: UUID, at now: Date) -> Date? {
+        guard let t = until[id.uuidString], t > now.timeIntervalSince1970 else { return nil }
+        return Date(timeIntervalSince1970: t)
+    }
+    mutating func snooze(_ id: UUID, _ choice: SnoozeChoice, now: Date, calendar: Calendar = .current) {
+        until[id.uuidString] = choice.end(from: now, calendar: calendar).timeIntervalSince1970
+    }
+    mutating func end(_ id: UUID) { until[id.uuidString] = nil }
+    /// Forgets what has ended and what belongs to a database that is gone.
+    mutating func prune(now: Date, known: Set<UUID>) {
+        until = until.filter { k, v in v > now.timeIntervalSince1970 && UUID(uuidString: k).map(known.contains) == true }
+    }
+}
+
+/// What a tap on a notification's button does.
+enum AlertActions {
+    static let category = "az.postgresql.mobiledba.alert"
+
+    /// Snoozes the database named in the notification. Returns what was done, or nil for a plain tap or something it does not know.
+    @discardableResult
+    static func handle(actionIdentifier: String, userInfo: [AnyHashable: Any], now: Date = Date(), defaults: UserDefaults = .standard, calendar: Calendar = .current) -> (UUID, SnoozeChoice)? {
+        guard let choice = SnoozeChoice(actionIdentifier: actionIdentifier), let raw = userInfo["db"] as? String, let id = UUID(uuidString: raw) else { return nil }
+        var s = AlertPrefs.snoozes(defaults)
+        s.snooze(id, choice, now: now, calendar: calendar)
+        AlertPrefs.save(s, defaults)
+        return (id, choice)
+    }
+}
+
 // MARK: - Preferences
 
 enum AlertPrefs {
@@ -129,6 +194,7 @@ enum AlertPrefs {
     static let lastRunKey = "alertsLastRun"
     static let lastAlertKey = "alertsLastAlert"
     static let quietKey = "alertsQuietHours"          // F29: a QuietHours, JSON
+    static let snoozeKey = "alertsSnoozed"            // F39: AlertSnoozes, JSON
 
     static func enabled(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: enabledKey) }
     static func onUnreachable(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: unreachableKey) }
@@ -139,6 +205,14 @@ enum AlertPrefs {
     }
     static func save(_ q: QuietHours, _ d: UserDefaults = .standard) {
         if let data = try? JSONEncoder().encode(q) { d.set(data, forKey: quietKey) }
+    }
+
+    static func snoozes(_ d: UserDefaults = .standard) -> AlertSnoozes {
+        guard let data = d.data(forKey: snoozeKey), let s = try? JSONDecoder().decode(AlertSnoozes.self, from: data) else { return AlertSnoozes() }
+        return s
+    }
+    static func save(_ s: AlertSnoozes, _ d: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(s) { d.set(data, forKey: snoozeKey) }
     }
 
     static func memory(_ d: UserDefaults = .standard) -> AlertMemory {
@@ -176,8 +250,23 @@ final class SystemNotifier: NSObject, AlertNotifier, UNUserNotificationCenterDel
         content.body = t.body
         content.sound = .default
         content.threadIdentifier = alert.id.uuidString        // alerts of one database stack together
+        content.categoryIdentifier = AlertActions.category    // F39: the Snooze buttons
+        content.userInfo = ["db": alert.id.uuidString]
         let request = UNNotificationRequest(identifier: "alert-\(alert.id.uuidString)-\(alert.kind.rawValue)", content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
+    }
+
+    /// F39: the buttons under an alert. Called once when the app starts. They do not open the app.
+    static func registerCategories() {
+        let actions = SnoozeChoice.allCases.map { c in
+            UNNotificationAction(identifier: c.actionIdentifier, title: c == .oneHour ? String(localized: "Snooze 1 hour") : String(localized: "Snooze until tomorrow"), options: [])
+        }
+        UNUserNotificationCenter.current().setNotificationCategories([UNNotificationCategory(identifier: AlertActions.category, actions: actions, intentIdentifiers: [], options: [])])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let (id, _) = AlertActions.handle(actionIdentifier: response.actionIdentifier, userInfo: response.notification.request.content.userInfo) else { return }
+        center.removeDeliveredNotifications(withIdentifiers: AlertRules.identifiers(for: id))          // the alert that was just snoozed leaves the lock screen
     }
 
     /// While the app is open an alert is still shown as a banner (the user pressed "Check now").
@@ -229,8 +318,11 @@ enum AlertRunner {
         WidgetPublisher.publish(databases: settings.databases, statuses: statuses, defaults: defaults)      // F19: the widget gets this check too
         result.checked = checks.count
         let quiet = respectQuiet && AlertPrefs.quietHours(defaults).contains(now)
+        var snoozes = AlertPrefs.snoozes(defaults)
+        snoozes.prune(now: now, known: Set(settings.databases.map(\.id)))
+        AlertPrefs.save(snoozes, defaults)
         let outcome = AlertRules.evaluate(checks, memory: AlertPrefs.memory(defaults), known: Set(settings.databases.map(\.id)),
-                                          onUnreachable: AlertPrefs.onUnreachable(defaults), quiet: quiet)
+                                          onUnreachable: AlertPrefs.onUnreachable(defaults), quiet: quiet, snoozed: snoozes.active(at: now))      // a snooze is the user's own word: "Check now" keeps it too
         AlertPrefs.save(outcome.memory, defaults)
         for a in outcome.alerts { await notifier.post(a) }
         result.alerts = outcome.alerts

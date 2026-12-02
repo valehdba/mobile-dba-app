@@ -2256,4 +2256,40 @@ final class DirectAccessTests: DirectUITestCase {
         require(any("fixVerified"), 5, "not confirmed")
     }
 
+    /// F39: a database can be snoozed from Settings > Alerts (the same list the notification's Snooze buttons write to): it shows until when, and can be ended.
+    /// (The notification's own buttons cannot be pressed by a UI test; what they do is unit tested.)
+    func testADatabaseCanBeSnoozedAndTheSnoozeEnded() throws {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Snooze PG", host: "127.0.0.1", port: "1", database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Snooze PG"), 10, "not saved")
+        let alerts = app.switches["alertsToggle"]
+        for _ in 0 ..< 8 where !alerts.isHittable { app.swipeUp() }
+        require(alerts, 5, "alerts switch missing")
+        if alerts.value as? String == "0" {
+            alerts.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+            if allow.waitForExistence(timeout: 10) { allow.tap() }
+        }
+        let menu = app.buttons["snoozeMenu"]
+        for _ in 0 ..< 6 where !menu.isHittable { app.swipeUp() }
+        require(menu, 10, "the Snooze menu is missing (alerts did not turn on?)")
+        XCTAssertFalse(any("snoozeRow-Snooze PG").exists, "nothing is snoozed to begin with")
+        menu.tap()
+        let choice = app.buttons["Snooze PG: 1 hour"]
+        require(choice, 5, "the choice for the database is not offered")
+        XCTAssertTrue(app.buttons["Snooze PG: Until tomorrow morning"].exists)
+        choice.tap()
+        require(any("snoozeRow-Snooze PG"), 10, "the snooze is not listed")
+        XCTAssertTrue(any("snoozeRow-Snooze PG").label.contains("Snoozed until"), any("snoozeRow-Snooze PG").label)
+        shot("snooze-0-listed")
+        app.buttons["snoozeEnd-Snooze PG"].tap()
+        XCTAssertFalse(any("snoozeRow-Snooze PG").waitForExistence(timeout: 3), "ending it removes it from the list")
+        app.switches["alertsToggle"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()      // leave alerts off
+    }
+
 }
