@@ -1,0 +1,155 @@
+import XCTest
+@testable import MobileDBA
+
+/// F27 (the rules over what the catalog queries return) and F28 (per-database limits). Pure: the queries are in RiskIntegrationTests.
+final class RiskTests: XCTestCase {
+    private func texts(_ r: PGRisks, _ l: AlertLimits = .standard) -> [String] { PostgresRisks.assess(r, l).map(\.text) }
+    private func seq(_ pct: Double, _ name: String = "orders_id_seq") -> PGSequenceUse { PGSequenceUse(schema: "public", name: name, dataType: "integer", fraction: pct / 100) }
+
+    // MARK: nothing known is nothing reported
+
+    func testNothingReadMeansNothingReported() {
+        XCTAssertTrue(PostgresRisks.assess(PGRisks()).isEmpty, "a check that could not run is not a finding")
+    }
+
+    func testAllClear() {
+        let r = PGRisks(invalidIndexes: [], sequences: [seq(12)], slots: [PGSlotUse(name: "s", active: true, retainedBytes: 4096, walStatus: "reserved")], replicaLagSeconds: 0.2)
+        XCTAssertTrue(PostgresRisks.assess(r).isEmpty)
+    }
+
+    // MARK: invalid indexes
+
+    func testInvalidIndexIsAWarningThatNamesIt() {
+        let r = PGRisks(invalidIndexes: [PGInvalidIndex(schema: "public", table: "orders", index: "orders_ref_idx"), PGInvalidIndex(schema: "public", table: "t", index: "t_idx")])
+        let out = PostgresRisks.assess(r)
+        XCTAssertEqual(out.count, 1)
+        XCTAssertEqual(out[0].severity, .warning)
+        XCTAssertTrue(out[0].text.contains("public.orders_ref_idx on orders and 1 more"), out[0].text)
+        XCTAssertTrue(out[0].text.contains("CREATE INDEX CONCURRENTLY"))
+    }
+
+    // MARK: sequences
+
+    func testSequenceThresholdsAreInclusiveOfTheLimit() {
+        XCTAssertTrue(texts(PGRisks(sequences: [seq(84.9)])).isEmpty)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(sequences: [seq(85)])).first?.severity, .warning)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(sequences: [seq(94.9)])).first?.severity, .warning)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(sequences: [seq(95)])).first?.severity, .critical)
+    }
+
+    func testSequenceNamesTheFullestAndCountsTheOthers() {
+        let out = texts(PGRisks(sequences: [seq(86, "a_seq"), seq(99, "b_seq"), seq(90, "c_seq"), seq(10, "d_seq")]))
+        XCTAssertEqual(out.count, 1)
+        XCTAssertTrue(out[0].contains("public.b_seq (integer) is 99 % used"), out[0])
+        XCTAssertTrue(out[0].contains("2 more are close"), out[0])
+    }
+
+    func testSequenceUsesTheDatabasesOwnLimits() {
+        var l = AlertLimits(); l.sequenceWarn = 70; l.sequenceCritical = 80
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(sequences: [seq(75)]), l).first?.severity, .warning)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(sequences: [seq(80)]), l).first?.severity, .critical)
+        XCTAssertTrue(texts(PGRisks(sequences: [seq(75)])).isEmpty, "the standard limit would not have said anything")
+    }
+
+    // MARK: slots
+
+    private let gib: Int64 = 1_073_741_824
+
+    func testSlotKeepingWALBack() {
+        let quiet = PGRisks(slots: [PGSlotUse(name: "old_consumer", active: false, retainedBytes: gib / 2, walStatus: "extended")])
+        XCTAssertTrue(PostgresRisks.assess(quiet).isEmpty, "under 1 GiB is not a finding")
+        let warn = PostgresRisks.assess(PGRisks(slots: [PGSlotUse(name: "old_consumer", active: false, retainedBytes: 3 * gib, walStatus: "extended")]))
+        XCTAssertEqual(warn.first?.severity, .warning)
+        XCTAssertTrue(warn[0].text.contains("old_consumer"), warn[0].text)
+        XCTAssertTrue(warn[0].text.contains("nobody is reading it"), warn[0].text)
+        let crit = PostgresRisks.assess(PGRisks(slots: [PGSlotUse(name: "s", active: true, retainedBytes: 12 * gib, walStatus: "reserved")]))
+        XCTAssertEqual(crit.first?.severity, .critical)
+        XCTAssertTrue(crit[0].text.contains("a slow reader"), crit[0].text)
+    }
+
+    func testLostSlotIsCritical() {
+        let out = PostgresRisks.assess(PGRisks(slots: [PGSlotUse(name: "gone", active: false, retainedBytes: nil, walStatus: "lost")]))
+        XCTAssertEqual(out.first?.severity, .critical)
+        XCTAssertTrue(out[0].text.contains("lost WAL"))
+    }
+
+    // MARK: lag
+
+    func testLagWarnsAndEscalates() {
+        XCTAssertTrue(texts(PGRisks(replicaLagSeconds: 59)).isEmpty)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(replicaLagSeconds: 60)).first?.severity, .warning)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(replicaLagSeconds: 600)).first?.severity, .critical)
+        XCTAssertTrue(texts(PGRisks(replicaLagSeconds: 90))[0].hasPrefix("A standby is "))
+        XCTAssertTrue(texts(PGRisks(replicaLagSeconds: 90, isStandby: true))[0].hasPrefix("This standby is "))
+    }
+
+    func testLagUsesTheDatabasesOwnLimits() {
+        var l = AlertLimits(); l.lagWarnSeconds = 300; l.lagCriticalSeconds = 1800
+        XCTAssertTrue(texts(PGRisks(replicaLagSeconds: 200), l).isEmpty, "a standby allowed to be minutes behind is not a problem")
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(replicaLagSeconds: 400), l).first?.severity, .warning)
+    }
+
+    func testWorstFirst() {
+        let r = PGRisks(invalidIndexes: [PGInvalidIndex(schema: "public", table: "t", index: "i")], sequences: [seq(99)])
+        XCTAssertEqual(PostgresRisks.assess(r).map(\.severity), [.critical, .warning])
+    }
+
+    // MARK: F28 the limits
+
+    func testStandardLimitsAreWhatTheAppAlwaysUsed() {
+        let t = AlertLimits.standard.postgres, o = PostgresHealth.Thresholds()
+        XCTAssertEqual(t.connectionsWarn, o.connectionsWarn)
+        XCTAssertEqual(t.connectionsCritical, o.connectionsCritical)
+        XCTAssertEqual(t.idleInTransactionWarn, o.idleInTransactionWarn)
+        XCTAssertEqual(t.idleInTransactionCritical, o.idleInTransactionCritical)
+        XCTAssertEqual(t.blockedWarn, o.blockedWarn)
+        XCTAssertEqual(t.blockedCritical, o.blockedCritical)
+        XCTAssertEqual(t.xidWarn, o.xidWarn)
+        XCTAssertEqual(t.xidCritical, o.xidCritical)
+    }
+
+    func testClampingKeepsEveryLimitRealAndOrdered() {
+        var l = AlertLimits()
+        l.connectionsWarn = 0; l.connectionsCritical = -5
+        l.idleTxWarnMinutes = 99_999; l.idleTxCriticalMinutes = 1
+        l.xidWarnMillions = 5; l.xidCriticalMillions = 9_999
+        l.sequenceWarn = 10
+        let c = l.clamped
+        XCTAssertEqual(c.connectionsWarn, 1); XCTAssertEqual(c.connectionsCritical, 1)
+        XCTAssertEqual(c.idleTxWarnMinutes, 1440); XCTAssertEqual(c.idleTxCriticalMinutes, 1440, "critical is never below warning")
+        XCTAssertEqual(c.xidWarnMillions, 100); XCTAssertEqual(c.xidCriticalMillions, 2000)
+        XCTAssertEqual(c.sequenceWarn, 50)
+        XCTAssertEqual(c.clamped, c, "clamping twice changes nothing")
+    }
+
+    func testCustomLimitsChangeTheJudgement() {
+        let q = PostgresQuick(connections: 85, maxConnections: 100, idleInTransactionSeconds: nil, blockedCount: 0, longestBlockedSeconds: nil, oldestXidAge: nil,
+                              archiverFailures: 0, lastFailure: nil, lastArchived: nil, inRecovery: false)
+        XCTAssertEqual(PostgresHealth.assess(q, AlertLimits.standard.postgres).first?.severity, .warning)
+        var relaxed = AlertLimits(); relaxed.connectionsWarn = 95; relaxed.connectionsCritical = 99
+        XCTAssertTrue(PostgresHealth.assess(q, relaxed.postgres).isEmpty, "a database meant to run at 85 % is not orange")
+        var strict = AlertLimits(); strict.connectionsWarn = 50; strict.connectionsCritical = 80
+        XCTAssertEqual(PostgresHealth.assess(q, strict.postgres).first?.severity, .critical)
+    }
+
+    func testOldSavedDatabasesLoadWithTheStandardLimits() throws {
+        let old = """
+        {"id":"\(UUID().uuidString)","name":"Old","kind":"postgres","host":"h","port":5432,"database":"d","username":"u"}
+        """
+        let db = try JSONDecoder().decode(DirectDatabase.self, from: Data(old.utf8))
+        XCTAssertTrue(db.limits.isStandard)
+    }
+
+    func testLimitsSurviveASaveAndLoadAndGarbageIsTidied() throws {
+        var db = DirectDatabase(); db.name = "x"; db.host = "h"; db.database = "d"; db.username = "u"
+        db.limits.connectionsWarn = 92; db.limits.connectionsCritical = 97; db.limits.lagWarnSeconds = 300; db.limits.lagCriticalSeconds = 900
+        let back = try JSONDecoder().decode(DirectDatabase.self, from: JSONEncoder().encode(db))
+        XCTAssertEqual(back.limits, db.limits)
+        let evil = #"{"connectionsWarn":-3,"connectionsCritical":10000,"lagWarnSeconds":0,"sequenceWarn":"x"}"#
+        XCTAssertThrowsError(try JSONDecoder().decode(AlertLimits.self, from: Data(evil.utf8)), "a wrong type is refused rather than guessed")
+        let hostile = #"{"connectionsWarn":-3,"connectionsCritical":10000,"lagWarnSeconds":0}"#
+        let l = try JSONDecoder().decode(AlertLimits.self, from: Data(hostile.utf8))
+        XCTAssertEqual(l.connectionsWarn, 1); XCTAssertEqual(l.connectionsCritical, 100); XCTAssertEqual(l.lagWarnSeconds, 1)
+        XCTAssertEqual(l.xidWarnMillions, 1000, "a missing key is the standard value")
+    }
+}

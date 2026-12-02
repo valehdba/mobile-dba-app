@@ -51,6 +51,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     var allowStorageChanges = false   // Oracle only: resize a datafile / add a datafile from the Tablespaces screen
     var group = ""                   // optional: "Production", "Staging" ...; empty means no group
     var ssh = SSHSettings()          // optional SSH terminal on the server; the password is in the Keychain
+    var limits = AlertLimits()       // F28: the limits behind the dot and the alerts (PostgreSQL)
 
     var keychainAccount: String { "dbpw.\(id.uuidString)" }
     var sshKeychainAccount: String { "sshpw.\(id.uuidString)" }
@@ -101,7 +102,7 @@ enum BackendError: LocalizedError {
 
 /// Databases saved before the Oracle login role existed have no such key: they load as a normal login.
 extension DirectDatabase {
-    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowQuery, allowStorageChanges, group, ssh }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowQuery, allowStorageChanges, group, ssh, limits }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -120,6 +121,7 @@ extension DirectDatabase {
         allowStorageChanges = try c.decodeIfPresent(Bool.self, forKey: .allowStorageChanges) ?? false
         group = DatabaseGrouping.normalize(try c.decodeIfPresent(String.self, forKey: .group) ?? "")
         ssh = try c.decodeIfPresent(SSHSettings.self, forKey: .ssh) ?? SSHSettings()
+        limits = try c.decodeIfPresent(AlertLimits.self, forKey: .limits) ?? AlertLimits()
     }
 }
 

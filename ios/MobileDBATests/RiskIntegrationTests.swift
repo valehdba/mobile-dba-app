@@ -1,0 +1,226 @@
+import XCTest
+import PostgresNIO
+@testable import MobileDBA
+
+/// F27 against a real PostgreSQL primary and a real standby (TEST_RUNNER_HOLD_RISK=1, RISK_PRIMARY_PORT, RISK_STANDBY_PORT; trust authentication).
+/// Every test makes its own objects and removes them.
+final class RiskIntegrationTests: XCTestCase {
+    private let env = ProcessInfo.processInfo.environment
+
+    private func server(_ portKey: String) throws -> DirectDatabase {
+        guard env["HOLD_RISK"] != nil, let port = env[portKey].flatMap(Int.init) else { throw XCTSkip("HOLD_RISK / \(portKey) not set") }
+        var db = DirectDatabase()
+        db.kind = .postgres; db.host = "127.0.0.1"; db.port = port; db.database = "postgres"; db.username = "postgres"; db.name = "risk"
+        return db
+    }
+    private func primary() throws -> DirectDatabase { try server("RISK_PRIMARY_PORT") }
+    private func standby() throws -> DirectDatabase { try server("RISK_STANDBY_PORT") }
+
+    private func exec(_ db: DirectDatabase, _ sql: String) async throws {
+        try await PostgresDirect.withConnection(db, password: "x") { conn in _ = try await PostgresDirect.rows(conn, sql) }
+    }
+    private func read(_ db: DirectDatabase) async throws -> PGRisks {
+        try await PostgresDirect.withConnection(db, password: "x") { conn in await PostgresRisks.read(on: conn) }
+    }
+
+    // MARK: invalid indexes
+
+    func testAnIndexLeftInvalidIsFoundAndAValidOneIsNot() async throws {
+        let db = try primary()
+        try await exec(db, "DROP TABLE IF EXISTS r_dup")
+        try await exec(db, "CREATE TABLE r_dup (a int)")
+        try await exec(db, "INSERT INTO r_dup VALUES (1), (1)")
+        try await exec(db, "CREATE INDEX r_dup_ok ON r_dup (a)")
+        do { try await exec(db, "CREATE UNIQUE INDEX CONCURRENTLY r_dup_uq ON r_dup (a)"); XCTFail("duplicate rows must make the build fail") } catch {}
+        let found = try await read(db).invalidIndexes ?? []
+        XCTAssertEqual(found.map(\.id), ["public.r_dup_uq"], "the failed concurrent build is the only invalid index")
+        XCTAssertEqual(found.first?.table, "r_dup")
+        let issues = PostgresRisks.assess(PGRisks(invalidIndexes: found))
+        XCTAssertEqual(issues.first?.severity, .warning)
+        try await exec(db, "DROP TABLE r_dup")
+        let after = try await read(db).invalidIndexes ?? []
+        XCTAssertEqual(after, [], "dropping the table drops the finding")
+    }
+
+    func testAnIndexBeingBuiltRightNowIsNotReportedAsBroken() async throws {
+        let db = try primary()
+        try await exec(db, "DROP TABLE IF EXISTS r_busy")
+        try await exec(db, "CREATE TABLE r_busy AS SELECT g AS a FROM generate_series(1, 1000) g")
+        let started = Gate(), release = Gate()
+        // A transaction that stays open: CREATE INDEX CONCURRENTLY must wait for it, and while it waits the new index is marked invalid.
+        let holder = Task {
+            try await PostgresDirect.withConnection(db, password: "x") { conn in
+                _ = try await PostgresDirect.rows(conn, "BEGIN")
+                _ = try await PostgresDirect.rows(conn, "SELECT count(*) FROM r_busy")
+                await started.open()
+                await release.wait(seconds: 30)
+                _ = try await PostgresDirect.rows(conn, "COMMIT")
+            }
+        }
+        await started.wait(seconds: 10)
+        let build = Task { try await self.exec(db, "CREATE INDEX CONCURRENTLY r_busy_idx ON r_busy (a)") }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+
+        // the setup really is "invalid and building"
+        let catalog = try await PostgresDirect.withConnection(db, password: "x") { conn in
+            try await PostgresDirect.rows(conn, "SELECT (SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'r_busy_idx' AND NOT i.indisvalid)::int AS invalid, (SELECT count(*) FROM pg_stat_progress_create_index)::int AS building").first!
+        }
+        let invalidNow = try catalog["invalid"].decode(Int.self), buildingNow = try catalog["building"].decode(Int.self)
+        XCTAssertEqual(invalidNow, 1, "the index is marked invalid while it waits")
+        XCTAssertEqual(buildingNow, 1, "and the server reports its progress")
+        let during = try await read(db).invalidIndexes ?? []
+        XCTAssertEqual(during, [], "a build in progress is not a broken index")
+
+        await release.open()
+        try await holder.value
+        try await build.value
+        let after = try await read(db).invalidIndexes ?? []
+        XCTAssertEqual(after, [])
+        try await exec(db, "DROP TABLE r_busy")
+    }
+
+    // MARK: sequences
+
+    func testSequencesAreMeasuredFromTheirOwnLimits() async throws {
+        let db = try primary()
+        for s in ["r_small", "r_unused", "r_cycle", "r_down", "r_big"] { try await exec(db, "DROP SEQUENCE IF EXISTS \(s)") }
+        try await exec(db, "CREATE SEQUENCE r_small AS smallint")
+        try await exec(db, "SELECT setval('r_small', 32000)")                                  // 32000 of 32767
+        try await exec(db, "CREATE SEQUENCE r_unused AS smallint")                              // never used: nothing to measure
+        try await exec(db, "CREATE SEQUENCE r_cycle AS smallint CYCLE")
+        try await exec(db, "SELECT setval('r_cycle', 32000)")                                   // it wraps by design: not a risk
+        try await exec(db, "CREATE SEQUENCE r_down INCREMENT -1 MINVALUE 1 MAXVALUE 100 START 100")
+        try await exec(db, "SELECT setval('r_down', 4)")                                        // counting down: 96 of 99 steps used
+        try await exec(db, "CREATE SEQUENCE r_big")                                             // bigint, barely used
+        try await exec(db, "SELECT nextval('r_big')")
+        let seqs = try await read(db).sequences ?? []
+        let byName = Dictionary(uniqueKeysWithValues: seqs.map { ($0.name, $0) })
+        XCTAssertEqual(byName["r_small"]?.fraction ?? 0, 32000.0 / 32767.0, accuracy: 0.0001)
+        XCTAssertEqual(byName["r_small"]?.dataType, "smallint")
+        XCTAssertEqual(byName["r_down"]?.fraction ?? 0, 96.0 / 99.0, accuracy: 0.001, "a descending sequence counts from its top")
+        XCTAssertNil(byName["r_cycle"], "a cycling sequence is not running out")
+        XCTAssertNil(byName["r_unused"], "a sequence that was never used cannot be measured")
+        XCTAssertEqual(seqs.first?.name, "r_small", "the fullest first")
+        let issues = PostgresRisks.assess(PGRisks(sequences: seqs))
+        XCTAssertEqual(issues.first?.severity, .critical)
+        XCTAssertTrue(issues[0].text.contains("public.r_small (smallint) is 97 % used"), issues[0].text)
+        for s in ["r_small", "r_unused", "r_cycle", "r_down", "r_big"] { try await exec(db, "DROP SEQUENCE \(s)") }
+    }
+
+    // MARK: slots
+
+    func testAnUnusedSlotThatKeepsWALIsSeen() async throws {
+        let db = try primary()
+        try await exec(db, "DROP TABLE IF EXISTS r_wal")
+        try await exec(db, "SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = 'r_slot'")
+        try await exec(db, "SELECT pg_create_physical_replication_slot('r_slot', true)")
+        try await exec(db, "CREATE TABLE r_wal AS SELECT g, repeat('x', 1000) AS pad FROM generate_series(1, 40000) g")       // about 40 MB of WAL
+        let slots = try await read(db).slots ?? []
+        let slot = try XCTUnwrap(slots.first { $0.name == "r_slot" })
+        XCTAssertFalse(slot.active)
+        XCTAssertGreaterThan(slot.retainedBytes ?? 0, 20_000_000, "the WAL written since the slot was made is kept for it")
+        XCTAssertNotNil(slot.walStatus)
+        // at the standard 1 GiB this is not yet a finding; at a limit of 1 GiB it needs a real gigabyte, so judge by the rule with the bytes read
+        XCTAssertTrue(PostgresRisks.assess(PGRisks(slots: [slot])).isEmpty)
+        let big = PGSlotUse(name: slot.name, active: false, retainedBytes: 3 << 30, walStatus: slot.walStatus)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(slots: [big])).first?.severity, .warning)
+        try await exec(db, "SELECT pg_drop_replication_slot('r_slot')")
+        try await exec(db, "DROP TABLE r_wal")
+        let after = try await read(db).slots ?? []
+        XCTAssertNil(after.first { $0.name == "r_slot" })
+    }
+
+    // MARK: lag, on a real standby with replay paused
+
+    func testAStandbyThatStopsReplayingShowsItsLagFromBothSides() async throws {
+        let p = try primary(), s = try standby()
+        try await exec(p, "DROP TABLE IF EXISTS r_lag")
+        try await exec(p, "CREATE TABLE r_lag (a int)")
+        let healthy = try await read(p)
+        XCTAssertFalse(healthy.isStandby)
+        let healthyStandby = try await read(s)
+        XCTAssertTrue(healthyStandby.isStandby)
+        XCTAssertLessThan(healthyStandby.replicaLagSeconds ?? 0, 5, "a standby that keeps up is not behind")
+        try await exec(s, "SELECT pg_wal_replay_pause()")
+        defer { Task { try? await self.exec(s, "SELECT pg_wal_replay_resume()") } }
+        try await exec(p, "INSERT INTO r_lag SELECT g FROM generate_series(1, 1000) g")
+        var primarySide: Double = 0, standbySide: Double = 0
+        for _ in 0 ..< 40 where primarySide < 6 || standbySide < 6 {
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            primarySide = try await read(p).replicaLagSeconds ?? 0
+            standbySide = try await read(s).replicaLagSeconds ?? 0
+        }
+        XCTAssertGreaterThanOrEqual(primarySide, 6, "the primary sees a standby that has stopped applying")
+        XCTAssertGreaterThanOrEqual(standbySide, 6, "and the standby knows it is behind")
+        var limits = AlertLimits(); limits.lagWarnSeconds = 5; limits.lagCriticalSeconds = 3600
+        let primaryRisks = try await read(p), standbyRisks = try await read(s)
+        let onPrimary = PostgresRisks.assess(primaryRisks, limits)
+        XCTAssertEqual(onPrimary.first?.severity, .warning)
+        XCTAssertTrue(onPrimary[0].text.hasPrefix("A standby is "), onPrimary[0].text)
+        let onStandby = PostgresRisks.assess(standbyRisks, limits)
+        XCTAssertTrue(onStandby.first?.text.hasPrefix("This standby is ") == true, onStandby.first?.text ?? "none")
+        let again = try await read(p)
+        if (again.replicaLagSeconds ?? 0) < 60 { XCTAssertTrue(PostgresRisks.assess(again).isEmpty, "at the standard 60 s limit a few seconds is not a finding") }
+
+        // caught up again: the standby-side figure goes back to 0 (an idle primary is not a lag)
+        try await exec(s, "SELECT pg_wal_replay_resume()")
+        var back: Double = 99
+        for _ in 0 ..< 30 where back > 1 {
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            back = try await read(s).replicaLagSeconds ?? 99
+        }
+        XCTAssertLessThan(back, 1, "after replay resumes the standby is not behind")
+        try await exec(p, "DROP TABLE r_lag")
+    }
+
+    // MARK: all of it, as the status dot sees it
+
+    func testTheStatusDotUsesTheRisksAndTheDatabasesOwnLimits() async throws {
+        var db = try primary()
+        try await exec(db, "DROP TABLE IF EXISTS r_dot")
+        try await exec(db, "CREATE TABLE r_dot (a int)")
+        try await exec(db, "INSERT INTO r_dot VALUES (1), (1)")
+        do { try await exec(db, "CREATE UNIQUE INDEX CONCURRENTLY r_dot_uq ON r_dot (a)") } catch {}
+        let backend = { (d: DirectDatabase) in DirectBackend(db: d, password: "x") }
+        let flagged = await backend(db).status()
+        XCTAssertEqual(flagged.level, .warning)
+        XCTAssertTrue(flagged.issues.contains { $0.text.hasPrefix("Invalid index public.r_dot_uq") }, flagged.summary)
+
+        // the same server judged by a stricter limit: connections (a few are open) now matter, and the risk is still there
+        db.limits.connectionsWarn = 1; db.limits.connectionsCritical = 1
+        let strict = await backend(db).status()
+        XCTAssertEqual(strict.level, .critical, strict.summary)
+        XCTAssertTrue(strict.issues.contains { $0.text.hasPrefix("Connections:") })
+
+        try await exec(db, "DROP TABLE r_dot")
+        let clean = await backend(try primary()).status()
+        XCTAssertEqual(clean.level, .healthy, clean.summary)
+
+        // the screen's own report carries the issues judged by this database's limits
+        let report = try await backend(try primary()).risks()
+        XCTAssertTrue(report.issues.isEmpty)
+        XCTAssertEqual(report.risks.invalidIndexes, [])
+    }
+
+    func testRisksWorkForAUserWhoCannotReadEverything() async throws {
+        let db = try primary()
+        try await exec(db, "DROP ROLE IF EXISTS r_plain")
+        try await exec(db, "CREATE ROLE r_plain LOGIN")
+        defer { Task { try? await self.exec(db, "DROP ROLE IF EXISTS r_plain") } }
+        var plain = db; plain.username = "r_plain"
+        let r = try await PostgresDirect.withConnection(plain, password: "x") { conn in await PostgresRisks.read(on: conn) }
+        XCTAssertNotNil(r.invalidIndexes, "pg_index is readable by anyone")
+        XCTAssertNotNil(r.slots, "pg_replication_slots is readable by anyone")
+        XCTAssertNotNil(r.sequences)
+    }
+}
+
+/// Lets one task wait for another without XCTest expectations (which belong to the main actor).
+private actor Gate {
+    private var isOpen = false
+    func open() { isOpen = true }
+    func wait(seconds: Double) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !isOpen && Date() < end { try? await Task.sleep(nanoseconds: 50_000_000) }
+    }
+}

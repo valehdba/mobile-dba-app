@@ -1,0 +1,162 @@
+import Foundation
+import PostgresNIO
+
+// F27: the quiet failures. None of these hurts today and all of them stop a database later: an index that is marked invalid (the planner ignores
+// it and writes still pay for it), a sequence that is about to run out (inserts start failing), a replication slot that keeps WAL until the disk is
+// full, a standby that has fallen behind. Read-only catalog queries, each one on its own so a missing grant drops that check and nothing else.
+
+struct PGInvalidIndex: Equatable, Identifiable, Sendable {
+    let schema: String
+    let table: String
+    let index: String
+    var id: String { "\(schema).\(index)" }
+}
+
+struct PGSequenceUse: Equatable, Identifiable, Sendable {
+    let schema: String
+    let name: String
+    let dataType: String
+    let fraction: Double          // 0...1 of the way from its start to its limit
+    var id: String { "\(schema).\(name)" }
+}
+
+struct PGSlotUse: Equatable, Identifiable, Sendable {
+    let name: String
+    let active: Bool
+    let retainedBytes: Int64?
+    let walStatus: String?        // reserved / extended / unreserved / lost (PostgreSQL 13+)
+    var id: String { name }
+}
+
+/// What was read. A `nil` list or number means "could not be checked" (no grant, old server): never "fine".
+struct PGRisks: Equatable, Sendable {
+    var invalidIndexes: [PGInvalidIndex]?
+    var sequences: [PGSequenceUse]?           // the fullest ones
+    var slots: [PGSlotUse]?
+    var replicaLagSeconds: Double?            // the largest replay lag of any standby (or this standby's own lag)
+    var isStandby = false
+}
+
+struct RiskReport: Equatable, Sendable {
+    let risks: PGRisks
+    let issues: [HealthIssue]
+}
+
+enum PostgresRisks {
+    /// What needs attention, worst first. Pure, so every rule is unit-tested.
+    static func assess(_ r: PGRisks, _ limits: AlertLimits = .standard) -> [HealthIssue] {
+        let l = limits.clamped
+        var out: [HealthIssue] = []
+
+        if let bad = r.invalidIndexes, !bad.isEmpty {
+            let first = bad[0]
+            let more = bad.count > 1 ? " and \(bad.count - 1) more" : ""
+            out.append(HealthIssue(severity: .warning,
+                                   text: "Invalid index \(first.schema).\(first.index) on \(first.table)\(more): the planner ignores it and writes still pay for it. Drop it and build it again (CREATE INDEX CONCURRENTLY)."))
+        }
+
+        if let seqs = r.sequences, let worst = seqs.max(by: { $0.fraction < $1.fraction }) {
+            let pct = Int((worst.fraction * 100).rounded(.down))
+            if pct >= l.sequenceWarn {
+                let more = seqs.filter { $0.id != worst.id && Int(($0.fraction * 100).rounded(.down)) >= l.sequenceWarn }.count
+                out.append(HealthIssue(severity: pct >= l.sequenceCritical ? .critical : .warning,
+                                       text: "Sequence \(worst.schema).\(worst.name) (\(worst.dataType)) is \(pct) % used" + (more > 0 ? ", and \(more) more are close." : ": when it runs out, inserts fail.")))
+            }
+        }
+
+        if let slots = r.slots {
+            if let lost = slots.first(where: { $0.walStatus == "lost" }) {
+                out.append(HealthIssue(severity: .critical, text: "Replication slot \(lost.name) has lost WAL: whatever reads it must be rebuilt."))
+            }
+            let kept = slots.filter { $0.walStatus != "lost" }.compactMap { s in s.retainedBytes.map { (s, $0) } }
+            if let (slot, bytes) = kept.max(by: { $0.1 < $1.1 }) {
+                let gib = Double(bytes) / 1_073_741_824
+                if gib >= Double(l.slotWarnGiB) {
+                    let state = slot.active ? "a slow reader" : "nobody is reading it"
+                    out.append(HealthIssue(severity: gib >= Double(l.slotCriticalGiB) ? .critical : .warning,
+                                           text: "Replication slot \(slot.name) keeps \(formatBytes(bytes)) of WAL back (\(state)): pg_wal grows until the disk is full."))
+                }
+            }
+        }
+
+        if let lag = r.replicaLagSeconds, lag >= Double(l.lagWarnSeconds) {
+            out.append(HealthIssue(severity: lag >= Double(l.lagCriticalSeconds) ? .critical : .warning,
+                                   text: (r.isStandby ? "This standby is " : "A standby is ") + "\(OracleHealth.duration(lag)) behind the primary."))
+        }
+        return out.sorted { $0.severity > $1.severity }
+    }
+
+    static let invalidIndexSQL = """
+    SELECT n.nspname::text AS schema, t.relname::text AS tbl, c.relname::text AS idx
+      FROM pg_index i
+      JOIN pg_class c ON c.oid = i.indexrelid
+      JOIN pg_class t ON t.oid = i.indrelid
+      JOIN pg_namespace n ON n.oid = t.relnamespace
+     WHERE NOT i.indisvalid
+       AND n.nspname NOT LIKE 'pg\\_toast%'
+       AND NOT EXISTS (SELECT 1 FROM pg_stat_progress_create_index p WHERE p.relid = i.indrelid)
+     ORDER BY 1, 2, 3
+     LIMIT 20
+    """
+
+    /// The fullest sequences. `last_value` is NULL when the sequence was never used or the role may not read it: those are left out (not checked).
+    static let sequenceSQL = """
+    SELECT schemaname::text AS schema, sequencename::text AS name, data_type::text AS dtype,
+           CASE WHEN increment_by > 0 THEN (last_value - min_value)::numeric / NULLIF(max_value - min_value, 0)::numeric
+                ELSE (max_value - last_value)::numeric / NULLIF(max_value - min_value, 0)::numeric END::float8 AS used
+      FROM pg_sequences
+     WHERE last_value IS NOT NULL AND NOT cycle
+     ORDER BY used DESC NULLS LAST
+     LIMIT 5
+    """
+
+    static let slotSQL = """
+    SELECT slot_name::text AS name, active, wal_status::text AS wal_status,
+           pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, restart_lsn)::int8 AS retained
+      FROM pg_replication_slots
+    """
+
+    /// The largest replay lag a primary sees in its standbys, or how far this standby is behind (not counted while it has replayed everything it received: an idle primary is not a lag).
+    static let lagSQL = """
+    SELECT CASE WHEN pg_is_in_recovery()
+                THEN CASE WHEN pg_last_wal_receive_lsn() = pg_last_wal_replay_lsn() THEN 0
+                          ELSE EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()) END
+                ELSE (SELECT max(EXTRACT(EPOCH FROM replay_lag)) FROM pg_stat_replication) END::float8 AS lag,
+           pg_is_in_recovery() AS standby
+    """
+
+    /// All four checks on an open connection. Each one stands alone: a failure leaves that part `nil`.
+    static func read(on conn: PostgresConnection) async -> PGRisks {
+        var r = PGRisks()
+        if let rows = try? await PostgresDirect.rows(conn, invalidIndexSQL) {
+            r.invalidIndexes = rows.compactMap { row in
+                guard let s = try? row["schema"].decode(String.self), let t = try? row["tbl"].decode(String.self), let i = try? row["idx"].decode(String.self) else { return nil }
+                return PGInvalidIndex(schema: s, table: t, index: i)
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, sequenceSQL) {
+            r.sequences = rows.compactMap { row in
+                guard let s = try? row["schema"].decode(String.self), let n = try? row["name"].decode(String.self),
+                      let t = try? row["dtype"].decode(String.self), let u = (try? row["used"].decode(Double?.self)) ?? nil else { return nil }
+                return PGSequenceUse(schema: s, name: n, dataType: t, fraction: min(1, max(0, u)))
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, slotSQL) {
+            r.slots = rows.compactMap { row in
+                guard let n = try? row["name"].decode(String.self), let a = try? row["active"].decode(Bool.self) else { return nil }
+                return PGSlotUse(name: n, active: a, retainedBytes: (try? row["retained"].decode(Int64?.self)) ?? nil,
+                                 walStatus: (try? row["wal_status"].decode(String?.self)) ?? nil)
+            }
+        }
+        if let row = (try? await PostgresDirect.rows(conn, lagSQL))?.first {
+            r.replicaLagSeconds = (try? row["lag"].decode(Double?.self)) ?? nil
+            r.isStandby = (try? row["standby"].decode(Bool.self)) ?? false
+        }
+        return r
+    }
+
+    static func report(_ db: DirectDatabase, password: String) async throws -> RiskReport {
+        let risks = try await PostgresDirect.withConnection(db, password: password) { conn in await read(on: conn) }
+        return RiskReport(risks: risks, issues: assess(risks, db.limits))
+    }
+}

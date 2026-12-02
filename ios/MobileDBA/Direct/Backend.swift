@@ -22,6 +22,8 @@ protocol Backend: Sendable {
     func backupJobs() async throws -> [BackupJob]
     func longOperations() async throws -> [LongOperation]
     func jobProgress() async throws -> [JobProgress]
+    /// F27: the quiet failures (PostgreSQL only).
+    func risks() async throws -> RiskReport
     /// F21: one point of the history charts.
     func metricSample() async throws -> MetricSample
     /// F22: one read-only statement, already checked by `QueryCheck`. PostgreSQL only.
@@ -141,8 +143,15 @@ struct DirectBackend: Backend {
         }
     }
 
+
+    func risks() async throws -> RiskReport {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Risk checks are only available for PostgreSQL.") }
+        return try await guarded(seconds: 20) { try await PostgresRisks.report(self.db, password: self.password) }
+    }
+
     func metricSample() async throws -> MetricSample {
-        try await guarded(seconds: 20) {
+        try await guarded(seconds: 20)
+ {
             self.db.kind == .postgres ? try await PostgresDirect.metricSample(self.db, password: self.password)
                                       : try await OracleDirect.metricSample(self.db, password: self.password)
         }
@@ -200,7 +209,8 @@ struct DirectBackend: Backend {
             if db.kind == .oracle {
                 issues = OracleHealth.assess(try await guarded(seconds: 20) { try await OracleDirect.health(self.db, password: self.password, full: false) })
             } else {
-                issues = PostgresHealth.assess(try await guarded(seconds: 20) { try await PostgresHealth.quick(self.db, password: self.password) })
+                let limits = self.db.limits
+                issues = try await guarded(seconds: 20) { try await PostgresHealth.statusIssues(self.db, password: self.password, limits: limits) }
             }
             return DatabaseStatus(kind: .checked, issues: issues, checkedAt: Date())
         } catch {

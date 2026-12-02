@@ -55,6 +55,15 @@ enum PostgresHealth {
         return out.sorted { $0.severity > $1.severity }
     }
 
+    /// The dot: the quick checks and the quiet-failure checks (F27) on one connection, judged by this database's own limits (F28).
+    static func statusIssues(_ db: DirectDatabase, password: String, limits: AlertLimits) async throws -> [HealthIssue] {
+        try await PostgresDirect.withConnection(db, password: password) { conn in
+            let q = try await quick(on: conn)
+            let risks = await PostgresRisks.read(on: conn)
+            return (assess(q, limits.postgres) + PostgresRisks.assess(risks, limits)).sorted { $0.severity > $1.severity }
+        }
+    }
+
     static func quick(_ db: DirectDatabase, password: String) async throws -> PostgresQuick {
         try await PostgresDirect.withConnection(db, password: password) { conn in try await quick(on: conn) }
     }

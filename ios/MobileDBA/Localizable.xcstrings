@@ -3030,13 +3030,13 @@
         "az": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replikasiya slot-ları"
+            "value": "Replikasiya slotları"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replikasyon slot'ları"
+            "value": "Replikasyon slotları"
           }
         }
       }
@@ -6333,6 +6333,326 @@
           "stringUnit": {
             "state": "translated",
             "value": "İçe aktarılacak yeni bir şey yok."
+          }
+        }
+      }
+    },
+    "Risks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risklər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riskler"
+          }
+        }
+      }
+    },
+    "No risks found": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risk tapılmadı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risk bulunamadı"
+          }
+        }
+      }
+    },
+    "What was checked": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nələr yoxlanıldı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nelere bakıldı"
+          }
+        }
+      }
+    },
+    "Invalid indexes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yararsız indekslər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçersiz indeksler"
+          }
+        }
+      }
+    },
+    "Fullest sequence": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən dolu ardıcıllıq"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En dolu sequence"
+          }
+        }
+      }
+    },
+    "Lag behind the primary": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əsas serverdən geriləmə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birincil sunucudan gecikme"
+          }
+        }
+      }
+    },
+    "Standby lag": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehtiyat serverin geriləməsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek sunucu gecikmesi"
+          }
+        }
+      }
+    },
+    "not checked": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yoxlanılmadı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kontrol edilmedi"
+          }
+        }
+      }
+    },
+    "Cannot check risks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risklər yoxlanıla bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riskler kontrol edilemiyor"
+          }
+        }
+      }
+    },
+    "Read-only catalog queries, run when this screen opens or you pull down. \"not checked\" means this user may not read it. The limits are per database (edit the database, Alert limits). These checks also feed the status dot and the alerts.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız oxuyan kataloq sorğuları: bu ekran açılanda və ya aşağı çəkəndə işləyir. \"yoxlanılmadı\" bu istifadəçinin onu oxuya bilmədiyini bildirir. Limitlər hər verilənlər bazası üçün ayrıdır (bazanı redaktə edin, Xəbərdarlıq limitləri). Bu yoxlamalar status nöqtəsini və xəbərdarlıqları da qidalandırır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunur katalog sorguları: bu ekran açıldığında veya aşağı çektiğinizde çalışır. \"kontrol edilmedi\" bu kullanıcının okuyamadığı anlamına gelir. Limitler veritabanı başınadır (veritabanını düzenleyin, Uyarı limitleri). Bu kontroller durum noktasını ve uyarıları da besler."
+          }
+        }
+      }
+    },
+    "Alert limits": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xəbərdarlıq limitləri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyarı limitleri"
+          }
+        }
+      }
+    },
+    "Connections (% of max)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantılar (maksimumun %-i)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantılar (maksimumun %'si)"
+          }
+        }
+      }
+    },
+    "Idle in transaction (min)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əməliyyatda boş (dəq)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlemde boşta (dk)"
+          }
+        }
+      }
+    },
+    "Blocked session (s)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloklanmış sessiya (san)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellenmiş oturum (sn)"
+          }
+        }
+      }
+    },
+    "Transaction ID age (million)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əməliyyat ID yaşı (milyon)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem ID yaşı (milyon)"
+          }
+        }
+      }
+    },
+    "Standby lag (s)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehtiyat serverin geriləməsi (san)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek sunucu gecikmesi (sn)"
+          }
+        }
+      }
+    },
+    "Sequence used (%)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə olunan ardıcıllıq (%)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılan sequence (%)"
+          }
+        }
+      }
+    },
+    "WAL kept by a slot (GiB)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slotun saxladığı WAL (GiB)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slotun tuttuğu WAL (GiB)"
+          }
+        }
+      }
+    },
+    "Use the standard limits": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart limitlərdən istifadə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standart limitleri kullan"
+          }
+        }
+      }
+    },
+    "When the dot turns orange (warning) or red (critical), and so when an alert is sent. The standard limits are what the app always used. Critical is never set below warning.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nöqtənin narıncı (xəbərdarlıq) və ya qırmızı (kritik) olduğu hədd, yəni xəbərdarlığın göndərildiyi hədd. Standart limitlər tətbiqin həmişə istifadə etdiyi limitlərdir. Kritik heç vaxt xəbərdarlıqdan aşağı qoyulmur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noktanın turuncu (uyarı) veya kırmızı (kritik) olduğu, dolayısıyla bir uyarının gönderildiği eşik. Standart limitler uygulamanın hep kullandığı limitlerdir. Kritik asla uyarının altına ayarlanmaz."
           }
         }
       }

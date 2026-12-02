@@ -1608,4 +1608,64 @@ final class DirectAccessTests: DirectUITestCase {
             app.buttons["settingsButton"].tap()
         }
     }
+    /// F27 + F28 against a real PostgreSQL (HOLD_RISKUI: the harness left an invalid index and a smallint sequence at 97 % in DIRECT_PG_*).
+    /// The dot is critical (the sequence), the Risks screen names both findings, and raising this database's own critical limit for sequences to 100 %
+    /// makes the same server orange instead of red.
+    func testRisksScreenAndPerDatabaseLimits() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_RISKUI"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_RISKUI not set") }
+        func level(_ name: String) -> String { (any("dbStatusDot-\(name)").value as? String) ?? "?" }
+        func waitLevel(_ name: String, _ want: String, seconds: Int = 40) {
+            for _ in 0 ..< seconds where level(name) != want { Thread.sleep(forTimeInterval: 1) }
+            XCTAssertEqual(level(name), want, "the dot of \(name)")
+        }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Risk PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 6 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Risk PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        require(any("dbStatusDot-Risk PG"), 10, "no status dot")
+        waitLevel("Risk PG", "critical")
+        shot("risks-0-home-critical")
+
+        // the Risks screen
+        app.staticTexts["Risk PG"].tap()
+        tapTool("risksButton")
+        require(any("riskIssue"), 20, "the Risks screen shows no finding")
+        let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+        XCTAssertTrue(texts.contains("Invalid index public.risk_dup_uq"), texts)
+        XCTAssertTrue(texts.contains("Sequence public.risk_seq (smallint) is 97 % used"), texts)
+        require(any("riskSequence"), 5, "the what-was-checked list is missing")
+        XCTAssertTrue(any("riskSequence").label.contains("97 %"), any("riskSequence").label)
+        XCTAssertTrue(any("riskInvalid").label.contains("1"), any("riskInvalid").label)
+        shot("risks-1-screen")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // this database's own limit: sequences are critical only at 100 %
+        require(app.buttons["settingsButton"], 10, "settings button missing")
+        app.buttons["settingsButton"].tap()
+        require(any("dbRow-Risk PG"), 10, "database missing in settings")
+        any("dbRow-Risk PG").tap()
+        let header = app.buttons["Alert limits"].firstMatch
+        for _ in 0 ..< 8 where !header.isHittable { app.swipeUp() }
+        require(header, 5, "the Alert limits group is missing")
+        header.tap()
+        let critical = any("limit-sequence-critical")      // the list is lazy: scroll until the row has been built
+        for _ in 0 ..< 10 where !critical.exists || !critical.isHittable { app.swipeUp() }
+        require(critical, 5, "the sequence limit is missing")
+        for _ in 0 ..< 5 { critical.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch.tap() }
+        shot("risks-2-limits")
+        XCTAssertTrue(app.buttons["limitsReset"].isEnabled, "a changed limit can be reset")
+        for _ in 0 ..< 10 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        app.buttons["settingsDoneButton"].tap()
+        waitLevel("Risk PG", "warning", seconds: 60)
+        shot("risks-3-home-warning")
+    }
+
 }

@@ -2,11 +2,12 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, risks, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
         case .health: return "Health"
+        case .risks: return "Risks"
         case .replication: return "Replication"
         case .tablespaces: return "Tablespaces"
         case .waitEvents: return "Wait events"
@@ -21,6 +22,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     var symbol: String {
         switch self {
         case .health: return "heart.text.square"
+        case .risks: return "exclamationmark.shield"
         case .replication: return "arrow.left.arrow.right"
         case .tablespaces: return "chart.pie"
         case .waitEvents: return "chart.bar.xaxis"
@@ -35,6 +37,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     var identifier: String {
         switch self {
         case .health: return "healthButton"
+        case .risks: return "risksButton"
         case .replication: return "replicationButton"
         case .tablespaces: return "tablespacesButton"
         case .waitEvents: return "waitEventsButton"
@@ -48,7 +51,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -103,6 +106,7 @@ struct TargetDetailView: View {
     @ViewBuilder private func destination(_ t: DatabaseTool) -> some View {
         switch t {
         case .health: if target.kind == .postgres { PostgresHealthView(target: target) } else { OracleHealthView(target: target) }
+        case .risks: RisksView(target: target)
         case .replication: ReplicationView(target: target)
         case .tablespaces: TablespacesView(target: target)
         case .waitEvents: WaitEventsView(target: target)

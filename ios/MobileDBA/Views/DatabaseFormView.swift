@@ -148,6 +148,7 @@ struct DatabaseFormView: View {
             } footer: {
                 Text("The password is stored in this iPhone's Keychain (this device only) and sent only to this database. The phone connects directly, so the database must be reachable from here (same network or VPN). Use TLS where you can, and a dedicated monitoring role rather than an admin account. Terminating a session asks for Face ID first.")
             }
+            if draft.kind == .postgres { AlertLimitsSection(limits: $draft.limits) }
             Section {
                 Toggle("Enable SSH terminal", isOn: $draft.ssh.enabled)
                     .accessibilityIdentifier("sshEnabledToggle")

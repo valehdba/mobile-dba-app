@@ -167,6 +167,7 @@ struct MissingBackend: Backend {
     func backupJobs() async throws -> [BackupJob] { throw gone }
     func longOperations() async throws -> [LongOperation] { throw gone }
     func jobProgress() async throws -> [JobProgress] { throw gone }
+    func risks() async throws -> RiskReport { throw gone }
     func metricSample() async throws -> MetricSample { throw gone }
     func runQuery(_ accepted: QueryCheck.Accepted, limits: QueryLimits) async throws -> QueryResult { throw gone }
     func accountIssues() async throws -> [AccountIssue] { throw gone }

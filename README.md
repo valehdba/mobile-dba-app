@@ -276,6 +276,16 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Risks and alert limits (PostgreSQL)
+
+**Tools > Risks** looks for the failures that do not hurt today and stop a database later: an **invalid index** (a failed `CREATE INDEX CONCURRENTLY`; one that is still being built is not counted), a **sequence close to running out** (a `smallint` or `integer` key), a **replication slot keeping WAL** until the disk fills, and a **standby that has fallen behind**. Every check is listed with what it found, also when all is well, and "not checked" means the user may not read it. The same checks feed the status dot and the alerts.
+In the database form, **Alert limits** sets, per database, the connection, idle-transaction, lock-wait, transaction-ID age, standby lag, sequence and slot limits that turn the dot orange or red. A database meant to run at 95 % connections, or a standby allowed to be minutes behind, can have its own limits instead of being red all day. The defaults are what the app always used; limits are not included in an export.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/81-risks.png" width="230"><br><sub><b>Risks</b><br>a sequence at 97 %, an invalid index</sub></td>
+<td align="center"><img src="docs/screenshots/82-alert-limits.png" width="230"><br><sub><b>Alert limits</b><br>per database</sub></td>
+</tr></table>
+
 ### Move databases to another phone (Settings > Move to another phone)
 
 **Export** makes one encrypted file (`MobileDBA-<date>.mobiledba`) with the databases you choose, protected by a passphrase you type twice (at least 10 characters, never stored: if it is lost the file cannot be opened).
