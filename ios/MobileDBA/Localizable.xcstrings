@@ -8560,6 +8560,262 @@
           }
         }
       }
+    },
+    "Maintenance": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təmir və baxım"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakım"
+          }
+        }
+      }
+    },
+    "Find a table": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəl tap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo bul"
+          }
+        }
+      }
+    },
+    "Cannot read the tables": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəllər oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablolar okunamıyor"
+          }
+        }
+      }
+    },
+    "No table needs attention": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diqqət tələb edən cədvəl yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikkat gerektiren tablo yok"
+          }
+        }
+      }
+    },
+    "No tables": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəl yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo yok"
+          }
+        }
+      }
+    },
+    "VACUUM, ANALYZE and REINDEX CONCURRENTLY on one table. Never VACUUM FULL or anything that blocks reads and writes. \"Needs attention\" means at least 1,000 dead rows and a tenth of the table, or a tenth of the rows changed since the statistics were taken.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir cədvəl üzərində VACUUM, ANALYZE və REINDEX CONCURRENTLY. Heç vaxt VACUUM FULL və oxuma və yazmanı bloklayan heç nə. \"Diqqət tələb edir\" ən azı 1000 ölü sətir və cədvəlin onda biri, və ya statistika götürüləndən bəri sətirlərin onda birinin dəyişməsi deməkdir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir tablo üzerinde VACUUM, ANALYZE ve REINDEX CONCURRENTLY. Asla VACUUM FULL veya okumayı ve yazmayı engelleyen hiçbir şey. \"Dikkat gerektiriyor\" en az 1000 ölü satır ve tablonun onda biri, veya istatistikler alındığından beri satırların onda birinin değişmesi demektir."
+          }
+        }
+      }
+    },
+    "A table is locked right now, so the sizes are estimates from the last vacuum or analyze.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir cədvəl hazırda kilidlidir, ona görə ölçülər sonuncu vacuum və ya analyze-dən təxminidir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir tablo şu an kilitli, bu yüzden boyutlar son vacuum veya analyze'dan tahminlerdir."
+          }
+        }
+      }
+    },
+    "The table": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo"
+          }
+        }
+      }
+    },
+    "VACUUM": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VACUUM"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VACUUM"
+          }
+        }
+      }
+    },
+    "This user does not own the table, so none of these is offered.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçi cədvəlin sahibi deyil, ona görə bunların heç biri təklif olunmur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcı tablonun sahibi değil, bu yüzden bunların hiçbiri sunulmaz."
+          }
+        }
+      }
+    },
+    "It runs on its own connection, not in a transaction (PostgreSQL does not allow that for these statements), with a 5 second lock timeout: if the table is locked it stops at once and changes nothing.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öz bağlantısında işləyir, əməliyyatda yox (PostgreSQL bu əmrlərə buna icazə vermir), 5 saniyəlik kilid gözləmə həddi ilə: cədvəl kilidlidirsə dərhal dayanır və heç nəyi dəyişmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi bağlantısında çalışır, bir işlem içinde değil (PostgreSQL bu ifadeler için buna izin vermez), 5 saniyelik kilit zaman aşımıyla: tablo kilitliyse hemen durur ve hiçbir şeyi değiştirmez."
+          }
+        }
+      }
+    },
+    "Check first (changes nothing)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əvvəlcə yoxla (heç nəyi dəyişmir)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce kontrol et (hiçbir şeyi değiştirmez)"
+          }
+        }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşləyir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışıyor"
+          }
+        }
+      }
+    },
+    "Waiting for the server…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveri gözləyir…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu bekleniyor…"
+          }
+        }
+      }
+    },
+    "Confirmed in the table's own statistics": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəlin öz statistikasında təsdiqləndi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablonun kendi istatistiklerinde doğrulandı"
+          }
+        }
+      }
+    },
+    "Not visible in the statistics yet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistikada hələ görünmür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistiklerde henüz görünmüyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

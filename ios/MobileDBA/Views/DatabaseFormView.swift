@@ -140,6 +140,8 @@ struct DatabaseFormView: View {
                         .accessibilityIdentifier("dbAllowQueryToggle")
                     Toggle("Allow managing users and permissions (Tools > Users)", isOn: $draft.allowAdmin)
                         .accessibilityIdentifier("dbAllowAdminToggle")
+                    Toggle("Allow maintenance: VACUUM, ANALYZE, REINDEX (Tools > Maintenance)", isOn: $draft.allowMaintenance)
+                        .accessibilityIdentifier("dbAllowMaintenanceToggle")
                 }
                 if draft.kind == .oracle {
                     Toggle("Allow storage changes (resize / add datafile)", isOn: $draft.allowStorageChanges)

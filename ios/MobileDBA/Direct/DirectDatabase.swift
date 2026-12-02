@@ -49,6 +49,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     var allowKill = false
     var allowQuery = false            // F22: PostgreSQL only: Tools > Query (read-only statements)
     var allowAdmin = false            // F30: PostgreSQL only: Tools > Users (create users, grant and revoke)
+    var allowMaintenance = false      // F36: PostgreSQL only: Tools > Maintenance (VACUUM, ANALYZE, REINDEX CONCURRENTLY)
     var allowStorageChanges = false   // Oracle only: resize a datafile / add a datafile from the Tablespaces screen
     var group = ""                   // optional: "Production", "Staging" ...; empty means no group
     var ssh = SSHSettings()          // optional SSH terminal on the server; the password is in the Keychain
@@ -65,7 +66,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
 
     /// How the rest of the app sees it: just another target.
     var asTarget: Target {
-        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, allowQuery: allowQuery && kind == .postgres, allowAdmin: allowAdmin && kind == .postgres)
+        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, allowQuery: allowQuery && kind == .postgres, allowAdmin: allowAdmin && kind == .postgres, allowMaintenance: allowMaintenance && kind == .postgres)
     }
 
     var summary: String {
@@ -103,7 +104,7 @@ enum BackendError: LocalizedError {
 
 /// Databases saved before the Oracle login role existed have no such key: they load as a normal login.
 extension DirectDatabase {
-    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowQuery, allowAdmin, allowStorageChanges, group, ssh, limits }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowQuery, allowAdmin, allowMaintenance, allowStorageChanges, group, ssh, limits }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -120,6 +121,7 @@ extension DirectDatabase {
         allowKill = try c.decodeIfPresent(Bool.self, forKey: .allowKill) ?? false
         allowQuery = try c.decodeIfPresent(Bool.self, forKey: .allowQuery) ?? false
         allowAdmin = try c.decodeIfPresent(Bool.self, forKey: .allowAdmin) ?? false
+        allowMaintenance = try c.decodeIfPresent(Bool.self, forKey: .allowMaintenance) ?? false
         allowStorageChanges = try c.decodeIfPresent(Bool.self, forKey: .allowStorageChanges) ?? false
         group = DatabaseGrouping.normalize(try c.decodeIfPresent(String.self, forKey: .group) ?? "")
         ssh = try c.decodeIfPresent(SSHSettings.self, forKey: .ssh) ?? SSHSettings()

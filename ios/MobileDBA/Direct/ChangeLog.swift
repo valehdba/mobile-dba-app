@@ -11,9 +11,9 @@ import Foundation
 
 struct ChangeEntry: Codable, Identifiable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable, CaseIterable {
-        case session, users, storage
-        var label: String { self == .session ? "Sessions" : (self == .users ? "Users and permissions" : "Storage") }
-        var symbol: String { self == .session ? "bolt.slash" : (self == .users ? "person.2.badge.gearshape" : "internaldrive") }
+        case session, users, storage, maintenance
+        var label: String { switch self { case .session: return "Sessions"; case .users: return "Users and permissions"; case .storage: return "Storage"; case .maintenance: return "Maintenance" } }
+        var symbol: String { switch self { case .session: return "bolt.slash"; case .users: return "person.2.badge.gearshape"; case .storage: return "internaldrive"; case .maintenance: return "wrench.and.screwdriver" } }
     }
     enum Outcome: String, Codable, Sendable { case done, failed }
 

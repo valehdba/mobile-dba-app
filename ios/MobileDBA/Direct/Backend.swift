@@ -26,6 +26,10 @@ protocol Backend: Sendable {
     func seesAllSessions() async -> Bool
     /// F35: the access rules (pg_hba.conf) in order. PostgreSQL only; needs a superuser.
     func hbaRules() async throws -> [HBARule]
+    /// F36: maintenance on one table (PostgreSQL only, and only when the database allows it).
+    func maintenanceTables() async throws -> [PGTableInfo]
+    func maintenanceCheck(schema: String, name: String) async throws -> PGTableInfo?
+    func runMaintenance(_ plan: MaintenancePlan) async throws -> MaintenanceOutcome
     /// F30: users and permissions (PostgreSQL only, and only when the database allows it).
     func roleCatalog() async throws -> PGRoleCatalog
     func roleAccess(_ role: String) async throws -> PGRoleAccess
@@ -192,6 +196,31 @@ struct DirectBackend: Backend {
             let unmet = o.checks.filter { !$0.met }
             return unmet.isEmpty ? "Done. Everything asked for is true afterwards." : "Done, but not as asked: " + unmet.map { RoleAdmin.describe($0) }.joined(separator: "; ")
         }, run)
+    }
+
+    private func maintenanceGate() throws {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Maintenance is only available for PostgreSQL.") }
+        guard db.allowMaintenance else { throw BackendError.invalid("Maintenance is switched off for this database (edit it in Settings).") }
+    }
+
+    func maintenanceTables() async throws -> [PGTableInfo] {
+        try maintenanceGate()
+        return try await guarded { try await PostgresDirect.maintenanceTables(self.db, password: self.password) }
+    }
+
+    func maintenanceCheck(schema: String, name: String) async throws -> PGTableInfo? {
+        try maintenanceGate()
+        return try await guarded { try await PostgresDirect.maintenanceCheck(self.db, password: self.password, schema: schema, name: name) }
+    }
+
+    func runMaintenance(_ plan: MaintenancePlan) async throws -> MaintenanceOutcome {
+        try maintenanceGate()
+        // looked at again, NOW: a table that is gone, or one this user may not maintain, is refused here and is not an attempt on the database (not recorded)
+        let current = try await guarded { try await PostgresDirect.maintenanceCheck(self.db, password: self.password, schema: plan.table.schema, name: plan.table.name) }
+        if let why = Maintenance.checkProblem(current, action: plan.action) { throw BackendError.invalid(why + " Nothing was run.") }
+        return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: MaintenanceOutcome) -> String? in o.message }) {
+            try await guarded(seconds: 900) { try await PostgresDirect.runMaintenance(self.db, password: self.password, plan: plan) }
+        }
     }
 
     func hbaRules() async throws -> [HBARule] {

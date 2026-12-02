@@ -76,7 +76,17 @@ extension PostgresStorage {
     static func load(_ db: DirectDatabase, password: String, tableLimit: Int = 15) async throws -> PostgresStorage {
         guard db.kind == .postgres else { throw BackendError.unsupported("Storage details are only available for PostgreSQL.") }
         return try await PostgresDirect.withConnection(db, password: password) { conn in
-            func rows(_ sql: String) async throws -> [PostgresRandomAccessRow] { try await PostgresDirect.rows(conn, sql) }
+            func rows(_ sql: String) async throws -> [PostgresRandomAccessRow] {
+                do { return try await PostgresDirect.rows(conn, sql) }
+                catch {
+                    // the size functions take a lock on every table: one table held under an exclusive lock would otherwise freeze this screen until the 20 s timeout
+                    if (error as? PSQLError)?.serverInfo?[.sqlState] == "55P03" {
+                        throw BackendError.invalid("A table is locked right now (something holds an exclusive lock on it), so its size cannot be measured. Try again in a moment.")
+                    }
+                    throw error
+                }
+            }
+            _ = try await PostgresDirect.rows(conn, "SET lock_timeout = '3s'")
             let name = try await rows("SELECT current_database() AS n").first.flatMap { try? $0["n"].decode(String.self) } ?? db.database
             let dbs = try await rows("SELECT datname AS n, pg_database_size(datname)::int8 AS b FROM pg_database WHERE datallowconn ORDER BY 2 DESC LIMIT 10")
                 .compactMap { r -> PGSizedDatabase? in

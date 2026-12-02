@@ -2095,4 +2095,56 @@ final class DirectAccessTests: DirectUITestCase {
         shot("hba-2-rules")
     }
 
+    /// F36 against a real PostgreSQL (HOLD_MAINTUI, MAINT_PORT): the harness made public.mt_ui with half of 20,000 rows deleted and autovacuum off. Off until
+    /// switched on; the table is listed first under "Needs attention"; VACUUM goes through the check, the exact statement, the typed name and Face ID,
+    /// and the result is confirmed from the table's own statistics.
+    func testMaintenanceVacuumsATableAndConfirmsIt() throws {
+        guard env["HOLD_MAINTUI"] != nil, let port = env["MAINT_PORT"] else { throw XCTSkip("HOLD_MAINTUI / MAINT_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Maint PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["dbAllowMaintenanceToggle"]
+        for _ in 0 ..< 6 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 5, "the maintenance switch is missing")
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(app.switches["dbAllowMaintenanceToggle"].value as? String, "1")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Maint PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Maint PG"].tap()
+        tapTool("maintenanceButton")
+        require(any("maintTable-public.mt_ui"), 30, "the table with dead rows is not listed")
+        XCTAssertTrue(any("maintTable-public.mt_ui").label.contains("dead rows"), any("maintTable-public.mt_ui").label)
+        shot("maint-0-list")
+        any("maintTable-public.mt_ui").tap()
+        require(any("maintAction-VACUUM"), 10, "no actions")
+        shot("maint-1-table")
+        any("maintAction-VACUUM").tap()
+        require(any("maintScript"), 10, "no statement shown")
+        XCTAssertTrue(any("maintScript").label.contains("VACUUM \"public\".\"mt_ui\";"), any("maintScript").label)
+        XCTAssertFalse(app.buttons["maintRun"].isEnabled, "nothing runs before the name is typed")
+        app.buttons["maintCheck"].tap()
+        require(any("maintMessage"), 15, "no check result")
+        XCTAssertTrue(any("maintMessage").label.contains("Can run"), any("maintMessage").label)
+        XCTAssertTrue(any("maintMessage").label.contains("Nothing was changed"), any("maintMessage").label)
+        shot("maint-2-check")
+        let field = app.textFields["maintConfirmField"]
+        for _ in 0 ..< 6 where !field.isHittable { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 0.7)
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        field.typeText("mt_ui"); dismissKeyboard()
+        for _ in 0 ..< 6 where !app.buttons["maintRun"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["maintRun"].isEnabled, "typing the name arms the button")
+        app.buttons["maintRun"].tap()
+        for _ in 0 ..< 60 where !(any("maintMessage").exists && any("maintMessage").label.hasPrefix("Done")) { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertTrue(any("maintMessage").label.hasPrefix("Done."), any("maintMessage").label)
+        require(any("maintVerified"), 10, "the result was not confirmed from the table")
+        shot("maint-3-done")
+    }
+
 }

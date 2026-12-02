@@ -192,6 +192,7 @@ enum Transfer {
             db.host = db.host.trimmingCharacters(in: .whitespacesAndNewlines)
             db.username = db.username.trimmingCharacters(in: .whitespacesAndNewlines)
             db.group = DatabaseGrouping.normalize(db.group)
+            db.allowMaintenance = false            // likewise: running maintenance is switched on by the owner of this phone, never by a file
             db.allowAdmin = false                  // changing users and permissions is switched on by the owner of this phone, never by a file
             if db.host.isEmpty || db.host.count > 255 { plan.problems.append("\(label): no valid host."); continue }
             if !(1 ... 65535).contains(db.port) { plan.problems.append("\(label): the port is not valid."); continue }

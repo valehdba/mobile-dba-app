@@ -276,6 +276,16 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Maintenance (PostgreSQL, Tools > Maintenance)
+
+Switch on **Allow maintenance** in the database form (off by default; an imported database never arrives with it on). Then the tables that most need it come first (dead rows, last vacuum and analyze), and one table offers **VACUUM**, **VACUUM + ANALYZE**, **ANALYZE** and **REINDEX CONCURRENTLY**. Each goes through a **check that changes nothing**, the exact statement, a typed table name and Face ID, runs with the job's progress shown, and is **confirmed from the table's own statistics** afterwards. These statements cannot run in a transaction, so instead of a rollback it uses a 5 second lock timeout (a locked table fails at once), refuses a table you do not own (PostgreSQL would silently do nothing), and never offers `VACUUM FULL` or anything that blocks reads and writes. Every run is in the change log.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/100-maintenance-list.png" width="230"><br><sub><b>Needs attention</b></sub></td>
+<td align="center"><img src="docs/screenshots/101-maintenance-check.png" width="230"><br><sub><b>Check first</b></sub></td>
+<td align="center"><img src="docs/screenshots/102-maintenance-done.png" width="230"><br><sub><b>Confirmed</b></sub></td>
+</tr></table>
+
 ### Access rules (PostgreSQL, Tools > Access rules)
 
 The server's `pg_hba.conf` rules **in order** (the first match wins), with what is wrong with them: a rule the server ignores (with its own reason), **a rule that can never be used because an earlier one already decides every connection it would match**, trust from the network, clear-text `password`, deprecated `md5`, no SSL, and rules open to every address. **Try a connection** takes a type, user, database and address and says which line decides and what it means; it is exact for what it can decide and says "cannot tell" for group membership, files, host names and `samehost` rather than guessing. Read-only. Only a superuser may read `pg_hba_file_rules` by default; the screen says what to grant otherwise.

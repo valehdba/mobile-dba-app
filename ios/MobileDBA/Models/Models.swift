@@ -14,6 +14,7 @@ struct Target: Codable, Identifiable, Hashable {
     let allowKill: Bool
     var allowQuery = false       // F22: the read-only query runner is switched on for this database
     var allowAdmin = false       // F30: users and permissions can be changed from the phone (PostgreSQL)
+    var allowMaintenance = false // F36: VACUUM / ANALYZE / REINDEX CONCURRENTLY from the phone (PostgreSQL)
 }
 
 struct DBSession: Codable, Identifiable, Hashable {
