@@ -1230,6 +1230,58 @@ final class DirectAccessTests: DirectUITestCase {
         shot("jobs-1-moved")
     }
 
+    /// F21: History. The harness holds a few sessions, a lock holder with two waiters and a scan loop (HOLD_HIST), and when the test signals opens
+    /// eight more sessions. Samples are taken seconds apart (-historySpacing 3). The screen must show the three charts, then call the connections
+    /// "Rising"; the range switch, Clear and Settings > History must work.
+    func testHistoryFillsWhileOpenAndShowsATrend() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_HIST"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_HIST not set") }
+        app.launchArguments += ["-historySpacing", "3"]
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Hist PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Hist PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Hist PG"].tap()
+        tapTool("historyButton")
+
+        // at first there is nothing to draw; then it fills by itself
+        require(app.segmentedControls["historyRange"], 15, "the range picker is missing")
+        let conns = app.descendants(matching: .any).matching(identifier: "chartConnections").firstMatch
+        require(conns, 40, "the connections chart did not appear")
+        for id in ["chartCache", "chartWaiting"] { require(app.descendants(matching: .any).matching(identifier: id).firstMatch, 40, "\(id) did not appear") }
+        shot("history-0-first-points")
+
+        // the trend: the connections rise when the harness opens more sessions (it waits for this file); first let a few points collect
+        Thread.sleep(forTimeInterval: 25)
+        if let flag = env["HIST_RAMP_FLAG"] { FileManager.default.createFile(atPath: flag, contents: Data()) }
+        let trend = app.staticTexts["trendConnections"]
+        let end = Date().addingTimeInterval(120)
+        while Date() < end, !(trend.exists && trend.label.hasPrefix("Rising")) { Thread.sleep(forTimeInterval: 3) }
+        XCTAssertTrue(trend.exists && trend.label.hasPrefix("Rising"), "connections should be rising: \(trend.exists ? trend.label : "no trend text")")
+        XCTAssertTrue(trend.label.contains("Limit 40"), "the connection limit is shown: \(trend.label)")
+        shot("history-1-rising")
+
+        // another range keeps the data; the footer counts samples
+        app.segmentedControls["historyRange"].buttons["6 h"].tap()
+        let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'samples in this range'")).firstMatch
+        for _ in 0 ..< 6 where !footer.exists { app.swipeUp() }
+        require(footer, 5, "footer missing")
+        for _ in 0 ..< 6 where !app.buttons["historyClear"].isHittable { app.swipeDown() }
+
+        // Clear asks first, then empties the screen
+        app.buttons["historyClear"].tap()
+        require(app.buttons["Clear history"], 5, "no confirmation before clearing")
+        app.buttons["Clear history"].tap()
+        require(any("historyEmpty"), 10, "the screen should say there is no history after clearing")
+        shot("history-2-cleared")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

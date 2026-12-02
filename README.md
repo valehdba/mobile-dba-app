@@ -269,6 +269,19 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### History (Tools > History)
+
+The last 24 hours of **connections** (with the limit), **cache hit ratio** and **sessions waiting**, as small charts with a plain sentence about each ("Rising: 7 earlier, 15 now.").
+It is filled by the app itself: when the home list refreshes, while the History screen is open, and when iOS runs the alert check, so while the app was closed there are **gaps, drawn as gaps**.
+The cache hit ratio is worked out from the change between two samples, and a point is left out when the server restarted, when there was too little traffic, or after a long gap, rather than guessing.
+Only numbers are stored, in a file inside the app, not in backups and never sent anywhere. **Settings > History** switches it off (which also forgets it), shows the size and clears it.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/75-history.png" width="230"><br><sub><b>History</b><br>connections rising toward the limit, cache hit ratio</sub></td>
+  </tr>
+</table>
+
 ### Job progress (Tools > Job progress)
 
 How far the long jobs have got, live (it reloads every 4 seconds while the screen is open, and only then). PostgreSQL: VACUUM and autovacuum, ANALYZE, CLUSTER / VACUUM FULL, CREATE INDEX / REINDEX,

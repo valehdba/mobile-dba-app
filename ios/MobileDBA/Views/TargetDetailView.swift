@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, replication, tablespaces, waitEvents, log, topSql, progress, bulk
+    case health, replication, tablespaces, waitEvents, log, topSql, progress, history, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -13,6 +13,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .log: return "Log"
         case .topSql: return "Top SQL"
         case .progress: return "Job progress"
+        case .history: return "History"
         case .bulk: return "Bulk actions"
         }
     }
@@ -25,6 +26,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .log: return "doc.text.magnifyingglass"
         case .topSql: return "list.number"
         case .progress: return "gauge.with.dots.needle.50percent"
+        case .history: return "chart.xyaxis.line"
         case .bulk: return "checklist"
         }
     }
@@ -37,6 +39,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .log: return "logButton"
         case .topSql: return "topSqlButton"
         case .progress: return "progressButton"
+        case .history: return "historyButton"
         case .bulk: return "bulkButton"
         }
     }
@@ -103,6 +106,7 @@ struct TargetDetailView: View {
         case .log: LogViewerView(target: target)
         case .topSql: TopSqlView(target: target)
         case .progress: JobProgressView(target: target)
+        case .history: HistoryView(target: target)
         case .bulk: BulkActionView(target: target)
         }
     }

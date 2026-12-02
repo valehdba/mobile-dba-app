@@ -22,6 +22,8 @@ protocol Backend: Sendable {
     func backupJobs() async throws -> [BackupJob]
     func longOperations() async throws -> [LongOperation]
     func jobProgress() async throws -> [JobProgress]
+    /// F21: one point of the history charts.
+    func metricSample() async throws -> MetricSample
     func accountIssues() async throws -> [AccountIssue]
     func logFiles() async throws -> [LogFile]
     func logTail(file: String, lines: Int) async throws -> LogChunk
@@ -134,6 +136,13 @@ struct DirectBackend: Backend {
         try await guarded {
             if self.db.kind == .postgres { return JobProgress.ranked(try await PostgresDirect.jobProgress(self.db, password: self.password)) }
             return JobProgress.ranked(try await OracleDirect.longOperations(self.db, password: self.password).map(JobProgress.from))
+        }
+    }
+
+    func metricSample() async throws -> MetricSample {
+        try await guarded(seconds: 20) {
+            self.db.kind == .postgres ? try await PostgresDirect.metricSample(self.db, password: self.password)
+                                      : try await OracleDirect.metricSample(self.db, password: self.password)
         }
     }
 

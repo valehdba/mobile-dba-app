@@ -28,11 +28,22 @@ final class StatusStore: ObservableObject {
         }
         guard !due.isEmpty else { return }
         refreshing.formUnion(due.map(\.0.id))
-        await withTaskGroup(of: (UUID, DatabaseStatus).self) { group in
-            for (db, backend) in due { group.addTask { (db.id, await backend.status()) } }
-            for await (id, status) in group {
+        let history = HistoryStore.shared
+        let wantSample = Set(due.map(\.0.id).filter { history.isDue($0) })        // F21: one extra connection at most once a minute per database
+        await withTaskGroup(of: (UUID, DatabaseStatus, MetricSample?).self) { group in
+            for (db, backend) in due {
+                let sampling = wantSample.contains(db.id)
+                group.addTask {
+                    let status = await backend.status()
+                    var sample: MetricSample?
+                    if sampling, status.level != .unreachable { sample = try? await backend.metricSample() }
+                    return (db.id, status, sample)
+                }
+            }
+            for await (id, status, sample) in group {
                 statuses[id] = status
                 refreshing.remove(id)
+                if let sample { history.record(sample, for: id) }
             }
         }
         WidgetPublisher.publish(databases: settings.databases, statuses: statuses)      // F19

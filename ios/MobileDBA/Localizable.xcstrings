@@ -5120,6 +5120,246 @@
           }
         }
       }
+    },
+    "History": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarixçə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmiş"
+          }
+        }
+      }
+    },
+    "Range": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aralıq"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aralık"
+          }
+        }
+      }
+    },
+    "History is switched off in Settings > History. Nothing is being collected.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarixçə Ayarlar > Tarixçə bölməsində söndürülüb. Heç nə toplanmır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmiş Ayarlar > Geçmiş bölümünde kapalı. Hiçbir şey toplanmıyor."
+          }
+        }
+      }
+    },
+    "Not enough history yet. It fills while the app is open: come back in a few minutes, or leave this screen open.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ kifayət qədər tarixçə yoxdur. Tətbiq açıq olduqca dolur: bir neçə dəqiqə sonra qayıdın və ya bu ekranı açıq saxlayın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz yeterli geçmiş yok. Uygulama açıkken dolar: birkaç dakika sonra gelin veya bu ekranı açık bırakın."
+          }
+        }
+      }
+    },
+    "The database did not give any of these numbers to this user.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası bu istifadəçiyə bu rəqəmlərdən heç birini vermədi."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı bu kullanıcıya bu sayılardan hiçbirini vermedi."
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təmizlə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temizle"
+          }
+        }
+      }
+    },
+    "Clear the history of this database?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasının tarixçəsi təmizlənsin?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanının geçmişi temizlensin?"
+          }
+        }
+      }
+    },
+    "Clear history": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarixçəni təmizlə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmişi temizle"
+          }
+        }
+      }
+    },
+    "Cache hit ratio": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keş uyğunluq nisbəti"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önbellek isabet oranı"
+          }
+        }
+      }
+    },
+    "Share of block reads served from memory between two samples. A point is only drawn when there was enough traffic to mean something.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki nümunə arasında yaddaşdan təmin edilən blok oxumalarının payı. Nöqtə yalnız mənalı olacaq qədər trafik olduqda çəkilir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki örnek arasında bellekten karşılanan blok okumalarının payı. Nokta yalnızca anlamlı olacak kadar trafik olduğunda çizilir."
+          }
+        }
+      }
+    },
+    "Sessions waiting": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözləyən sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekleyen oturumlar"
+          }
+        }
+      }
+    },
+    "Active sessions that were waiting on a lock, I/O or another resource at the moment of the sample.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nümunə anında kilid, I/O və ya başqa resurs gözləyən aktiv sessiyalar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnek anında bir kilidi, G/Ç'yi veya başka bir kaynağı bekleyen etkin oturumlar."
+          }
+        }
+      }
+    },
+    "Keep a day of history on this iPhone": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone-da bir günlük tarixçə saxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'da bir günlük geçmiş tut"
+          }
+        }
+      }
+    },
+    "Clear the history of every database?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün verilənlər bazalarının tarixçəsi təmizlənsin?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm veritabanlarının geçmişi temizlensin?"
+          }
+        }
+      }
+    },
+    "Small charts of connections, cache hit ratio and waiting sessions for the last 24 hours (Tools > History). Only numbers are stored, in a file inside this app, not in backups and never sent anywhere. It fills while the app is open and when iOS lets the alert check run.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 24 saat üçün qoşulmalar, keş uyğunluq nisbəti və gözləyən sessiyaların kiçik qrafikləri (Alətlər > Tarixçə). Yalnız rəqəmlər bu tətbiqin daxilindəki faylda saxlanılır, ehtiyat nüsxələrə daxil edilmir və heç yerə göndərilmir. Tətbiq açıq olduqca və iOS xəbərdarlıq yoxlamasına icazə verəndə dolur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 24 saat için bağlantıların, önbellek isabet oranının ve bekleyen oturumların küçük grafikleri (Araçlar > Geçmiş). Yalnızca sayılar, bu uygulamanın içindeki bir dosyada saklanır; yedeklere girmez ve hiçbir yere gönderilmez. Uygulama açıkken ve iOS uyarı kontrolünün çalışmasına izin verdiğinde dolar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

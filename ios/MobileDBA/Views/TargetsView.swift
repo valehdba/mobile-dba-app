@@ -111,6 +111,7 @@ struct SettingsView: View {
                 AppearanceSection()
                 AlertsSection()
                 WidgetSection()
+                HistorySection()
                 Section {
                     Toggle("Lock the app with Face ID", isOn: Binding(get: { lock.enabled }, set: { on in Task { await lock.setEnabled(on) } }))
                         .accessibilityIdentifier("appLockToggle")

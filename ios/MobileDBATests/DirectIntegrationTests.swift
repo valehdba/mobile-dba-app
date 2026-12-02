@@ -61,6 +61,27 @@ final class DirectIntegrationTests: XCTestCase {
         XCTAssertTrue(after.isEmpty, "\(after.map(\.kind))")
     }
 
+    // MARK: F21 history samples (HIST_CONNS / HIST_WAITING: what the harness holds open: idle sessions, a lock holder with waiters, a scan loop)
+
+    func testPostgresMetricSampleMatchesWhatTheServerIsDoing() async throws {
+        guard let conns = Int(env["HIST_CONNS"] ?? ""), let waiting = Int(env["HIST_WAITING"] ?? ""), let max = Int(env["HIST_MAX"] ?? "") else {
+            throw XCTSkip("HIST_* not set")
+        }
+        let (db, pw) = try pgDatabase()
+        let s1 = try await PostgresDirect.metricSample(db, password: pw)
+        XCTAssertEqual(s1.connections, conns, "client sessions, without the sampling connection itself")
+        XCTAssertEqual(s1.maxConnections, max)
+        XCTAssertGreaterThanOrEqual(s1.waiting ?? -1, waiting, "sessions blocked on a lock are active and waiting")
+        XCTAssertLessThan(s1.waiting ?? 99, conns, "idle sessions are not waiting")
+        XCTAssertGreaterThan(s1.cacheHits ?? 0, 0); XCTAssertNotNil(s1.cacheReads)
+        // the counters only grow: scanning a table raises the hits
+        _ = try await PostgresDirect.withConnection(db, password: pw) { conn in try await PostgresDirect.rows(conn, "SELECT count(*) FROM hist_big") }
+        let s2 = try await PostgresDirect.metricSample(db, password: pw)
+        XCTAssertGreaterThan((s2.cacheHits ?? 0) + (s2.cacheReads ?? 0), (s1.cacheHits ?? 0) + (s1.cacheReads ?? 0), "the table scan must show in the counters")
+        let ratio = History.cacheHit([s1, s2])
+        if let p = ratio.first { XCTAssertTrue((0 ... 100).contains(p.value), "\(p.value)") }
+    }
+
     // MARK: Oracle tablespaces (needs a user with SELECT_CATALOG_ROLE; the change tests need ALTER DATABASE / ALTER TABLESPACE
     // and a SMALLFILE scratch tablespace named in DIRECT_ORA_SCRATCH_TS, which they grow and add a file to;
     // DIRECT_ORA_BIGFILE_TS names a bigfile one, which can only be grown)

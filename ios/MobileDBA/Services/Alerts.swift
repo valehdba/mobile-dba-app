@@ -151,13 +151,21 @@ enum AlertRunner {
         }
         var checks: [AlertRules.Check] = []
         var statuses: [UUID: DatabaseStatus] = [:]
-        await withTaskGroup(of: (UUID, String, DatabaseStatus).self) { group in
+        let history = HistoryStore.shared
+        let wantSample = Set(due.map(\.0.id).filter { history.isDue($0) })
+        await withTaskGroup(of: (UUID, String, DatabaseStatus, MetricSample?).self) { group in
             for (db, backend) in due {
-                group.addTask { (db.id, db.name, await backend.status()) }
+                let sampling = wantSample.contains(db.id)
+                group.addTask {
+                    let st = await backend.status()
+                    let sample: MetricSample? = (sampling && st.level != .unreachable) ? try? await backend.metricSample() : nil     // F21: the background check feeds the history too
+                    return (db.id, db.name, st, sample)
+                }
             }
-            for await (id, name, st) in group {
+            for await (id, name, st, sample) in group {
                 checks.append(AlertRules.Check(id: id, name: name, level: st.level))
                 statuses[id] = st
+                if let sample { history.record(sample, for: id) }
             }
         }
         WidgetPublisher.publish(databases: settings.databases, statuses: statuses, defaults: defaults)      // F19: the widget gets this check too
