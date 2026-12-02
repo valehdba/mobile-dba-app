@@ -91,12 +91,18 @@ final class AnalysisEquivalenceTests: XCTestCase {
     func testReplicationStatus() throws {
         for (n, c) in cases("replication").enumerated() {
             let replicas = try decode([Analysis.ReplicaRow].self, c["replicas"]!)
+            // Deliberately different from the old Python backend since F27: a client that reports no replay position is a WAL stream (pg_receivewal, a backup
+            // tool), not a standby, and is no longer judged by flush or replay lag (see WalClientLagTests). Those cases are covered there.
+            if replicas.contains(where: { $0.replayLagBytes == nil }) { continue }
             let slots = try decode([Analysis.SlotRow].self, c["slots"]!)
             let standby = c["standby"] is NSNull ? nil : try decode(Analysis.StandbyRow.self, c["standby"]!)
             let got = Analysis.buildReplicationStatus(role: c["role"] as! String, replicas: replicas, slots: slots, standby: standby)
             assertSame(try json(got), c["expected"]!, "[\(n)]", "build_status")
         }
         XCTAssertEqual(failures, 0)
+        XCTAssertGreaterThan(cases("replication").filter { c in
+            ((try? decode([Analysis.ReplicaRow].self, c["replicas"]!)) ?? []).allSatisfy { $0.replayLagBytes != nil }
+        }.count, 50, "most of the cases still compare with the Python output")
     }
 
     func testOracleSessionsAndStatements() throws {

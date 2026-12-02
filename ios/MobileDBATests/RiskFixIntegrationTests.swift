@@ -146,6 +146,19 @@ final class RiskFixIntegrationTests: XCTestCase {
         XCTAssertEqual(ChangeLogStore.shared.count, 0)
     }
 
+    /// Found on this very server: pg_receivewal made the dot critical ("A standby is 1h 57m behind") because it never reports a replay position.
+    func testARealPgReceivewalIsNotCalledAStandbyThatIsBehind() async throws {
+        guard env["FIX_ACTIVE_SLOT"] != nil else { throw XCTSkip("FIX_ACTIVE_SLOT not set (pg_receivewal is not running)") }
+        let d = try database()
+        let risks = try await PostgresDirect.withConnection(d, password: "x") { conn in await PostgresRisks.read(on: conn) }
+        XCTAssertNil(risks.replicaLagSeconds, "no standby is streaming: only a WAL client")
+        let status = await DirectBackend(db: d, password: "x").status()
+        XCTAssertFalse(status.issues.contains { $0.text.contains("behind the primary") }, status.summary)
+        let rep = try await DirectBackend(db: d, password: "x").replication()
+        let client = try XCTUnwrap(rep.replicas.first { $0.name == "pg_receivewal" })
+        XCTAssertEqual(client.severity, .ok, client.issues.joined(separator: "; "))
+    }
+
     func testTheGateRefusesWhenTheSwitchIsOffOrTheDatabaseIsOracle() async throws {
         var d = try database(allow: false)
         do { _ = try await DirectBackend(db: d, password: "x").riskFixState(idx); XCTFail("off") } catch { XCTAssertTrue("\(error)".contains("switched off"), "\(error)") }

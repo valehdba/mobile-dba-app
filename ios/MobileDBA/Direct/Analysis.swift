@@ -216,8 +216,11 @@ enum Analysis {
             sev = .warning
             issues.append("state is \(r.state ?? "None"), not streaming")
         }
-        let seconds = [r.writeLagSeconds, r.flushLagSeconds, r.replayLagSeconds].compactMap { $0 }.max()
-        let (lagSev, lagIssues) = lagSeverity(seconds: seconds, bytes: r.replayLagBytes)
+        // A client that never reports a replay position is not a standby but a WAL stream (pg_receivewal, Barman, a backup or archiving tool): it flushes
+        // only when a whole segment is complete, so its flush and replay "lag" grows by the hour on a quiet server and means nothing. Judged by its write lag.
+        let isStandby = r.replayLagBytes != nil
+        let seconds = isStandby ? [r.writeLagSeconds, r.flushLagSeconds, r.replayLagSeconds].compactMap { $0 }.max() : r.writeLagSeconds
+        let (lagSev, lagIssues) = lagSeverity(seconds: seconds, bytes: isStandby ? r.replayLagBytes : r.writeLagBytes)
         return (worst([sev, lagSev]), issues + lagIssues)
     }
 

@@ -116,12 +116,12 @@ enum PostgresRisks {
       FROM pg_replication_slots
     """
 
-    /// The largest replay lag a primary sees in its standbys, or how far this standby is behind (not counted while it has replayed everything it received: an idle primary is not a lag).
+    /// The largest replay lag a primary sees in its standbys (a client that reports no replay position, such as pg_receivewal, is a WAL stream and not a standby), or how far this standby is behind (not counted while it has replayed everything it received: an idle primary is not a lag).
     static let lagSQL = """
     SELECT CASE WHEN pg_is_in_recovery()
                 THEN CASE WHEN pg_last_wal_receive_lsn() = pg_last_wal_replay_lsn() THEN 0
                           ELSE EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()) END
-                ELSE (SELECT max(EXTRACT(EPOCH FROM replay_lag)) FROM pg_stat_replication) END::float8 AS lag,
+                ELSE (SELECT max(EXTRACT(EPOCH FROM replay_lag)) FROM pg_stat_replication WHERE replay_lsn IS NOT NULL) END::float8 AS lag,
            pg_is_in_recovery() AS standby
     """
 
