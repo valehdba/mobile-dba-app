@@ -8256,6 +8256,118 @@
           }
         }
       }
+    },
+    "Group by": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qruplaşdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupla"
+          }
+        }
+      }
+    },
+    "Application": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiq"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama"
+          }
+        }
+      }
+    },
+    "Client": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müştəri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstemci"
+          }
+        }
+      }
+    },
+    "No other connections": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqa bağlantı yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bağlantı yok"
+          }
+        }
+      }
+    },
+    "Cannot read the connections": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantılar oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantılar okunamıyor"
+          }
+        }
+      }
+    },
+    "This user sees only its own connections: PostgreSQL hides the other users' sessions from it. Give it the pg_monitor role (or pg_read_all_stats) to see them all.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçi yalnız öz bağlantılarını görür: PostgreSQL digər istifadəçilərin sessiyalarını ondan gizlədir. Hamısını görmək üçün ona pg_monitor rolunu (və ya pg_read_all_stats) verin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcı yalnızca kendi bağlantılarını görür: PostgreSQL diğer kullanıcıların oturumlarını ondan gizler. Hepsini görmesi için ona pg_monitor rolünü (veya pg_read_all_stats) verin."
+          }
+        }
+      }
+    },
+    "From the sessions the database reports, every 5 seconds while this screen is open. Idle in a transaction means the session started one and is doing nothing: it holds locks and stops vacuum.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazasının bildirdiyi sessiyalardan, bu ekran açıq olduqca hər 5 saniyədən bir. Əməliyyatda boş o deməkdir ki, sessiya əməliyyat başladıb və heç nə etmir: kilidləri saxlayır və vakuumu dayandırır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanının bildirdiği oturumlardan, bu ekran açıkken her 5 saniyede bir. İşlemde boşta, oturumun bir işlem başlatıp hiçbir şey yapmadığı anlamına gelir: kilitleri tutar ve vacuum'u durdurur."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

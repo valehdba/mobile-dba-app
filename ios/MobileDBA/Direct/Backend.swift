@@ -22,6 +22,8 @@ protocol Backend: Sendable {
     func backupJobs() async throws -> [BackupJob]
     func longOperations() async throws -> [LongOperation]
     func jobProgress() async throws -> [JobProgress]
+    /// F34: whether this user can see every session. PostgreSQL shows a plain user only its own (other users' rows are blanked and not listed).
+    func seesAllSessions() async -> Bool
     /// F30: users and permissions (PostgreSQL only, and only when the database allows it).
     func roleCatalog() async throws -> PGRoleCatalog
     func roleAccess(_ role: String) async throws -> PGRoleAccess
@@ -188,6 +190,16 @@ struct DirectBackend: Backend {
             let unmet = o.checks.filter { !$0.met }
             return unmet.isEmpty ? "Done. Everything asked for is true afterwards." : "Done, but not as asked: " + unmet.map { RoleAdmin.describe($0) }.joined(separator: "; ")
         }, run)
+    }
+
+    func seesAllSessions() async -> Bool {
+        guard db.kind == .postgres else { return true }
+        let ok = try? await guarded {
+            try await PostgresDirect.withConnection(self.db, password: self.password) { conn in
+                try await PostgresDirect.rows(conn, "SELECT (rolsuper OR pg_has_role(current_user, 'pg_read_all_stats', 'MEMBER')) AS sees_all FROM pg_roles WHERE rolname = current_user").first?["sees_all"].decode(Bool.self)
+            }
+        }
+        return (ok ?? nil) ?? true
     }
 
     func settings() async throws -> [PGSetting] {

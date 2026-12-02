@@ -276,6 +276,15 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Connections (Tools > Connections)
+
+Who is using the connections, **grouped by user, application, client address or database**: how many each, a bar of active / idle / idle in a transaction, and how long the oldest idle transaction has been idle (it holds locks and stops vacuum). A group opens to its sessions and from there to the session screen. A line says how many of the server's connections are in use, which group holds the most, and which sessions are stuck in a transaction. A PostgreSQL user without `pg_monitor` sees only its own sessions: the screen says so instead of showing a total that is too low.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/96-connections-users.png" width="230"><br><sub><b>By user</b></sub></td>
+<td align="center"><img src="docs/screenshots/97-connections-apps.png" width="230"><br><sub><b>By application</b></sub></td>
+</tr></table>
+
 ### Configuration and drift (PostgreSQL, Tools > Configuration)
 
 Every setting of the server, read-only: **Changed** from the default (the default view), **Restart pending**, or **All**, with a search. A setting's page says what it is, its value and default **as `postgresql.conf` writes them** (`128MB`, `5min`), what it takes to change it (restart, reload, new connections), its allowed range, and where it comes from. **Compare with another database…** lists what differs between two saved PostgreSQL databases (primary and standby, staging and production): the same value spelled differently is not a difference, paths and ports that differ by design are left out, and by default only settings changed on at least one side are shown, so two versions' defaults do not look like drift. Connection strings and commands that can hold secrets (`archive_command`, `primary_conninfo` ...) are hidden until you ask with Face ID and are never in a comparison.

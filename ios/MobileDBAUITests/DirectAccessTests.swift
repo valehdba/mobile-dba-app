@@ -2019,4 +2019,39 @@ final class DirectAccessTests: DirectUITestCase {
         shot("config-3-compare-summary")
     }
 
+    /// F34 against a real PostgreSQL (HOLD_CONNSUI, CONNS_PORT): the harness left two active sessions of conn_a (application billing) and one session of
+    /// conn_b (application reports) idle in a transaction. Grouped by user, by application, and a group's sessions.
+    func testConnectionsAreGroupedByUserAndApplication() throws {
+        guard env["HOLD_CONNSUI"] != nil, let port = env["CONNS_PORT"] else { throw XCTSkip("HOLD_CONNSUI / CONNS_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Conn PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Conn PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Conn PG"].tap()
+        tapTool("connectionsButton")
+        require(any("connGroup-conn_a"), 30, "conn_a is not listed")
+        XCTAssertTrue(any("connGroup-conn_a").label.contains("2 active"), any("connGroup-conn_a").label)
+        require(any("connGroup-conn_b"), 5, "conn_b is not listed")
+        XCTAssertTrue(any("connGroup-conn_b").label.contains("1 idle in transaction"), any("connGroup-conn_b").label)
+        require(any("connFinding"), 10, "no usage line")
+        shot("conns-0-users")
+
+        app.segmentedControls["connGrouping"].buttons["Application"].tap()
+        require(any("connGroup-billing"), 15, "the application group is missing")
+        XCTAssertTrue(any("connGroup-billing").label.contains("2 active"), any("connGroup-billing").label)
+        XCTAssertTrue(any("connGroup-reports").exists)
+        shot("conns-1-applications")
+
+        any("connGroup-billing").tap()
+        require(app.navigationBars["billing"], 10, "the group did not open")
+        for _ in 0 ..< 20 where app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'connSession-'")).count < 2 { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'connSession-'")).count, 2, "its two sessions")
+        shot("conns-2-group")
+    }
+
 }
