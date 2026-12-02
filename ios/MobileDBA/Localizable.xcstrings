@@ -9584,6 +9584,70 @@
           }
         }
       }
+    },
+    "Extensions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genişlənmələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentiler"
+          }
+        }
+      }
+    },
+    "Available, not installed (%lld)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mövcud, quraşdırılmayıb (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mevcut, kurulu değil (%lld)"
+          }
+        }
+      }
+    },
+    "Installed (%lld)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quraşdırılıb (%lld)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurulu (%lld)"
+          }
+        }
+      }
+    },
+    "Cannot read the extensions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genişlənmələr oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentiler okunamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

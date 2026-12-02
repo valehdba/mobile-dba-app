@@ -32,6 +32,8 @@ protocol Backend: Sendable {
     func indexReport() async throws -> IndexReport
     /// F41: checkpoints and WAL (PostgreSQL only, read-only).
     func walReport() async throws -> WalReport
+    /// F43: installed and available extensions (PostgreSQL only, read-only).
+    func extensionReport() async throws -> ExtensionReport
     /// F42: a light read for the fleet overview. Never throws: what could not be read is left empty.
     func fleetInfo() async -> FleetInfo?
     /// F38: fixing findings of the Risks screen (PostgreSQL only, under the maintenance switch).
@@ -257,6 +259,11 @@ struct DirectBackend: Backend {
         i.version = h.version; i.uptimeSeconds = h.uptimeSeconds; i.role = h.role
         i.connections = h.sessions?.current; i.maxConnections = h.sessions?.limit
         return i
+    }
+
+    func extensionReport() async throws -> ExtensionReport {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Extensions are only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.extensionReport(self.db, password: self.password) }
     }
 
     func walReport() async throws -> WalReport {

@@ -2378,4 +2378,30 @@ final class DirectAccessTests: DirectUITestCase {
         app.buttons["fleetClose"].tap()
     }
 
+    /// F43 against a real PostgreSQL (HOLD_EXTUI, EXT_PORT): the harness installed pg_trgm at an old version. It is listed with its version, flagged as behind, and the
+    /// statement to update it can be copied.
+    func testExtensionsShowWhatIsBehindAndOfferTheStatementToCopy() throws {
+        guard env["HOLD_EXTUI"] != nil, let port = env["EXT_PORT"] else { throw XCTSkip("HOLD_EXTUI / EXT_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Ext PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Ext PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Ext PG"].tap()
+        tapTool("extensionsButton")
+        require(any("extFinding"), 30, "no findings")
+        let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+        XCTAssertTrue(texts.contains("pg_trgm is at 1.3"), texts)
+        shot("ext-0-findings")
+        for _ in 0 ..< 8 where !any("extCopy-pg_trgm").exists { app.swipeUp() }
+        require(any("extCopy-pg_trgm"), 5, "no copy button for the extension that is behind")
+        XCTAssertTrue(any("extCopy-pg_trgm").label.contains("ALTER EXTENSION \"pg_trgm\" UPDATE;"), any("extCopy-pg_trgm").label)
+        any("extCopy-pg_trgm").tap()
+        XCTAssertTrue(any("extCopy-pg_trgm").label.contains("Copied"), any("extCopy-pg_trgm").label)
+    }
+
 }

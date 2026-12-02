@@ -174,6 +174,7 @@ struct MissingBackend: Backend {
     func autovacuum() async throws -> AutovacuumReport { throw gone }
     func indexReport() async throws -> IndexReport { throw gone }
     func walReport() async throws -> WalReport { throw gone }
+    func extensionReport() async throws -> ExtensionReport { throw gone }
     func fleetInfo() async -> FleetInfo? { nil }
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState? { throw gone }
     func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome { throw gone }

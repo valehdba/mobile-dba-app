@@ -276,6 +276,14 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Extensions (PostgreSQL, Tools > Extensions)
+
+What is installed against what the server has files for. After a server upgrade an extension stays at its old version until it is updated (an old `pg_stat_statements` is what made Top SQL fail for one user); this lists those, with the **`ALTER EXTENSION ... UPDATE;` statement to copy**. It never runs it. It also names extensions the server has but this database does not (`pg_stat_statements`, `pg_buffercache`, `pgstattuple`, `pg_trgm`). Verified on PostgreSQL 15, 17 and 18.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/111-extensions.png" width="230"><br><sub><b>Extensions</b></sub></td>
+</tr></table>
+
 ### Fleet (home list > the grid button)
 
 Every saved database **side by side**: level, version, **primary or standby**, uptime, total size, and connections used against the limit, worst first (or by name, size, connection use). **Share** gives a handover text with names, levels and numbers only: no host, user or error text. A database that cannot be reached is shown as such, with nothing invented, and never holds the others back.
