@@ -90,9 +90,18 @@ struct DirectBackend: Backend {
             throw BackendError.invalid("That session is gone (it may already have ended).")
         }
         if dryRun { return KillResult(dryRun: true, executed: false, mode: mode.rawValue, session: session, message: "dry run: nothing was changed") }
-        let message = try await guarded {
-            self.db.kind == .postgres ? try await PostgresDirect.kill(self.db, password: self.password, sessionID: sessionID, mode: mode)
-                                      : try await OracleDirect.kill(self.db, password: self.password, sessionID: sessionID)
+        let what = mode == .cancel && db.kind == .postgres ? "Cancel the query of" : "End"
+        let title = "\(what) session \(sessionID) (user \(session.user ?? "?"))"
+        let statement: String = {
+            if db.kind == .postgres { return "SELECT \(mode == .cancel ? "pg_cancel_backend" : "pg_terminate_backend")(\(sessionID))" }
+            let parts = sessionID.split(separator: ",")
+            return "ALTER SYSTEM KILL SESSION '\(parts.first ?? "?"),\(parts.last ?? "?")' IMMEDIATE"
+        }()
+        let message: String = try await recorded(.session, title: title, sql: [statement + ";"], detail: { (m: String) -> String? in m }) {
+            try await guarded {
+                self.db.kind == .postgres ? try await PostgresDirect.kill(self.db, password: self.password, sessionID: sessionID, mode: mode)
+                                          : try await OracleDirect.kill(self.db, password: self.password, sessionID: sessionID)
+            }
         }
         return KillResult(dryRun: false, executed: true, mode: mode.rawValue, session: session, message: message)
     }
@@ -112,7 +121,9 @@ struct DirectBackend: Backend {
         guard db.allowStorageChanges else {
             throw BackendError.unsupported("Storage changes are turned off for this database. Turn on \"Allow storage changes\" in its settings.")
         }
-        return try await guarded { try await OracleDirect.apply(self.db, password: self.password, change: change) }
+        return try await recorded(.storage, title: change.summary, sql: [change.script], detail: { (m: String) -> String? in m }) {
+            try await guarded { try await OracleDirect.apply(self.db, password: self.password, change: change) }
+        }
     }
 
     private func oracleOnly(_ what: String) throws {
@@ -166,9 +177,15 @@ struct DirectBackend: Backend {
 
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome {
         try adminGate()
-        return try await guarded(seconds: 40) {
+        let run = { try await self.guarded(seconds: 40) {
             try await PostgresDirect.applyRoleChange(self.db, password: self.password, statements: plan.statements, checks: plan.checks, dryRun: dryRun)
-        }
+        } }
+        if dryRun { return try await run() }                          // a dry run changes nothing: nothing to record
+        // what is recorded is what the user was shown: a password is ********, never the verifier
+        return try await recorded(.users, title: plan.title, sql: plan.statements.map { $0.display + ";" }, detail: { (o: RoleOutcome) -> String? in
+            let unmet = o.checks.filter { !$0.met }
+            return unmet.isEmpty ? "Done. Everything asked for is true afterwards." : "Done, but not as asked: " + unmet.map { RoleAdmin.describe($0) }.joined(separator: "; ")
+        }, run)
     }
 
     func risks() async throws -> RiskReport {

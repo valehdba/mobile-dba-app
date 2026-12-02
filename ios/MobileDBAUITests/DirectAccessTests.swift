@@ -1879,4 +1879,77 @@ final class DirectAccessTests: DirectUITestCase {
         shot("space-3-home-warning")
     }
 
+    /// F32 against a real PostgreSQL (HOLD_CHANGELOGUI, CHANGELOG_PORT; trust authentication): a group role is created from the Users screen, and the
+    /// change log (Settings, and Tools > Change log of the database) shows it with the SQL that ran; clearing it asks first and empties it.
+    func testTheChangeLogShowsWhatWasChangedAndCanBeCleared() throws {
+        guard env["HOLD_CHANGELOGUI"] != nil, let port = env["CHANGELOG_PORT"] else { throw XCTSkip("HOLD_CHANGELOGUI / CHANGELOG_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Log PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["dbAllowAdminToggle"]
+        for _ in 0 ..< 5 where !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Log PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Log PG"].tap()
+        func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        func scrollTo(_ id: String) { for _ in 0 ..< 10 where !any(id).isHittable { app.swipeUp() } }
+
+        // the log starts empty
+        tapTool("changesButton")
+        require(any("changeLogEmpty"), 10, "a fresh log should say it is empty")
+        back()
+
+        // create a group role (no password needed)
+        tapTool("usersButton")
+        require(app.buttons["newUserButton"], 20, "the users screen did not load")
+        app.buttons["newUserButton"].tap()
+        let name = app.textFields["newUserName"]
+        require(name, 10, "the new user form did not open")
+        name.tap(); name.typeText("ui_bob"); dismissKeyboard()
+        app.switches["newUserLogin"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        scrollTo("newUserPreview")
+        any("newUserPreview").tap()
+        require(any("changeScript"), 10, "no preview")
+        scrollTo("changeConfirmField")
+        Thread.sleep(forTimeInterval: 0.7)
+        app.textFields["changeConfirmField"].tap(); app.textFields["changeConfirmField"].typeText("ui_bob"); dismissKeyboard()
+        scrollTo("changeApply")
+        app.buttons["changeApply"].tap()
+        require(any("changeMessage"), 20, "no result")
+        XCTAssertTrue(any("changeMessage").label.hasPrefix("Done"), any("changeMessage").label)
+        back()
+        require(app.buttons["newUserClose"], 5, "no way out of the sheet")
+        app.buttons["newUserClose"].tap()
+        back()
+
+        // this database's own log
+        tapTool("changesButton")
+        require(any("changeRow"), 15, "the change is not in the log")
+        shot("changelog-0-database")
+        any("changeRow").tap()
+        require(any("changeEntrySQL"), 10, "no entry detail")
+        XCTAssertTrue(any("changeEntrySQL").label.contains("CREATE ROLE \"ui_bob\" NOLOGIN"), any("changeEntrySQL").label)
+        XCTAssertFalse(any("changeEntrySQL").label.contains("SCRAM"))
+        shot("changelog-1-entry")
+        back(); back(); back()
+
+        // the log of the whole phone, in Settings
+        app.buttons["settingsButton"].tap()
+        for _ in 0 ..< 10 where !any("changeLogLink").isHittable { app.swipeUp() }
+        XCTAssertEqual(any("changeLogCount").label, "1")
+        any("changeLogLink").tap()
+        require(any("changeRow"), 10, "the settings log is empty")
+        app.buttons["changeLogClear"].tap()
+        let confirm = app.buttons["Clear the log"]
+        require(confirm, 5, "clearing must ask first")
+        confirm.tap()
+        require(any("changeLogEmpty"), 10, "the log was not cleared")
+        shot("changelog-2-cleared")
+    }
+
 }

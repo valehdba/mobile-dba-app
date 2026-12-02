@@ -7712,6 +7712,198 @@
           }
         }
       }
+    },
+    "Change log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dəyişiklik jurnalı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklik günlüğü"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Növ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tür"
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumlar"
+          }
+        }
+      }
+    },
+    "Users and permissions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçilər və icazələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcılar ve yetkiler"
+          }
+        }
+      }
+    },
+    "No change has been made from this phone yet.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu telefondan hələ heç bir dəyişiklik edilməyib."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu telefondan henüz hiçbir değişiklik yapılmadı."
+          }
+        }
+      }
+    },
+    "Nothing matches.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç nə uyğun gəlmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir şey eşleşmiyor."
+          }
+        }
+      }
+    },
+    "Kept on this iPhone only (not in backups, never sent anywhere), at most 1,000 entries for a year. It records what the app sent to a database, as it was shown to you: a password is never in it, nor the text of a query. A dry run is not recorded because it changes nothing. A change made some other way, by another person or tool, is not here.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız bu iPhone-da saxlanır (ehtiyat nüsxələrdə yoxdur, heç yerə göndərilmir), bir il ərzində ən çox 1000 qeyd. Tətbiqin bazaya göndərdiyi şeyi sizə göstərildiyi kimi qeyd edir: parol, sorğunun mətni heç vaxt orada olmur. Sınaq işə salma heç nəyi dəyişmədiyi üçün qeyd olunmur. Başqa şəxsin və ya alətin başqa üsulla etdiyi dəyişiklik burada yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu iPhone'da saklanır (yedeklerde yok, hiçbir yere gönderilmez), bir yıl boyunca en fazla 1000 kayıt. Uygulamanın veritabanına gönderdiğini size gösterildiği haliyle kaydeder: parola ve sorgu metni asla içinde olmaz. Deneme çalıştırması hiçbir şeyi değiştirmediği için kaydedilmez. Başka bir kişinin veya aracın başka yolla yaptığı değişiklik burada yok."
+          }
+        }
+      }
+    },
+    "Clear the whole change log?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün dəyişiklik jurnalı təmizlənsin?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm değişiklik günlüğü temizlensin mi?"
+          }
+        }
+      }
+    },
+    "Clear the log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jurnalı təmizlə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günlüğü temizle"
+          }
+        }
+      }
+    },
+    "It is the record of what this phone changed. It cannot be brought back.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, telefonun nəyi dəyişdiyinin qeydidir. Geri qaytarıla bilməz."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, telefonun neyi değiştirdiğinin kaydıdır. Geri getirilemez."
+          }
+        }
+      }
+    },
+    "SQL that was sent": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göndərilən SQL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilen SQL"
+          }
+        }
+      }
+    },
+    "What this app changed in your databases: ended sessions, users and permissions, storage. Kept on this phone only.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiqin bazalarınızda nəyi dəyişdiyi: bitirilmiş sessiyalar, istifadəçilər və icazələr, yaddaş sahəsi. Yalnız bu telefonda saxlanır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamanın veritabanlarınızda neyi değiştirdiği: sonlandırılan oturumlar, kullanıcılar ve yetkiler, depolama. Yalnızca bu telefonda saklanır."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -2,13 +2,14 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, risks, users, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, risks, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
         case .health: return "Health"
         case .risks: return "Risks"
         case .users: return "Users"
+        case .changes: return "Change log"
         case .replication: return "Replication"
         case .tablespaces: return "Tablespaces"
         case .waitEvents: return "Wait events"
@@ -25,6 +26,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .health: return "heart.text.square"
         case .risks: return "exclamationmark.shield"
         case .users: return "person.2.badge.gearshape"
+        case .changes: return "clock.arrow.circlepath"
         case .replication: return "arrow.left.arrow.right"
         case .tablespaces: return "chart.pie"
         case .waitEvents: return "chart.bar.xaxis"
@@ -41,6 +43,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .health: return "healthButton"
         case .risks: return "risksButton"
         case .users: return "usersButton"
+        case .changes: return "changesButton"
         case .replication: return "replicationButton"
         case .tablespaces: return "tablespacesButton"
         case .waitEvents: return "waitEventsButton"
@@ -111,6 +114,7 @@ struct TargetDetailView: View {
         case .health: if target.kind == .postgres { PostgresHealthView(target: target) } else { OracleHealthView(target: target) }
         case .risks: RisksView(target: target)
         case .users: UsersView(target: target)
+        case .changes: ChangeLogView(onlyDatabase: settings.database(for: target)?.id)
         case .replication: ReplicationView(target: target)
         case .tablespaces: TablespacesView(target: target)
         case .waitEvents: WaitEventsView(target: target)
