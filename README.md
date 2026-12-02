@@ -276,6 +276,14 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Fleet (home list > the grid button)
+
+Every saved database **side by side**: level, version, **primary or standby**, uptime, total size, and connections used against the limit, worst first (or by name, size, connection use). **Share** gives a handover text with names, levels and numbers only: no host, user or error text. A database that cannot be reached is shown as such, with nothing invented, and never holds the others back.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/110-fleet.png" width="230"><br><sub><b>Fleet</b></sub></td>
+</tr></table>
+
 ### WAL and checkpoints (PostgreSQL, Tools > WAL & checkpoints)
 
 Checkpoints **on schedule against forced by WAL volume** (the classic cause of write stalls), WAL written, the share of **full-page images** (and whether `wal_compression` would help), WAL buffers full, the **live WAL rate** while the screen is open, and the settings that decide all of it, in one place. History gets a **WAL written per minute** chart. Reads `pg_stat_checkpointer` (PostgreSQL 17 and later) or `pg_stat_bgwriter`, so it is right on each version: verified on PostgreSQL 15, 17 and 18.

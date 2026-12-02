@@ -3,6 +3,7 @@ import SwiftUI
 struct TargetsView: View {
     @EnvironmentObject var settings: Settings
     @State private var showSettings = false
+    @State private var showFleet = false
     @StateObject private var statusStore = StatusStore()
     @EnvironmentObject var themes: ThemeStore
 
@@ -51,7 +52,13 @@ struct TargetsView: View {
             }
             .navigationTitle("Databases")
             .navigationDestination(for: Target.self) { TargetDetailView(target: $0) }
-            .toolbar { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityIdentifier("settingsButton") }
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if !settings.databases.isEmpty { Button { showFleet = true } label: { Image(systemName: "rectangle.grid.1x2") }.accessibilityIdentifier("fleetButton") }
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityIdentifier("settingsButton")
+                }
+            }
+            .sheet(isPresented: $showFleet) { NavigationStack { FleetView().toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close") { showFleet = false }.accessibilityIdentifier("fleetClose") } } } }
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
     }

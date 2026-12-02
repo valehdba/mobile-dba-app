@@ -9520,6 +9520,70 @@
           }
         }
       }
+    },
+    "Fleet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün bazalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm veritabanları"
+          }
+        }
+      }
+    },
+    "Worst first": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən pislər əvvəl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en kötüler"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçü"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boyut"
+          }
+        }
+      }
+    },
+    "Read when this screen opens or you pull down. Size is the total of the databases on the server; the version, role and uptime come from the server itself.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ekran açılanda və ya aşağı çəkəndə oxunur. Ölçü serverdəki bazaların cəmidir; versiya, rol və işləmə müddəti serverin özündən gəlir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ekran açıldığında veya aşağı çektiğinizde okunur. Boyut sunucudaki veritabanlarının toplamıdır; sürüm, rol ve çalışma süresi sunucunun kendisinden gelir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

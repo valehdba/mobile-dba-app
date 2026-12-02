@@ -2342,4 +2342,40 @@ final class DirectAccessTests: DirectUITestCase {
         shot("wal-1-settings")
     }
 
+    /// F42 against a real PostgreSQL (HOLD_FLEETUI, FLEET_PORT): the fleet overview lists a working database with its version, role, size and connections and a
+    /// dead one as unreachable with nothing invented, worst first.
+    func testFleetOverviewListsEveryDatabaseWorstFirst() throws {
+        guard env["HOLD_FLEETUI"] != nil, let port = env["FLEET_PORT"] else { throw XCTSkip("HOLD_FLEETUI / FLEET_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        for (name, p) in [("Fleet Live", port), ("Fleet Dead", "1")] {
+            any("addDatabaseButton").tap()
+            fillForm(kind: "PostgreSQL", name: name, host: "127.0.0.1", port: p, database: "postgres", user: "postgres", password: "x")
+            for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+            app.buttons["dbSaveButton"].tap()
+            require(any("dbRow-\(name)"), 10, "\(name) not saved")
+        }
+        app.buttons["settingsDoneButton"].tap()
+        require(app.buttons["fleetButton"], 10, "the fleet button is missing")
+        app.buttons["fleetButton"].tap()
+        require(any("fleetRow-Fleet Live"), 30, "the live database is not listed")
+        require(any("fleetRow-Fleet Dead"), 30, "the dead database is not listed")
+        let live = any("fleetRow-Fleet Live").label, dead = any("fleetRow-Fleet Dead").label
+        XCTAssertTrue(live.contains("PostgreSQL 18") && live.contains("primary") && live.contains("up "), live)
+        XCTAssertTrue(live.contains("/100") || live.contains("/"), "connections used out of the limit: \(live)")
+        XCTAssertFalse(dead.contains("PostgreSQL 18"), "nothing is invented for a database that cannot be reached: \(dead)")
+        XCTAssertTrue(dead.lowercased().contains("unreachable") || dead.contains("Nothing is listening"), dead)
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'fleetRow-'")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(rows.first, "fleetRow-Fleet Dead", "worst first: \(rows)")
+        shot("fleet-0")
+        app.segmentedControls["fleetSort"].buttons["Name"].tap()
+        let byName = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'fleetRow-'")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(byName, ["fleetRow-Fleet Dead", "fleetRow-Fleet Live"], "by name: Dead before Live")
+        app.segmentedControls["fleetSort"].buttons["Size"].tap()
+        let bySize = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'fleetRow-'")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(bySize.first, "fleetRow-Fleet Live", "by size: the one with a size first")
+        app.buttons["fleetClose"].tap()
+    }
+
 }

@@ -32,6 +32,8 @@ protocol Backend: Sendable {
     func indexReport() async throws -> IndexReport
     /// F41: checkpoints and WAL (PostgreSQL only, read-only).
     func walReport() async throws -> WalReport
+    /// F42: a light read for the fleet overview. Never throws: what could not be read is left empty.
+    func fleetInfo() async -> FleetInfo?
     /// F38: fixing findings of the Risks screen (PostgreSQL only, under the maintenance switch).
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState?
     func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome
@@ -245,6 +247,16 @@ struct DirectBackend: Backend {
         return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: RiskFixOutcome) -> String? in o.message }) {
             try await guarded(seconds: 300) { try await PostgresDirect.runRiskFix(self.db, password: self.password, plan: plan) }
         }
+    }
+
+    func fleetInfo() async -> FleetInfo? {
+        if db.kind == .postgres { return try? await guarded(seconds: 15) { try await PostgresDirect.fleetInfo(self.db, password: self.password) } }
+        // Oracle: the instance view the Health screen uses (not verified against a live Oracle for this feature)
+        guard let h = try? await guarded(seconds: 15, { try await OracleDirect.health(self.db, password: self.password, full: false) }) else { return nil }
+        var i = FleetInfo()
+        i.version = h.version; i.uptimeSeconds = h.uptimeSeconds; i.role = h.role
+        i.connections = h.sessions?.current; i.maxConnections = h.sessions?.limit
+        return i
     }
 
     func walReport() async throws -> WalReport {
