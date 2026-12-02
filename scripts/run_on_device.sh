@@ -3,7 +3,8 @@
 #
 #   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--release] [--dry-run]
 #
-# The app has no push or other special capabilities, so a free "Personal Team" Apple ID can sign it. One-time setup you do
+# The app needs one capability, an App Group (it shares the status file with the home-screen widget). A paid team registers it by itself;
+# a free "Personal Team" may refuse it (README, Home-screen widget). One-time setup you do
 # yourself (README, "Run on a real iPhone"): Xcode signed in with your Apple ID, Developer Mode on the phone, the phone
 # connected and unlocked. Your saved databases stay on the phone across reinstalls.
 # --release builds the Release configuration (optimized, no debug hooks); the default is Debug.

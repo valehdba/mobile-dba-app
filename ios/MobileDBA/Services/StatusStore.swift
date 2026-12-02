@@ -35,6 +35,7 @@ final class StatusStore: ObservableObject {
                 refreshing.remove(id)
             }
         }
+        WidgetPublisher.publish(databases: settings.databases, statuses: statuses)      // F19
         AlertRunner.remember(statuses, settings: settings)      // F18: what the user just saw is not alerted about later
     }
 }

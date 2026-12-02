@@ -269,6 +269,25 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### Home-screen widget
+
+Touch and hold the home screen, tap **+**, choose **MobileDBA**: a small or medium widget with the status dots of all your databases, worst first ("+3 more" when there are more than fit).
+**Edit Widget** picks one group instead of all. It always says when it was checked ("Checked 10 min ago"): the widget cannot connect to a database itself and holds no password, it only
+shows what the app last found (when you open the app, or when iOS gives it background time for alerts). The shared file has names, groups and levels only.
+A home-screen widget can be seen without Face ID: **Settings > Widget > Show database names** off shows "Database 1, 2 ..." instead.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/70-widget-medium.png" width="290"><br><sub><b>Medium</b></sub></td>
+    <td align="center"><img src="docs/screenshots/71-widget-small-dark.png" width="150"><br><sub><b>Small, dark</b></sub></td>
+    <td align="center"><img src="docs/screenshots/72-widget-group.png" width="150"><br><sub><b>One group</b></sub></td>
+    <td align="center"><img src="docs/screenshots/73-widget-names-hidden.png" width="290"><br><sub><b>Names hidden</b></sub></td>
+  </tr>
+</table>
+
+The widget needs the **App Group** capability (`group.az.postgresql.mobiledba`) to share that file with the app. A paid Apple Developer account registers it automatically on the first build;
+if a free Personal Team refuses it, the build says so, and the widget can be left out by removing the `MobileDBAWidget` target from `ios/project.yml`.
+
 ### Alerts (Settings > Alerts)
 
 Off until you turn it on (iOS then asks for permission to send notifications). The app asks iOS for background time and, when it gets it, checks every saved database the way the home list does.

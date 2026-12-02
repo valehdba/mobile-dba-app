@@ -4976,6 +4976,54 @@
           }
         }
       }
+    },
+    "Widget": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidcet"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget"
+          }
+        }
+      }
+    },
+    "Show database names in the widget": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası adlarını vidcetdə göstər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı adlarını widget'ta göster"
+          }
+        }
+      }
+    },
+    "Add it from the home screen: touch and hold, tap +, choose MobileDBA. It shows the status dots of all your databases or of one group, as of the app's last check, and it never connects to a database itself. A widget on the home screen can be seen without Face ID: switch names off to show \"Database 1, 2 ...\" instead.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əsas ekrandan əlavə edin: basılı saxlayın, + düyməsinə toxunun, MobileDBA seçin. Bütün verilənlər bazalarınızın və ya bir qrupun status nöqtələrini tətbiqin son yoxlaması üzrə göstərir və özü heç vaxt verilənlər bazasına qoşulmur. Əsas ekrandakı vidceti Face ID olmadan görmək olar: adların əvəzinə \"Verilənlər bazası 1, 2 ...\" göstərmək üçün adları söndürün."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana ekrandan ekleyin: basılı tutun, + simgesine dokunun, MobileDBA'yı seçin. Tüm veritabanlarınızın veya bir grubun durum noktalarını uygulamanın son kontrolüne göre gösterir ve kendisi hiçbir zaman bir veritabanına bağlanmaz. Ana ekrandaki bir widget Face ID olmadan görülebilir: adlar yerine \"Veritabanı 1, 2 ...\" göstermek için adları kapatın."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

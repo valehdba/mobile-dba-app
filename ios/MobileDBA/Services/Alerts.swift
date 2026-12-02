@@ -150,12 +150,17 @@ enum AlertRunner {
             due.append((db, settings.backend(for: db.asTarget)))
         }
         var checks: [AlertRules.Check] = []
-        await withTaskGroup(of: AlertRules.Check.self) { group in
+        var statuses: [UUID: DatabaseStatus] = [:]
+        await withTaskGroup(of: (UUID, String, DatabaseStatus).self) { group in
             for (db, backend) in due {
-                group.addTask { AlertRules.Check(id: db.id, name: db.name, level: await backend.status().level) }
+                group.addTask { (db.id, db.name, await backend.status()) }
             }
-            for await c in group { checks.append(c) }
+            for await (id, name, st) in group {
+                checks.append(AlertRules.Check(id: id, name: name, level: st.level))
+                statuses[id] = st
+            }
         }
+        WidgetPublisher.publish(databases: settings.databases, statuses: statuses, defaults: defaults)      // F19: the widget gets this check too
         result.checked = checks.count
         let outcome = AlertRules.evaluate(checks, memory: AlertPrefs.memory(defaults), known: Set(settings.databases.map(\.id)),
                                           onUnreachable: AlertPrefs.onUnreachable(defaults))

@@ -11,3 +11,6 @@ DerivedData/
 ios/MobileDBA/Info.plist
 # failure diagnostics from scripts/take_screenshots.sh (never commit these)
 docs/screenshots/FAIL-*
+ios/MobileDBAWidget/Info.plist
+ios/MobileDBA/MobileDBA.entitlements
+ios/MobileDBAWidget/MobileDBAWidget.entitlements

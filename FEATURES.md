@@ -24,7 +24,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | done | proposed |
 | F17 | SSH key login (Ed25519 or ECDSA key in the Keychain) as an alternative to the SSH password | both | done | Valeh |
 | F18 | Alerts: a local notification when a database turns *critical* (checked on iOS background refresh) | both | done | Valeh |
-| F19 | Home-screen widget with the status dots of the saved databases or one group | both | todo | proposed |
+| F19 | Home-screen widget with the status dots of the saved databases or one group | both | done | Valeh |
 | F20 | Progress of long jobs: `pg_stat_progress_*` (vacuum, create index, base backup) and Oracle `v$session_longops` with a bar and time left | PG, Oracle | todo | proposed |
 | F21 | History on the phone: keep the last day of connections / cache hit / waits as small charts, so "is it getting worse" has an answer | both | todo | proposed |
 | F22 | Read-only query runner: run a `SELECT` in a read-only transaction with a row cap, a timeout and saved snippets | PG, Oracle | todo | proposed |
@@ -82,11 +82,10 @@ Tools > Bulk actions, only on databases with "Allow cancel / terminate sessions"
 
 ---
 
-## F19 to F25: ideas, not started
+## F20 to F25: ideas, not started
 
 Each one must still meet the definition of done above (read-only by default, tested against a real database, a UI test, README).
 
-- **F19 Widget.** Shows the dots from F4. Needs an app group to share the last status; passwords stay in the app's Keychain and the widget never connects.
 - **F20 Long job progress.** PostgreSQL 12+ for `pg_stat_progress_vacuum / create_index / basebackup / cluster`; Oracle `v$session_longops` already feeds the Health screen, this gives it its own live view.
 - **F21 History.** Stored only on the phone, capped in size, with a clear-history switch. Samples are taken while the app is open (and by F18 if it exists).
 - **F22 Query runner.** The riskiest idea after F14: forced read-only (`SET TRANSACTION READ ONLY` / a read-only Oracle transaction), statement allow-list check, row cap, timeout, and the result is not stored. Needs its own design first.
@@ -133,6 +132,8 @@ which stays connected while you switch between the other tabs.
 
 Out of scope for now: SSH keys (password login only, as requested; a key is safer), jump hosts, port forwarding (tunnelling the database connection through SSH), file transfer.
 
+- **F19**: a WidgetKit extension (`MobileDBAWidget/`, small and medium) and the shared model `Shared/WidgetSnapshot.swift` + `WidgetStyle.swift`. The app writes `widget-status.json` into the App Group `group.az.postgresql.mobiledba` after every status check (home list and the background alert check) and asks WidgetKit to redraw; the widget only reads it. **It never connects to a database and holds no password**; the file has names, groups and levels only (a test checks that host, user, database and error text are not in it). Worst databases are listed first, so a problem is never below the cut ("+N more"). Long press > Edit Widget picks one group or all. "Checked 10 min ago" is always shown: the data is only as fresh as the app's last check (when the app is opened, or when iOS gives it background time for alerts). Settings > Widget has one privacy switch: a home-screen widget is visible without Face ID, so names can be replaced by "Database 1, 2 ...". az/tr included.
+  Checked: 12 unit tests (order, group filter, row limit, age wording, file round trip, a broken file reads as empty, nothing sensitive in the file, the App Group folder is really available to the app in the Simulator) and the widget's picture rendered with fixture data in light and dark, small and medium (screenshots 70 to 73). **Not tested:** the widget on a real home screen and iOS refreshing it (WidgetKit decides when; cannot be driven from a test). **Signing:** needs the App Group capability, which a free Personal Team may not be able to register (see the README).
 - **F18**: `Alerts.swift` (the rules, the runner, the background task), `AlertsSection.swift` (Settings > Alerts). Off by default. When on, a `BGAppRefreshTask` (`az.postgresql.mobiledba.alertcheck`, asked for about 15 minutes ahead; iOS decides the real time) runs the same status check as the home list for every database and sends **one** local notification when a database turns critical, again only after it was out of critical. Optional: also when a database cannot be reached, only after **two checks in a row** (a phone without signal is not an outage). The notification text is the database name and the level, nothing else. "Check now" runs the same code in the foreground. What the user already saw on screen updates the memory silently, so it is not alerted later.
   **Keychain trade-off, stated in the app:** a background run needs the database passwords while the phone is locked, so while alerts are on they are stored as "after first unlock" instead of "when unlocked"; switching alerts off puts them back. A password the Keychain will not give (phone not unlocked since boot) means "not checked", never "down".
   Checked: the rules (14 unit tests, incl. the runner and the Keychain class); on a real PostgreSQL 18 filled to its connection limit the UI test got exactly one *Critical* alert, none on the repeat, the unreachable one only on the second miss, and a real iOS banner (screenshots 68, 69). **Not tested:** that iOS actually wakes the app in the background (it decides, and it cannot be forced on a real phone: it needs real days of use); Low Power Mode and Background App Refresh off are only reported in the UI.
