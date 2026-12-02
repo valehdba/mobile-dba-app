@@ -2147,4 +2147,39 @@ final class DirectAccessTests: DirectUITestCase {
         shot("maint-3-done")
     }
 
+    /// F37 against a real PostgreSQL with autovacuum_naptime = 1s (HOLD_AVUI, AV_PORT): the harness left public.ui_av_off (autovacuum switched off, half of 40,000
+    /// rows deleted) and public.ui_av_slow (a vacuum autovacuum picks up and works on slowly).
+    func testAutovacuumScreenShowsWorkersAgesAndTablesBehind() throws {
+        guard env["HOLD_AVUI"] != nil, let port = env["AV_PORT"] else { throw XCTSkip("HOLD_AVUI / AV_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "AV PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-AV PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["AV PG"].tap()
+        tapTool("autovacuumButton")
+        require(any("avSettings"), 30, "the autovacuum screen did not load")
+        XCTAssertTrue(any("avSettings").label.contains("is on") && any("avSettings").label.contains("looks every 1 s"), any("avSettings").label)
+        require(any("avFinding"), 10, "the table autovacuum is off for should be called out")
+        shot("av-0-findings")
+        func find(_ id: String) {
+            for _ in 0 ..< 10 where !any(id).exists { app.swipeUp() }
+        }
+        for _ in 0 ..< 30 where !app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'avWorker-'")).firstMatch.exists { Thread.sleep(forTimeInterval: 1) }
+        let worker = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'avWorker-'")).firstMatch
+        require(worker, 5, "the running autovacuum is not listed")
+        XCTAssertTrue(worker.label.contains("ui_av_slow"), worker.label)
+        find("avBehind-public.ui_av_off")
+        require(any("avBehind-public.ui_av_off"), 5, "the table that is behind is not listed")
+        XCTAssertTrue(any("avBehind-public.ui_av_off").label.contains("autovacuum off for this table"), any("avBehind-public.ui_av_off").label)
+        shot("av-1-behind")
+        for _ in 0 ..< 12 where !app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'avAge-'")).firstMatch.exists { app.swipeDown() }
+        require(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'avAge-'")).firstMatch, 5, "no transaction ID ages")
+        shot("av-2-ages")
+    }
+
 }

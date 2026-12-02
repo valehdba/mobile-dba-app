@@ -8816,6 +8816,134 @@
           }
         }
       }
+    },
+    "Autovacuum looks healthy": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avtovakuum sağlam görünür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik vacuum sağlıklı görünüyor"
+          }
+        }
+      }
+    },
+    "Running now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndi işləyir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an çalışıyor"
+          }
+        }
+      }
+    },
+    "Oldest transaction IDs": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən köhnə əməliyyat ID-ləri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En eski işlem ID'leri"
+          }
+        }
+      }
+    },
+    "Behind": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geridə qalanlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geride kalanlar"
+          }
+        }
+      }
+    },
+    "Cannot read autovacuum": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avtovakuum oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik vacuum okunamıyor"
+          }
+        }
+      }
+    },
+    "Oldest database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən köhnə baza"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En eski veritabanı"
+          }
+        }
+      }
+    },
+    "No autovacuum worker is running right now.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırda heç bir avtovakuum işçisi işləmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an çalışan bir otomatik vacuum işçisi yok."
+          }
+        }
+      }
+    },
+    "Tables with dead rows at least twice the point where autovacuum starts (its threshold plus its scale factor times the rows), or switched off, or never autovacuumed.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü sətirləri avtovakuumun başladığı həddin (eşik üstəgəl miqyas əmsalı çarpı sətir sayı) ən azı iki qatı olan, söndürülmüş və ya heç vaxt avtovakuum edilməmiş cədvəllər."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölü satırları otomatik vacuum'un başladığı noktanın (eşik artı ölçek faktörü çarpı satır sayı) en az iki katı olan, kapatılmış veya hiç otomatik vacuum yapılmamış tablolar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

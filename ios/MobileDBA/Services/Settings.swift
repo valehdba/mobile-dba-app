@@ -171,6 +171,7 @@ struct MissingBackend: Backend {
     func settings() async throws -> [PGSetting] { throw gone }
     func seesAllSessions() async -> Bool { true }
     func hbaRules() async throws -> [HBARule] { throw gone }
+    func autovacuum() async throws -> AutovacuumReport { throw gone }
     func maintenanceTables() async throws -> [PGTableInfo] { throw gone }
     func maintenanceCheck(schema: String, name: String) async throws -> PGTableInfo? { throw gone }
     func runMaintenance(_ plan: MaintenancePlan) async throws -> MaintenanceOutcome { throw gone }

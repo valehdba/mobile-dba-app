@@ -276,6 +276,15 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Autovacuum and wraparound (PostgreSQL, Tools > Autovacuum)
+
+Is autovacuum keeping up? The autovacuum workers running now (the **emergency** ones, "to prevent wraparound", are marked), the tables with the **oldest transaction IDs** against the 2,100 million wraparound limit, the tables whose dead rows are well past the point where autovacuum should have cleaned them (or that autovacuum is switched off for), and from the history the app keeps, **how many transaction IDs the database uses a day and when that would reach the limit**. When wraparound is closer than your warning days the status dot and the alerts say so. Read-only: use Tools > Maintenance to vacuum a table.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/103-autovacuum.png" width="230"><br><sub><b>What needs attention</b></sub></td>
+<td align="center"><img src="docs/screenshots/104-autovacuum-behind.png" width="230"><br><sub><b>Tables behind</b></sub></td>
+</tr></table>
+
 ### Maintenance (PostgreSQL, Tools > Maintenance)
 
 Switch on **Allow maintenance** in the database form (off by default; an imported database never arrives with it on). Then the tables that most need it come first (dead rows, last vacuum and analyze), and one table offers **VACUUM**, **VACUUM + ANALYZE**, **ANALYZE** and **REINDEX CONCURRENTLY**. Each goes through a **check that changes nothing**, the exact statement, a typed table name and Face ID, runs with the job's progress shown, and is **confirmed from the table's own statistics** afterwards. These statements cannot run in a transaction, so instead of a rollback it uses a 5 second lock timeout (a locked table fails at once), refuses a table you do not own (PostgreSQL would silently do nothing), and never offers `VACUUM FULL` or anything that blocks reads and writes. Every run is in the change log.

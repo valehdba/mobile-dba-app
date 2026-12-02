@@ -67,14 +67,15 @@ struct SpaceForecast: Equatable, Sendable {
     static let suddenChange = 0.10                     // a change of more than this between two readings restarts the measurement ...
     static let suddenMinBytes: Double = 100 * 1_048_576    // ... if it is also at least this big
 
-    static func estimate(_ all: [SizePoint], capacityBytes: Int64?, now: Date = Date()) -> SpaceForecast {
+    /// `flat` and `suddenMin` are in the unit of the readings (bytes for sizes; transaction IDs for F37 use much smaller values).
+    static func estimate(_ all: [SizePoint], capacityBytes: Int64?, now: Date = Date(), flat: Double = SpaceForecast.flatPerDay, suddenMin: Double = SpaceForecast.suddenMinBytes) -> SpaceForecast {
         let from = now.addingTimeInterval(-lookback)
         var pts = all.filter { $0.time >= from && $0.time <= now.addingTimeInterval(60) }.sorted { $0.time < $1.time }
         // A sudden change (a purge, a restore, a big load: more than 10 % between two readings) is not growth. The pace is measured again from there.
         var restarted = false
         if pts.count > 1, let cut = (1 ..< pts.count).last(where: { i in
             let a = Double(pts[i - 1].bytes), b = Double(pts[i].bytes)
-            return a > 0 && abs(b - a) / a > suddenChange && abs(b - a) > suddenMinBytes
+            return a > 0 && abs(b - a) / a > suddenChange && abs(b - a) > suddenMin
         }) { pts = Array(pts[cut...]); restarted = true }
         func blank(_ why: String) -> SpaceForecast {
             SpaceForecast(state: .notEnough(why), currentBytes: pts.last?.bytes, perDay: 0, perDayLow: 0, perDayHigh: 0, spanDays: 0, points: pts.count,
@@ -109,14 +110,14 @@ struct SpaceForecast: Equatable, Sendable {
         let current = last.bytes
 
         var left: Double?, fast: Double?, slow: Double?
-        var state: State = median >= flatPerDay ? .growing : .notGrowing
+        var state: State = median >= flat ? .growing : .notGrowing
         if let cap = capacityBytes, cap > 0 {
             if current >= cap { state = .overCapacity }
             else if state == .growing {
                 let room = Double(cap - current)
                 left = room / median
-                fast = high >= flatPerDay ? room / high : nil
-                slow = low >= flatPerDay ? room / low : nil
+                fast = high >= flat ? room / high : nil
+                slow = low >= flat ? room / low : nil
             }
         }
         return SpaceForecast(state: state, currentBytes: current, perDay: median, perDayLow: low, perDayHigh: high,

@@ -26,6 +26,8 @@ protocol Backend: Sendable {
     func seesAllSessions() async -> Bool
     /// F35: the access rules (pg_hba.conf) in order. PostgreSQL only; needs a superuser.
     func hbaRules() async throws -> [HBARule]
+    /// F37: autovacuum workers, the oldest transaction IDs, tables autovacuum is behind on (PostgreSQL only).
+    func autovacuum() async throws -> AutovacuumReport
     /// F36: maintenance on one table (PostgreSQL only, and only when the database allows it).
     func maintenanceTables() async throws -> [PGTableInfo]
     func maintenanceCheck(schema: String, name: String) async throws -> PGTableInfo?
@@ -221,6 +223,11 @@ struct DirectBackend: Backend {
         return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: MaintenanceOutcome) -> String? in o.message }) {
             try await guarded(seconds: 900) { try await PostgresDirect.runMaintenance(self.db, password: self.password, plan: plan) }
         }
+    }
+
+    func autovacuum() async throws -> AutovacuumReport {
+        guard db.kind == .postgres else { throw BackendError.unsupported("The autovacuum view is only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.autovacuumReport(self.db, password: self.password) }
     }
 
     func hbaRules() async throws -> [HBARule] {
