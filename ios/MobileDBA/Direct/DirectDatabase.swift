@@ -53,6 +53,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
 
     var keychainAccount: String { "dbpw.\(id.uuidString)" }
     var sshKeychainAccount: String { "sshpw.\(id.uuidString)" }
+    var sshKeyKeychainAccount: String { "sshkey.\(id.uuidString)" }
     var targetId: String { "direct-\(id.uuidString)" }
     static let targetPrefix = "direct-"
 
@@ -69,14 +70,14 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     }
 
     /// Why this entry cannot be saved yet, or nil.
-    func validationProblem(password: String, sshPassword: String = "") -> String? {
+    func validationProblem(password: String, sshPassword: String = "", sshKey: String = "") -> String? {
         if name.trimmingCharacters(in: .whitespaces).isEmpty { return "Give it a name." }
         if host.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter the host or IP address." }
         if !(1 ... 65535).contains(port) { return "The port must be between 1 and 65535." }
         if database.trimmingCharacters(in: .whitespaces).isEmpty { return kind == .postgres ? "Enter the database name." : "Enter the service name." }
         if username.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter the user name." }
         if password.isEmpty { return "Enter the password." }
-        if let p = ssh.validationProblem(dbHost: host, password: sshPassword) { return p }
+        if let p = ssh.validationProblem(dbHost: host, password: sshPassword, key: sshKey) { return p }
         return nil
     }
 }
@@ -126,6 +127,18 @@ struct SSHSettings: Codable, Hashable {
     var host = ""            // empty = the database host
     var port = 22
     var username = ""
+    var useKey = false       // log in with a private key (kept in the Keychain, `sshKeyKeychainAccount`) instead of a password
+
+    init() {}
+    private enum CodingKeys: String, CodingKey { case enabled, host, port, username, useKey }
+    init(from decoder: Decoder) throws {          // databases saved before keys existed have no "useKey"
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        host = try c.decodeIfPresent(String.self, forKey: .host) ?? ""
+        port = try c.decodeIfPresent(Int.self, forKey: .port) ?? 22
+        username = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
+        useKey = try c.decodeIfPresent(Bool.self, forKey: .useKey) ?? false
+    }
 
     func effectiveHost(dbHost: String) -> String {
         let h = host.trimmingCharacters(in: .whitespaces)
@@ -133,11 +146,15 @@ struct SSHSettings: Codable, Hashable {
     }
 
     /// Why the SSH setup cannot be used yet, or nil. Only checked when SSH is switched on.
-    func validationProblem(dbHost: String, password: String) -> String? {
+    func validationProblem(dbHost: String, password: String, key: String = "") -> String? {
         guard enabled else { return nil }
         if effectiveHost(dbHost: dbHost).isEmpty { return "Enter the SSH host (or the database host)." }
         if !(1 ... 65535).contains(port) { return "The SSH port must be between 1 and 65535." }
         if username.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter the SSH user name." }
+        if useKey {
+            do { _ = try SSHKeys.parse(key) } catch { return error.localizedDescription }
+            return nil
+        }
         if password.isEmpty { return "Enter the SSH password." }
         return nil
     }

@@ -1039,6 +1039,89 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertFalse(app.alerts["Trust this server?"].exists, "the trusted key must not be asked about again")
     }
 
+    /// F17: SSH key login. The form generates a key on the phone, shows its public half, the test authorizes it on the server
+    /// (it appends the shown public key to AUTHORIZED_KEYS, the file the OpenSSH server reads), then "Test SSH login", the SSH tab
+    /// and a command typed into the terminal prove the login works with the key and no password.
+    func testSSHKeyLogin() throws {
+        guard let pgHost = env["DIRECT_PG_HOST"], let pgPort = env["DIRECT_PG_PORT"], let sshPort = env["SSH_PORT"], let sshUser = env["SSH_USER"],
+              let authorized = env["AUTHORIZED_KEYS"], let marker = env["SSH_MARKER"] else { throw XCTSkip("DIRECT_PG_*, SSH_*, AUTHORIZED_KEYS not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Key PG", host: pgHost, port: pgPort, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["sshEnabledToggle"]
+        for _ in 0 ..< 8 where !toggle.isHittable { app.swipeUp() }
+        app.swipeUp()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        require(app.textFields["sshUserField"], 5, "SSH fields did not appear")
+        setText(app.textFields["sshPortField"], sshPort)
+        dismissKeyboard()
+        setText(app.textFields["sshUserField"], sshUser)
+        dismissKeyboard()
+
+        // switch to key login: no password field, the generate / paste buttons, and Test is disabled until there is a key
+        require(app.buttons["Private key"], 5, "the login method picker is missing")
+        app.buttons["Private key"].tap()
+        require(app.buttons["sshKeyGenerate"], 5, "no Generate button")
+        XCTAssertFalse(app.secureTextFields["sshPasswordField"].exists, "key login has no password field")
+        XCTAssertTrue(app.buttons["sshKeyPaste"].exists)
+        XCTAssertFalse(app.buttons["sshTestButton"].isEnabled, "no test without a key")
+        shot("ssh-key-0-choose")
+
+        // a key is made on the phone and its public half is shown
+        app.buttons["sshKeyGenerate"].tap()
+        let pub = app.staticTexts["sshKeyPublic"]
+        require(pub, 5, "the public key was not shown")
+        XCTAssertTrue(pub.label.hasPrefix("ssh-ed25519 "), pub.label)
+        XCTAssertTrue(app.staticTexts["sshKeyFingerprint"].label.hasPrefix("SHA256:"))
+        XCTAssertTrue(app.buttons["sshKeyCopyPublic"].exists)
+        XCTAssertFalse(app.buttons["sshKeyGenerate"].exists, "one key at a time")
+        shot("ssh-key-1-generated")
+
+        // before the server knows the key the login is refused, with the way out in the message
+        app.buttons["sshTestButton"].tap()
+        let result = app.staticTexts["sshTestResult"]
+        require(result, 30, "no SSH test result")
+        XCTAssertTrue(result.label.contains("does not accept this key"), "an unknown key must be refused: \(result.label)")
+        shot("ssh-key-2-refused")
+
+        // authorize it on the server, test again
+        let line = pub.label + "\n"
+        if let h = FileHandle(forWritingAtPath: authorized) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        else { XCTFail("cannot write \(authorized)") }
+        app.buttons["sshTestButton"].tap()
+        let ok = app.staticTexts.matching(NSPredicate(format: "identifier == 'sshTestResult' AND label BEGINSWITH 'Login works'")).firstMatch
+        require(ok, 30, "the key login did not succeed")
+        shot("ssh-key-3-test-ok")
+        for _ in 0 ..< 12 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Key PG"), 10, "database was not saved")
+        app.buttons["settingsDoneButton"].tap()
+
+        // the SSH tab connects with the stored key
+        require(app.staticTexts["Key PG"], 10, "the saved database is not in the list")
+        app.staticTexts["Key PG"].tap()
+        require(app.segmentedControls.buttons["SSH"], 15, "the SSH tab is missing")
+        app.segmentedControls.buttons["SSH"].tap()
+        require(app.buttons["sshConnect"], 10, "connect button missing")
+        app.buttons["sshConnect"].tap()
+        require(app.alerts["Trust this server?"], 20, "the host-key question did not appear")
+        app.alerts["Trust this server?"].buttons["Trust and connect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "the terminal did not open")
+        Thread.sleep(forTimeInterval: 1.5)
+        app.typeText("id -un; echo ssh-key-ok > \(marker)\n")
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("ssh-key-4-terminal")
+
+        // the key survives: the form shows it again after the app reads it back from the Keychain
+        app.buttons["sshDisconnect"].tap()
+        require(app.buttons["sshConnect"], 10, "no Connect button after disconnect")
+        app.buttons["sshConnect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "reconnect with the stored key failed")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

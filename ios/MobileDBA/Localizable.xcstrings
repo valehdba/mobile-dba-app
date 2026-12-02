@@ -4672,6 +4672,150 @@
           }
         }
       }
+    },
+    "Log in with": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş üsulu"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş yöntemi"
+          }
+        }
+      }
+    },
+    "Private key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şəxsi açar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel anahtar"
+          }
+        }
+      }
+    },
+    "Key stored in this iPhone's Keychain": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açar bu iPhone-un Keychain-ində saxlanılır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar bu iPhone'un Anahtar Zinciri'nde saklanıyor"
+          }
+        }
+      }
+    },
+    "Copy public key (for authorized_keys)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıq açarı kopyala (authorized_keys üçün)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık anahtarı kopyala (authorized_keys için)"
+          }
+        }
+      }
+    },
+    "Remove this key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu açarı sil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu anahtarı kaldır"
+          }
+        }
+      }
+    },
+    "Generate a new Ed25519 key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Ed25519 açarı yarat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni bir Ed25519 anahtarı oluştur"
+          }
+        }
+      }
+    },
+    "Paste a private key from the clipboard": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şəxsi açarı mübadilə buferindən yapışdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel anahtarı panodan yapıştır"
+          }
+        }
+      }
+    },
+    "Generating is the safest: the private key is made on this phone and never shown. Copy the public key to ~/.ssh/authorized_keys on the server. To use an existing key instead, copy the whole OpenSSH private key file and paste it here. Keys protected by a passphrase and RSA keys are not supported yet.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaratmaq ən təhlükəsizdir: şəxsi açar bu telefonda hazırlanır və heç vaxt göstərilmir. Açıq açarı serverdə ~/.ssh/authorized_keys faylına kopyalayın. Mövcud açardan istifadə etmək üçün OpenSSH şəxsi açar faylının hamısını kopyalayıb bura yapışdırın. Parolla qorunan açarlar və RSA açarları hələ dəstəklənmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oluşturmak en güvenlisidir: özel anahtar bu telefonda üretilir ve asla gösterilmez. Açık anahtarı sunucudaki ~/.ssh/authorized_keys dosyasına kopyalayın. Var olan bir anahtarı kullanmak için OpenSSH özel anahtar dosyasının tamamını kopyalayıp buraya yapıştırın. Parola korumalı anahtarlar ve RSA anahtarları henüz desteklenmiyor."
+          }
+        }
+      }
+    },
+    "Adds an SSH tab to this database with a terminal on the server. The SSH password or private key is kept in this iPhone's Keychain and never leaves it: the server only receives a signature. The server's key is shown for you to trust the first time, and the connection is refused if it ever changes. Face ID is asked before each session. A shell can do anything its user can: use a limited account.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasına serverdə terminal olan SSH tabı əlavə edir. SSH parolu və ya şəxsi açar bu iPhone-un Keychain-ində saxlanılır və oradan çıxmır: server yalnız imza alır. Serverin açarı ilk dəfə etibar etməyiniz üçün göstərilir, dəyişərsə bağlantı rədd edilir. Hər sessiyadan əvvəl Face ID soruşulur. Shell istifadəçisinin edə bildiyi hər şeyi edə bilər: məhdud hesabdan istifadə edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanına sunucuda bir terminal açan SSH sekmesi ekler. SSH parolası veya özel anahtar bu iPhone'un Anahtar Zinciri'nde saklanır ve oradan çıkmaz: sunucu yalnızca bir imza alır. Sunucunun anahtarı ilk seferde güvenmeniz için gösterilir, değişirse bağlantı reddedilir. Her oturumdan önce Face ID sorulur. Bir kabuk kullanıcısının yapabildiği her şeyi yapabilir: kısıtlı bir hesap kullanın."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

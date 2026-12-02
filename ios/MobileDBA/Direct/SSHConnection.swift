@@ -40,6 +40,7 @@ enum SSHError: LocalizedError, Equatable {
     case hostKeyRejected
     case hostKeyChanged(old: String, new: String)
     case authFailed
+    case keyRefused
     case connection(String)
     case closed(String)
 
@@ -49,6 +50,7 @@ enum SSHError: LocalizedError, Equatable {
         case let .hostKeyChanged(old, new):
             return "WARNING: the server's key has changed. This can mean someone is intercepting the connection, or the server was reinstalled. The connection was refused and no password was sent.\nTrusted: \(old)\nNow presented: \(new)"
         case .authFailed: return "The SSH login was refused: wrong user name or password, or password login is switched off on the server."
+        case .keyRefused: return "The SSH login was refused: the server does not accept this key. Add the public key shown in the database form to ~/.ssh/authorized_keys of that user on the server."
         case let .connection(why): return "Could not connect over SSH: \(why)"
         case let .closed(why): return why
         }
@@ -60,6 +62,7 @@ struct SSHTarget: Equatable {
     var port: Int
     var username: String
     var password: String
+    var privateKey: String = ""      // an OpenSSH private key (F17); when set it is used instead of the password
 }
 
 // MARK: - Engine
@@ -76,14 +79,16 @@ private final class Box<T>: @unchecked Sendable {
 private final class PasswordAuth: NIOSSHClientUserAuthenticationDelegate, @unchecked Sendable {
     let username: String
     let password: String
+    let key: NIOSSHPrivateKey?                // set: offer this key instead of the password
     let attempted = Box(false)
     let exhausted = Box(false)                // the server refused the password (or does not offer password login)
     let connection = Box<Channel?>(nil)       // closed when the server has refused the password: the library would just wait
-    init(username: String, password: String) { self.username = username; self.password = password }
+    init(username: String, password: String, key: NIOSSHPrivateKey? = nil) { self.username = username; self.password = password; self.key = key }
 
     func nextAuthenticationType(availableMethods: NIOSSHAvailableUserAuthenticationMethods,
                                 nextChallengePromise: EventLoopPromise<NIOSSHUserAuthenticationOffer?>) {
-        guard availableMethods.contains(.password), !attempted.get() else {
+        let method: NIOSSHAvailableUserAuthenticationMethods = key == nil ? .password : .publicKey
+        guard availableMethods.contains(method), !attempted.get() else {
             attempted.set(true)
             exhausted.set(true)
             nextChallengePromise.succeed(nil)        // one attempt only: no retry loop against the server
@@ -91,7 +96,11 @@ private final class PasswordAuth: NIOSSHClientUserAuthenticationDelegate, @unche
             return
         }
         attempted.set(true)
-        nextChallengePromise.succeed(.init(username: username, serviceName: "", offer: .password(.init(password: password))))
+        if let key {
+            nextChallengePromise.succeed(.init(username: username, serviceName: "", offer: .privateKey(.init(privateKey: key))))
+        } else {
+            nextChallengePromise.succeed(.init(username: username, serviceName: "", offer: .password(.init(password: password))))
+        }
     }
 }
 
@@ -152,7 +161,7 @@ private final class ShellHandler: ChannelInboundHandler, @unchecked Sendable {
     }
 }
 
-/// An SSH session with a pseudo-terminal and a shell (or one command), over swift-nio-ssh. Password login only.
+/// An SSH session with a pseudo-terminal and a shell (or one command), over swift-nio-ssh. Password or key login.
 final class SSHConnection: @unchecked Sendable {
     private let parent: Channel
     private let child: Channel
@@ -168,7 +177,12 @@ final class SSHConnection: @unchecked Sendable {
                      trust: @escaping @Sendable (String) async -> SSHHostKeyDecision,
                      onOutput: @escaping @Sendable ([UInt8]) -> Void,
                      onClose: @escaping @Sendable (String?) -> Void) async throws -> SSHConnection {
-        let auth = PasswordAuth(username: target.username, password: target.password)
+        var key: NIOSSHPrivateKey?
+        if !target.privateKey.isEmpty {
+            do { key = try SSHKeys.parse(target.privateKey) }
+            catch { throw SSHError.connection(error.localizedDescription) }      // before any network traffic
+        }
+        let auth = PasswordAuth(username: target.username, password: target.password, key: key)
         let refusal = Box<SSHError?>(nil)
         let hostCheck = HostKeyCheck { fp in
             switch await trust(fp) {
@@ -222,7 +236,7 @@ final class SSHConnection: @unchecked Sendable {
             try? await parent.close().get()
             if let e = refusal.get() { throw e }
             if error is SSHTimeout { throw SSHError.connection("timed out.") }
-            if auth.exhausted.get() { throw SSHError.authFailed }
+            if auth.exhausted.get() { throw key == nil ? SSHError.authFailed : SSHError.keyRefused }
             if error is ConnectionClosed { throw SSHError.connection("the server closed the connection.") }
             if let e = error as? SSHError { throw e }
             throw SSHError.connection(Self.describe(error))

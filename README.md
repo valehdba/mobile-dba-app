@@ -280,14 +280,26 @@ resizing with the keyboard) and stays connected while you look at the other tabs
 - **Host key, trust on first use.** The first time, the server's `SHA256:` fingerprint is shown and you choose *Trust and connect*; it is remembered per host and port. If the key
   ever differs, the connection is **refused before any password is sent**, with a warning, until you press *Forget the old key*. Without this a password login can be intercepted.
 - **Face ID** is asked before every session.
-- **One login attempt** per connection (no retry loop against the server). Only password login is supported, as requested: an SSH key would be safer, and the server's key must be
+- **One login attempt** per connection (no retry loop against the server). The server's key must be
   ed25519 or ECDSA (the library has no RSA host keys and no keyboard-interactive login).
 - A shell can do anything its user can. Use a limited account, not root.
 
-Left out: SSH keys, jump hosts, tunnelling the database connection, file transfer.
+**Key login.** Choose **Private key** instead of Password. *Generate a new Ed25519 key* makes the key on the phone (it is never shown); copy the public line it displays
+into `~/.ssh/authorized_keys` of that user on the server, then press **Test SSH login**. To use an existing key, copy the whole OpenSSH private key file and use
+*Paste a private key from the clipboard*. The private key sits in its own Keychain item (this device only) and leaves the phone never: the server only receives a signature.
+Ed25519 and ECDSA keys work. Keys protected by a passphrase and RSA keys are refused with an explanation (strip the passphrase with `ssh-keygen -p`, or generate a key here).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/66-ssh-key-generated.png" width="230"><br><sub><b>Generated key</b><br>public half and fingerprint to copy to the server</sub></td>
+    <td align="center"><img src="docs/screenshots/67-ssh-key-login-ok.png" width="230"><br><sub><b>Key login works</b><br>no password involved</sub></td>
+  </tr>
+</table>
+
+Left out: jump hosts, tunnelling the database connection, file transfer.
 
 Checked against a real OpenSSH server (Alpine, in Docker): login and command, an interactive shell with a window resize reaching the server, a wrong password, a rejected key, a changed key, a dead port, and the app's UI
-end to end (typing into the terminal created a file on the server). To run those yourself: `TEST_RUNNER_SSH_HOST/PORT/USER/PASSWORD/FINGERPRINT` for `SSHTests`.
+end to end (typing into the terminal created a file on the server). To run those yourself: `TEST_RUNNER_SSH_HOST/PORT/USER/PASSWORD/FINGERPRINT` for `SSHTests`, and `TEST_RUNNER_SSH_KEY_FILE` + `SSH_KEY_FINGERPRINT` for `SSHKeyTests` (a server that accepts that key).
 
 ### Lock tree
 

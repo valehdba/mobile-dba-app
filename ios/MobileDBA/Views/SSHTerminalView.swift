@@ -9,7 +9,8 @@ struct SSHTerminalView: View {
 
     private var target: SSHTarget {
         SSHTarget(host: database.ssh.effectiveHost(dbHost: database.host), port: database.ssh.port,
-                  username: database.ssh.username, password: settings.sshPassword(for: database))
+                  username: database.ssh.username, password: settings.sshPassword(for: database),
+                  privateKey: database.ssh.useKey ? settings.sshKey(for: database) : "")
     }
 
     var body: some View {

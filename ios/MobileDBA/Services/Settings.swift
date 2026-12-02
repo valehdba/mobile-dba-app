@@ -13,7 +13,7 @@ final class Settings: ObservableObject {
         self.defaults = defaults
         #if DEBUG
         if defaults.bool(forKey: "resetDirectDatabases") {  // UI tests: start from no saved databases
-            for db in Self.loadDatabases(defaults) { Keychain.delete(db.keychainAccount); Keychain.delete(db.sshKeychainAccount) }
+            for db in Self.loadDatabases(defaults) { Keychain.delete(db.keychainAccount); Keychain.delete(db.sshKeychainAccount); Keychain.delete(db.sshKeyKeychainAccount) }
             defaults.removeObject(forKey: Self.knownHostsKey)
             defaults.removeObject(forKey: Self.databasesKey)
             defaults.removeObject(forKey: Self.groupOrderKey)
@@ -47,15 +47,17 @@ final class Settings: ObservableObject {
 
     func password(for db: DirectDatabase) -> String { Keychain.get(db.keychainAccount) ?? "" }
     func sshPassword(for db: DirectDatabase) -> String { Keychain.get(db.sshKeychainAccount) ?? "" }
+    func sshKey(for db: DirectDatabase) -> String { Keychain.get(db.sshKeyKeychainAccount) ?? "" }
 
     // MARK: databases
 
     /// Adds or updates a database. The password goes to the Keychain; everything else to UserDefaults.
-    func save(_ db: DirectDatabase, password: String, sshPassword: String = "") {
+    func save(_ db: DirectDatabase, password: String, sshPassword: String = "", sshKey: String = "") {
         var db = db
         db.group = DatabaseGrouping.canonical(db.group, existing: databases.filter { $0.id != db.id }.map(\.group).filter { !$0.isEmpty })
         Keychain.set(password, for: db.keychainAccount)
-        if db.ssh.enabled { Keychain.set(sshPassword, for: db.sshKeychainAccount) } else { Keychain.delete(db.sshKeychainAccount) }
+        if db.ssh.enabled && !db.ssh.useKey { Keychain.set(sshPassword, for: db.sshKeychainAccount) } else { Keychain.delete(db.sshKeychainAccount) }
+        if db.ssh.enabled && db.ssh.useKey { Keychain.set(sshKey, for: db.sshKeyKeychainAccount) } else { Keychain.delete(db.sshKeyKeychainAccount) }
         if let i = databases.firstIndex(where: { $0.id == db.id }) { databases[i] = db } else { databases.append(db) }
         persist()
     }
@@ -63,6 +65,7 @@ final class Settings: ObservableObject {
     func delete(_ db: DirectDatabase) {
         Keychain.delete(db.keychainAccount)
         Keychain.delete(db.sshKeychainAccount)
+        Keychain.delete(db.sshKeyKeychainAccount)
         databases.removeAll { $0.id == db.id }
         persist()
     }

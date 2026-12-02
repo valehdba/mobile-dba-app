@@ -22,7 +22,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F15 | Groups: put saved databases in groups (Production, Staging ...) on the home list, with the group's worst status and folding | both | done | Valeh |
 | F16 | SSH terminal: SSH credentials on a database (host, port, user, password) and an SSH tab next to All / Long / Blocking / Tree that opens a terminal on the server | both | done | Valeh |
 | F14 | Bulk actions with a script preview, e.g. end every idle-in-transaction session older than N minutes | PG, Oracle | done | proposed |
-| F17 | SSH key login (Ed25519 / RSA key in the Keychain) as an alternative to the SSH password | both | todo | proposed |
+| F17 | SSH key login (Ed25519 or ECDSA key in the Keychain) as an alternative to the SSH password | both | done | Valeh |
 | F18 | Alerts: a local notification when a database turns *critical* (checked on iOS background refresh) | both | todo | proposed |
 | F19 | Home-screen widget with the status dots of the saved databases or one group | both | todo | proposed |
 | F20 | Progress of long jobs: `pg_stat_progress_*` (vacuum, create index, base backup) and Oracle `v$session_longops` with a bar and time left | PG, Oracle | todo | proposed |
@@ -82,11 +82,10 @@ Tools > Bulk actions, only on databases with "Allow cancel / terminate sessions"
 
 ---
 
-## F17 to F25: ideas, not started
+## F18 to F25: ideas, not started
 
 Each one must still meet the definition of done above (read-only by default, tested against a real database, a UI test, README).
 
-- **F17 SSH key login.** F16 is password-only on purpose (smallest surface). Keys: paste or import an OpenSSH Ed25519 key, keep it in the Keychain behind Face ID, optional passphrase. Needs key parsing and a clear "never leaves the phone" note.
 - **F18 Alerts.** iOS decides when background work runs, so this is "best effort, about every 15 minutes or less often", not a monitoring system. Say so in the UI. Notification text must not contain SQL or data, only the database name and the level.
 - **F19 Widget.** Shows the dots from F4. Needs an app group to share the last status; passwords stay in the app's Keychain and the widget never connects.
 - **F20 Long job progress.** PostgreSQL 12+ for `pg_stat_progress_vacuum / create_index / basebackup / cluster`; Oracle `v$session_longops` already feeds the Health screen, this gives it its own live view.
@@ -135,6 +134,8 @@ which stays connected while you switch between the other tabs.
 
 Out of scope for now: SSH keys (password login only, as requested; a key is safer), jump hosts, port forwarding (tunnelling the database connection through SSH), file transfer.
 
+- **F17**: `SSHKeys.swift` (reads an unencrypted OpenSSH Ed25519 / ECDSA private key, makes a new Ed25519 key, shows the public line and `SHA256:` fingerprint), `SSHConnection.swift` (offers the key instead of the password; a refused key says "add the public key to authorized_keys"), the "Log in with Password / Private key" picker in the SSH section of the form. The private key is a separate Keychain item (`sshkey.<id>`, this device only), never in UserDefaults, and removed with the database or when the login is switched back to a password. Face ID before each session is unchanged.
+  Checked: keys made by `ssh-keygen` (Ed25519, P-256, P-384, P-521) give the same fingerprint as `ssh-keygen -lf`; a key generated in the app is accepted by `ssh-keygen -y` and shows the same public key; against a real OpenSSH server with password login switched off: login and command with the key, an unknown key refused with the clear message, and the UI end to end (generate in the form, authorize, Test SSH login, SSH tab, a file created on the server). **Not supported, and said so in the app:** keys protected by a passphrase (needs bcrypt-pbkdf, not built), RSA keys (swift-nio-ssh has no RSA), and pasting from a file picker (clipboard only). Not tested: Face ID on the phone itself.
 - **F16**: `SSHConnection.swift` (swift-nio-ssh engine, host-key trust on first use, one password attempt), `SSHSession.swift` (SwiftTerm terminal that survives tab switches), `SSHTerminalView.swift`, the SSH section of the database form. SwiftTerm is pinned to 1.11.2: 1.12+ needs the Metal toolchain and 1.19+ a build plugin with a trust prompt.
   Checked against OpenSSH in Docker: login, command, interactive shell with window resize, wrong password, rejected key, changed key, dead port (all in `SSHTests`), and the UI up to typing into the terminal (a file was created on the server). Not tested: Face ID on the phone itself (bypassed in the Simulator), RSA-only servers (unsupported by the library).
 - **F6**: `PostgresStorage.swift` (queries and the pure rules), `PostgresStorageView.swift`, linked from the PostgreSQL Health screen. Checked on a real PostgreSQL 18 with a 30 MiB table, a table with 43 % dead rows and autovacuum off, an unused, a used and a primary-key index (only the unused one is offered), and in the UI. Bloat is the dead-row share, not a byte estimate (that needs `pgstattuple`).
