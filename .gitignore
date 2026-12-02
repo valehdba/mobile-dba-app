@@ -14,3 +14,4 @@ docs/screenshots/FAIL-*
 ios/MobileDBAWidget/Info.plist
 ios/MobileDBA/MobileDBA.entitlements
 ios/MobileDBAWidget/MobileDBAWidget.entitlements
+ios/project.nowidget.yml

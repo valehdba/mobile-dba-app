@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build MobileDBA, install it on your iPhone and launch it.
 #
-#   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--release] [--dry-run]
+#   scripts/run_on_device.sh --team ABCDE12345 [--device NAME|UDID] [--release] [--widget] [--dry-run]
 #
-# The app needs one capability, an App Group (it shares the status file with the home-screen widget). A paid team registers it by itself;
-# a free "Personal Team" may refuse it (README, Home-screen widget). One-time setup you do
+# The app alone can be signed by a free "Personal Team" Apple ID. --widget adds the home-screen widget, which needs the App Group
+# capability: a paid Apple Developer team registers it by itself; a free team is refused (README, Home-screen widget). One-time setup you do
 # yourself (README, "Run on a real iPhone"): Xcode signed in with your Apple ID, Developer Mode on the phone, the phone
 # connected and unlocked. Your saved databases stay on the phone across reinstalls.
 # --release builds the Release configuration (optimized, no debug hooks); the default is Debug.
@@ -15,13 +15,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 BUNDLE_ID="${BUNDLE_ID:-az.postgresql.mobiledba}"
 PY="$ROOT/backend/.venv/bin/python"
-TEAM=""; DEVICE=""; RELEASE=0; DRY_RUN=0
+TEAM=""; DEVICE=""; RELEASE=0; DRY_RUN=0; WIDGET=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --team) TEAM="${2:?--team needs a value}"; shift 2 ;;
     --device) DEVICE="${2:?--device needs a value}"; shift 2 ;;
     --release) RELEASE=1; shift ;;
+    --widget) WIDGET=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -64,7 +65,7 @@ echo "Team      : $TEAM    Bundle ID: $BUNDLE_ID"
 if [[ $DRY_RUN -eq 1 ]]; then echo "Dry run: nothing built or installed."; exit 0; fi
 
 # ---- build, install, launch --------------------------------------------------------------
-"$ROOT/scripts/generate_project.sh"
+"$ROOT/scripts/generate_project.sh" $([[ $WIDGET -eq 1 ]] || echo --no-widget)
 CONFIG="$([[ $RELEASE -eq 1 ]] && echo Release || echo Debug)"
 echo "Building for the phone ($CONFIG) ..."
 xcodebuild -project "$ROOT/ios/MobileDBA.xcodeproj" -scheme MobileDBA -configuration "$CONFIG" \

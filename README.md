@@ -285,8 +285,9 @@ A home-screen widget can be seen without Face ID: **Settings > Widget > Show dat
   </tr>
 </table>
 
-The widget needs the **App Group** capability (`group.az.postgresql.mobiledba`) to share that file with the app. A paid Apple Developer account registers it automatically on the first build;
-if a free Personal Team refuses it, the build says so, and the widget can be left out by removing the `MobileDBAWidget` target from `ios/project.yml`.
+The widget needs the **App Group** capability (`group.az.postgresql.mobiledba`) to share that file with the app, and **a free Personal Team Apple ID cannot register it** (checked: the build is
+refused with "provisioning profile doesn't match the application-groups entitlement"). So `scripts/run_on_device.sh` builds the app *without* the widget by default, and the Widget
+section in Settings is hidden; with a paid Apple Developer team add `--widget` (and `scripts/generate_project.sh` without `--no-widget` is what Xcode and the tests use).
 
 ### Alerts (Settings > Alerts)
 

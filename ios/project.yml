@@ -44,14 +44,16 @@ targets:
       - package: swift-nio-ssh
         product: NIOSSH
       - package: SwiftTerm
-      - target: MobileDBAWidget
+      - target: MobileDBAWidget   # widget-only
     type: application
     platform: iOS
     sources: [MobileDBA, Shared]
+    # widget-only:begin
     entitlements:
       path: MobileDBA/MobileDBA.entitlements
       properties:
         com.apple.security.application-groups: [group.az.postgresql.mobiledba]   # F19: the status file the widget reads
+    # widget-only:end
     scheme:
       testTargets: [MobileDBATests, MobileDBAUITests]
     info:
@@ -75,6 +77,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  # widget-only:begin
   MobileDBAWidget:
     type: app-extension
     platform: iOS
@@ -99,6 +102,7 @@ targets:
         SWIFT_VERSION: "5.10"
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
+  # widget-only:end
   MobileDBAUITests:
     type: bundle.ui-testing
     platform: iOS
