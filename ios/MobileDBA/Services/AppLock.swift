@@ -12,6 +12,8 @@ final class AppLock: ObservableObject {
     private let defaults: UserDefaults
     private let authenticate: (String) async throws -> Void
     private static let key = "appLockEnabled"
+    /// For code that runs outside the app's screens (F24: Shortcuts): is the app lock on?
+    nonisolated static func isOn(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: key) }
 
     init(defaults: UserDefaults = .standard, authenticate: @escaping (String) async throws -> Void = { try await BiometricGate.authenticate(reason: $0) }) {
         self.defaults = defaults

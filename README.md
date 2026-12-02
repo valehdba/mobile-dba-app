@@ -269,6 +269,13 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### Siri and Shortcuts
+
+Say **"Are my databases healthy in MobileDBA"** (or "Check my databases in MobileDBA"), or use the **Check database status** action in the Shortcuts app and pick one database, one group, or leave both empty.
+It runs the same check as the dots on the home list and answers in words without opening the app: *"2 of 5 databases need attention. Orders is critical. Billing cannot be reached. 3 are healthy."*
+The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
+easier way in than the app. Read-only.
+
 ### Move databases to another phone (Settings > Move to another phone)
 
 **Export** makes one encrypted file (`MobileDBA-<date>.mobiledba`) with the databases you choose, protected by a passphrase you type twice (at least 10 characters, never stored: if it is lost the file cannot be opened).

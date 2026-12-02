@@ -5872,6 +5872,262 @@
           }
         }
       }
+    },
+    "You have no databases saved.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saxlanmış verilənlər bazanız yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı veritabanınız yok."
+          }
+        }
+      }
+    },
+    "All %lld databases are healthy.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün %lld verilənlər bazası sağlamdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm %lld veritabanı sağlıklı."
+          }
+        }
+      }
+    },
+    "%lld of %lld databases need attention.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld verilənlər bazası diqqət tələb edir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld veritabanı dikkat gerektiriyor."
+          }
+        }
+      }
+    },
+    "And %lld more.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Və daha %lld."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve %lld tane daha."
+          }
+        }
+      }
+    },
+    "%lld databases have warnings.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld verilənlər bazasında xəbərdarlıq var."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld veritabanında uyarı var."
+          }
+        }
+      }
+    },
+    "%lld can be reached but not read fully.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-na qoşulmaq olur, amma tam oxumaq olmur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tanesine ulaşılabiliyor ama tam okunamıyor."
+          }
+        }
+      }
+    },
+    "%lld are healthy.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sağlamdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sağlıklı."
+          }
+        }
+      }
+    },
+    "%lld could not be checked. Unlock the phone and ask again.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld yoxlanıla bilmədi. Telefonun kilidini açın və yenidən soruşun."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kontrol edilemedi. Telefonun kilidini açın ve tekrar sorun."
+          }
+        }
+      }
+    },
+    "%@ is healthy.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sağlamdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sağlıklı."
+          }
+        }
+      }
+    },
+    "%@ has a warning.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ üçün xəbərdarlıq var."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için bir uyarı var."
+          }
+        }
+      }
+    },
+    "%@ is critical.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kritik vəziyyətdədir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kritik durumda."
+          }
+        }
+      }
+    },
+    "%@ cannot be reached.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ əlçatan deyil."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erişilemiyor."
+          }
+        }
+      }
+    },
+    "%@ can be reached, but this user cannot read everything.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ əlçatandır, amma bu istifadəçi hər şeyi oxuya bilmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erişilebilir, ancak bu kullanıcı her şeyi okuyamıyor."
+          }
+        }
+      }
+    },
+    "%@ is still being checked.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hələ yoxlanılır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hâlâ kontrol ediliyor."
+          }
+        }
+      }
+    },
+    "The app lock is on, so I will not read the status aloud. Open MobileDBA instead.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiq kilidi açıqdır, ona görə statusu səslə oxumayacağam. Bunun əvəzinə MobileDBA-nı açın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama kilidi açık, bu yüzden durumu sesli okumayacağım. Bunun yerine MobileDBA'yı açın."
+          }
+        }
+      }
+    },
+    "1 is healthy.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1-i sağlamdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 tanesi sağlıklı."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
