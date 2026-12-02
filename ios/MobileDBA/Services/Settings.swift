@@ -157,6 +157,7 @@ struct MissingBackend: Backend {
     func alertLog(hours: Int) async throws -> AlertLog { throw gone }
     func backupJobs() async throws -> [BackupJob] { throw gone }
     func longOperations() async throws -> [LongOperation] { throw gone }
+    func jobProgress() async throws -> [JobProgress] { throw gone }
     func accountIssues() async throws -> [AccountIssue] { throw gone }
     func logFiles() async throws -> [LogFile] { throw gone }
     func logTail(file: String, lines: Int) async throws -> LogChunk { throw gone }

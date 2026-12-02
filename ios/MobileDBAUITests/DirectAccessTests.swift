@@ -1184,6 +1184,52 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertFalse(app.buttons["alertsCheckNow"].waitForExistence(timeout: 3), "the options go away when alerts are off")
     }
 
+    /// F20: the Job progress screen on a PostgreSQL that is running a throttled VACUUM, an index build, a base backup and a slow COPY (HOLD_JOBS,
+    /// started by the harness just before). The rows must show up with a percentage where a total is known, none where it is not,
+    /// and the numbers must move on their own (the screen reloads while it is open).
+    func testJobProgressShowsRunningJobsAndMovesOnItsOwn() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_JOBS"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_JOBS not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Jobs PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Jobs PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Jobs PG"].tap()
+        tapTool("progressButton")
+
+        require(any("jobsLive"), 20, "the job list did not appear")
+        let rows = app.descendants(matching: .any).matching(identifier: "jobRow")
+        let end = Date().addingTimeInterval(20)
+        while rows.count < 4, Date() < end { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertGreaterThanOrEqual(rows.count, 4, "vacuum, index build, base backup and copy should all be listed")
+        func row(_ kind: String) -> XCUIElement { rows.containing(NSPredicate(format: "label CONTAINS %@", kind)).firstMatch }
+        for kind in ["VACUUM", "CREATE INDEX", "Base backup", "COPY TO"] { XCTAssertTrue(row(kind).exists, "\(kind) is missing") }
+        XCTAssertTrue(row("VACUUM").label.contains("this step"), "a vacuum's bar says it is only the current step: \(row("VACUUM").label)")
+        XCTAssertTrue(row("VACUUM").label.contains("%"), row("VACUUM").label)
+        XCTAssertFalse(row("COPY TO").label.contains("%"), "a COPY TO has no known total: no percentage")
+        XCTAssertTrue(row("Base backup").label.contains("%"), row("Base backup").label)
+        shot("jobs-0-running")
+
+        // it moves without a pull to refresh
+        func percent(_ kind: String) -> Int? {
+            let label = row(kind).label
+            guard let r = label.range(of: #"\d+%"#, options: .regularExpression) else { return nil }
+            return Int(label[r].dropLast())
+        }
+        let first = percent("Base backup") ?? -1
+        let wait = Date().addingTimeInterval(40)
+        var later = first
+        while later <= first, Date() < wait { Thread.sleep(forTimeInterval: 2); later = percent("Base backup") ?? later }
+        XCTAssertGreaterThan(later, first, "the base backup percentage should have moved (\(first) -> \(later))")
+        shot("jobs-1-moved")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

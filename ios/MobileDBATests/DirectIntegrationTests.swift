@@ -25,6 +25,42 @@ final class DirectIntegrationTests: XCTestCase {
         return (db, env[low ? "DIRECT_ORA_LOW_PASSWORD" : "DIRECT_ORA_PASSWORD"]!)
     }
 
+    // MARK: F20 job progress (HOLD_JOBS: the harness runs a throttled VACUUM, a CREATE INDEX, a pg_basebackup and a slow COPY)
+
+    func testPostgresJobProgressShowsTheRealJobsWithTheirSteps() async throws {
+        guard env["HOLD_JOBS"] != nil else { throw XCTSkip("HOLD_JOBS not set") }
+        let (db, pw) = try pgDatabase()
+        var seen: [String: JobProgress] = [:]
+        // jobs start a little after each other: look for a while
+        for _ in 0 ..< 25 {
+            for j in try await PostgresDirect.jobProgress(db, password: pw) where seen[j.kind] == nil || (j.fraction ?? 0) > (seen[j.kind]?.fraction ?? 0) { seen[j.kind] = j }
+            if seen["VACUUM"] != nil, seen["CREATE INDEX"] != nil, seen["Base backup"] != nil, seen["COPY TO"] != nil { break }
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        let vac = try XCTUnwrap(seen["VACUUM"], "no vacuum seen: \(seen.keys)")
+        XCTAssertEqual(vac.object, "jobs_t"); XCTAssertEqual(vac.unit, "blocks"); XCTAssertTrue(vac.stepOnly)
+        XCTAssertNil(vac.remainingSeconds, "a vacuum has several steps: no time left is claimed")
+        XCTAssertGreaterThan(vac.total ?? 0, 100)
+        let idx = try XCTUnwrap(seen["CREATE INDEX"], "no create index seen: \(seen.keys)")
+        XCTAssertEqual(idx.object, "jobs_i"); XCTAssertNotNil(idx.phase)
+        let bk = try XCTUnwrap(seen["Base backup"], "no base backup seen: \(seen.keys)")
+        XCTAssertEqual(bk.unit, "bytes"); XCTAssertFalse(bk.stepOnly)
+        XCTAssertGreaterThan(bk.total ?? 0, 1_000_000, "the backup size estimate")
+        XCTAssertNotNil(bk.fraction)
+        let copy = try XCTUnwrap(seen["COPY TO"], "no copy seen: \(seen.keys)")
+        XCTAssertNil(copy.fraction, "COPY TO has no known total: no percentage, never a made-up one")
+        for j in seen.values { XCTAssertNotNil(j.elapsedSeconds, j.kind); XCTAssertTrue(j.session.hasPrefix("pid ")) }
+    }
+
+    func testPostgresJobProgressWhenNothingRunsIsEmpty() async throws {
+        guard env["HOLD_JOBS"] != nil else { throw XCTSkip("HOLD_JOBS not set") }
+        let (db, pw) = try pgDatabase()
+        // wait for the harness' jobs to end (they are bounded), then the list must be empty and not an error
+        for _ in 0 ..< 200 where !(try await PostgresDirect.jobProgress(db, password: pw)).isEmpty { try await Task.sleep(nanoseconds: 1_000_000_000) }
+        let after = try await PostgresDirect.jobProgress(db, password: pw)
+        XCTAssertTrue(after.isEmpty, "\(after.map(\.kind))")
+    }
+
     // MARK: Oracle tablespaces (needs a user with SELECT_CATALOG_ROLE; the change tests need ALTER DATABASE / ALTER TABLESPACE
     // and a SMALLFILE scratch tablespace named in DIRECT_ORA_SCRATCH_TS, which they grow and add a file to;
     // DIRECT_ORA_BIGFILE_TS names a bigfile one, which can only be grown)

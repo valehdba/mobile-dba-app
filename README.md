@@ -269,6 +269,19 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### Job progress (Tools > Job progress)
+
+How far the long jobs have got, live (it reloads every 4 seconds while the screen is open, and only then). PostgreSQL: VACUUM and autovacuum, ANALYZE, CLUSTER / VACUUM FULL, CREATE INDEX / REINDEX,
+base backups and COPY, from the `pg_stat_progress_*` views. Oracle: the operations in `v$session_longops`. Each shows the table, the step, blocks or bytes done of the total, how long it has run,
+and a bar. A job that goes through several steps (a vacuum scans the heap, then the indexes, then the heap again) shows the **current step's** bar, marked "this step"; **time left appears only for jobs
+that move at a steady pace** (a base backup, a COPY with a known size). A job whose total is unknown shows a spinner, never an invented percentage. To see other users' jobs the PostgreSQL user needs `pg_monitor`.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/74-job-progress.png" width="230"><br><sub><b>Job progress</b><br>a backup, a copy, a vacuum and an index build at once</sub></td>
+  </tr>
+</table>
+
 ### Home-screen widget
 
 Touch and hold the home screen, tap **+**, choose **MobileDBA**: a small or medium widget with the status dots of all your databases, worst first ("+3 more" when there are more than fit).

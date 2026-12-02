@@ -2582,13 +2582,13 @@
         "az": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uzun işləyən heç nə yoxdur"
+            "value": "Uzun çəkən heç nə işləmir"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uzun süren bir şey yok"
+            "value": "Uzun süren bir şey çalışmıyor"
           }
         }
       }
@@ -5021,6 +5021,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ana ekrandan ekleyin: basılı tutun, + simgesine dokunun, MobileDBA'yı seçin. Tüm veritabanlarınızın veya bir grubun durum noktalarını uygulamanın son kontrolüne göre gösterir ve kendisi hiçbir zaman bir veritabanına bağlanmaz. Ana ekrandaki bir widget Face ID olmadan görülebilir: adlar yerine \"Veritabanı 1, 2 ...\" göstermek için adları kapatın."
+          }
+        }
+      }
+    },
+    "Job progress": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlərin gedişi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş ilerlemesi"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı"
+          }
+        }
+      }
+    },
+    "Cannot read job progress": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlərin gedişini oxumaq mümkün olmadı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş ilerlemesi okunamadı"
+          }
+        }
+      }
+    },
+    "A vacuum, an index build, a backup or a bulk load shows up here while it runs.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum, indeks qurulması, ehtiyat nüsxə və ya kütləvi yükləmə işlədiyi müddətdə burada görünür."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir vacuum, indeks oluşturma, yedekleme veya toplu yükleme çalışırken burada görünür."
+          }
+        }
+      }
+    },
+    "From the pg_stat_progress_* views, every 4 seconds while this screen is open. A bar marked \"this step\" shows the current step only: a vacuum, an index build or a CLUSTER goes through several steps and the bar starts again with each. Time left is shown only for jobs that move at a steady pace (a base backup, a COPY with a known size). Other users' jobs need the pg_monitor role.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pg_stat_progress_* görünüşlərindən, bu ekran açıq olduqca hər 4 saniyədən bir. \"this step\" qeydi olan zolaq yalnız cari addımı göstərir: vacuum, indeks qurulması və ya CLUSTER bir neçə addımdan keçir və zolaq hər addımda yenidən başlayır. Qalan vaxt yalnız sabit sürətlə gedən işlər üçün göstərilir (base backup, ölçüsü məlum olan COPY). Digər istifadəçilərin işlərini görmək üçün pg_monitor rolu lazımdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pg_stat_progress_* görünümlerinden, bu ekran açıkken her 4 saniyede bir. \"this step\" işaretli çubuk yalnızca geçerli adımı gösterir: bir vacuum, indeks oluşturma veya CLUSTER birkaç adımdan geçer ve çubuk her adımda yeniden başlar. Kalan süre yalnızca sabit hızda ilerleyen işler için gösterilir (base backup, boyutu bilinen bir COPY). Başka kullanıcıların işlerini görmek için pg_monitor rolü gerekir."
+          }
+        }
+      }
+    },
+    "From v$session_longops: the operations Oracle tracks that made progress in the last 5 minutes. The time left is Oracle's own estimate.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v$session_longops-dan: Oracle-ın izlədiyi və son 5 dəqiqədə irəliləyiş əldə edən əməliyyatlar. Qalan vaxt Oracle-ın öz qiymətləndirməsidir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v$session_longops'tan: Oracle'ın izlediği ve son 5 dakikada ilerleme kaydeden işlemler. Kalan süre Oracle'ın kendi tahminidir."
           }
         }
       }

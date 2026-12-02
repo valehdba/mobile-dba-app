@@ -21,6 +21,7 @@ protocol Backend: Sendable {
     func alertLog(hours: Int) async throws -> AlertLog
     func backupJobs() async throws -> [BackupJob]
     func longOperations() async throws -> [LongOperation]
+    func jobProgress() async throws -> [JobProgress]
     func accountIssues() async throws -> [AccountIssue]
     func logFiles() async throws -> [LogFile]
     func logTail(file: String, lines: Int) async throws -> LogChunk
@@ -126,6 +127,14 @@ struct DirectBackend: Backend {
     func longOperations() async throws -> [LongOperation] {
         try oracleOnly("Long operations")
         return try await guarded { try await OracleDirect.longOperations(self.db, password: self.password) }
+    }
+
+    /// F20: PostgreSQL's pg_stat_progress_* views, or Oracle's v$session_longops, in one shape.
+    func jobProgress() async throws -> [JobProgress] {
+        try await guarded {
+            if self.db.kind == .postgres { return JobProgress.ranked(try await PostgresDirect.jobProgress(self.db, password: self.password)) }
+            return JobProgress.ranked(try await OracleDirect.longOperations(self.db, password: self.password).map(JobProgress.from))
+        }
     }
 
     func accountIssues() async throws -> [AccountIssue] {
