@@ -5,6 +5,7 @@ struct AlertsSection: View {
     @EnvironmentObject var settings: Settings
     @State private var enabled = AlertPrefs.enabled()
     @State private var onUnreachable = AlertPrefs.onUnreachable()
+    @State private var quiet = AlertPrefs.quietHours()
     @State private var denied = false
     @State private var running = false
     @State private var result: String?
@@ -30,6 +31,18 @@ struct AlertsSection: View {
                     UserDefaults.standard.set(on, forKey: AlertPrefs.unreachableKey)
                 }))
                 .accessibilityIdentifier("alertsUnreachableToggle")
+                Toggle("Quiet hours", isOn: Binding(get: { quiet.enabled }, set: { quiet.enabled = $0; AlertPrefs.save(quiet) }))
+                    .accessibilityIdentifier("quietToggle")
+                if quiet.enabled {
+                    DatePicker("From", selection: minuteBinding(\.startMinute), displayedComponents: .hourAndMinute).accessibilityIdentifier("quietFrom")
+                    DatePicker("Until", selection: minuteBinding(\.endMinute), displayedComponents: .hourAndMinute).accessibilityIdentifier("quietUntil")
+                    if quiet.startMinute == quiet.endMinute {
+                        Text("From and Until are the same time, so there are no quiet hours.").font(.footnote).foregroundStyle(.orange)
+                    } else {
+                        Text("No alerts from \(QuietHours.label(quiet.startMinute)) to \(QuietHours.label(quiet.endMinute)). A database still critical afterwards is alerted at the first check after that.")
+                            .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("quietSummary")
+                    }
+                }
                 if !AlertScheduler.backgroundRefreshAvailable {
                     Text("Background App Refresh is off for this app, so nothing is checked while it is closed. Turn it on in the iPhone Settings > General > Background App Refresh.")
                         .font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("alertsNoBackground")
@@ -55,6 +68,17 @@ struct AlertsSection: View {
         }
     }
 
+    /// A time of day (minutes after midnight) as a Date the picker can edit.
+    private func minuteBinding(_ key: WritableKeyPath<QuietHours, Int>) -> Binding<Date> {
+        Binding(get: {
+            Calendar.current.date(bySettingHour: quiet[keyPath: key] / 60, minute: quiet[keyPath: key] % 60, second: 0, of: Date()) ?? Date()
+        }, set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            quiet[keyPath: key] = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            AlertPrefs.save(quiet)
+        })
+    }
+
     @MainActor private func set(_ on: Bool) async {
         denied = false
         result = nil
@@ -76,7 +100,7 @@ struct AlertsSection: View {
         running = true
         result = nil
         defer { running = false }
-        let r = await AlertRunner.run(settings: settings, notifier: SystemNotifier.shared)
+        let r = await AlertRunner.run(settings: settings, notifier: SystemNotifier.shared, respectQuiet: false)
         let sent = r.alerts.count
         result = "Checked \(r.checked) database(s), \(sent) alert(s) sent." + (r.skipped > 0 ? " \(r.skipped) skipped: the password could not be read." : "")
         lastRun = Self.storedLastRun()

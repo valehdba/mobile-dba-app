@@ -6656,6 +6656,86 @@
           }
         }
       }
+    },
+    "Quiet hours": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakit saatlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiz saatler"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlanğıc"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "Until": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmə vaxtı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitiş"
+          }
+        }
+      }
+    },
+    "From and Until are the same time, so there are no quiet hours.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlanğıc və bitmə vaxtı eynidir, ona görə sakit saatlar yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç ve bitiş aynı saat, bu yüzden sessiz saat yok."
+          }
+        }
+      }
+    },
+    "No alerts from %@ to %@. A database still critical afterwards is alerted at the first check after that.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ilə %@ arasında xəbərdarlıq göndərilmir. Bundan sonra hələ də kritik olan baza, bundan sonrakı ilk yoxlamada bildirilir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ile %@ arasında uyarı gönderilmez. Sonrasında hâlâ kritik olan veritabanı, ondan sonraki ilk kontrolde bildirilir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

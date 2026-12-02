@@ -374,6 +374,8 @@ Off until you turn it on (iOS then asks for permission to send notifications). T
 You get **one** notification when a database turns *critical* (for example connections at 90 % of the limit), and another only after it has been out of critical. *Also when a database cannot be reached*
 is separate and fires only after two failed checks in a row. The notification shows the database name and the level, never SQL or data. **Check now** runs the same check at once.
 
+**Quiet hours** (Settings > Alerts) silence the notifications in a daily window, 22:00 to 07:00 unless you change it. Nothing is lost: a database that is still critical or unreachable when the window ends is reported at the first check after it, and one that cured itself overnight is not reported at all. "Check now" ignores quiet hours, and there is no "except critical" exception.
+
 This is best effort, not monitoring: iOS decides when the app runs (about every 15 minutes at the soonest, often much less), and not at all with Background App Refresh or notifications off or in Low Power Mode.
 To read passwords in the background the app stores the database passwords as "after first unlock" while alerts are on (a weaker Keychain setting); turning alerts off puts it back.
 

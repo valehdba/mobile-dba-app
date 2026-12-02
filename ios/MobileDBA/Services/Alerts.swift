@@ -15,6 +15,16 @@ struct AlertMemory: Codable, Equatable {
     struct Entry: Codable, Equatable {
         var critical = false          // already alerted for this critical period: stays quiet until it has been healthy again
         var unreachableRuns = 0       // consecutive checks that could not connect
+        var unreachableAlerted = false   // this outage has been alerted (F29: it may be reached the check after it began, when quiet hours end)
+
+        init() {}
+        private enum CodingKeys: String, CodingKey { case critical, unreachableRuns, unreachableAlerted }
+        init(from decoder: Decoder) throws {          // memory written before F29 has no "unreachableAlerted"
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            critical = try c.decodeIfPresent(Bool.self, forKey: .critical) ?? false
+            unreachableRuns = try c.decodeIfPresent(Int.self, forKey: .unreachableRuns) ?? 0
+            unreachableAlerted = try c.decodeIfPresent(Bool.self, forKey: .unreachableAlerted) ?? (unreachableRuns >= AlertRules.unreachableRunsNeeded)
+        }
     }
     var entries: [String: Entry] = [:]
 }
@@ -40,7 +50,11 @@ enum AlertRules {
     /// - A database that turns critical alerts once, and again only after it has been out of critical.
     /// - An unreachable database alerts (only if `onUnreachable`) on the second check in a row, once per outage.
     /// - `known` are all saved databases: memory of a deleted one is dropped; one that was not checked this time keeps its memory.
-    static func evaluate(_ checks: [Check], memory: AlertMemory, known: Set<UUID>, onUnreachable: Bool) -> (alerts: [DatabaseAlert], memory: AlertMemory) {
+    /// - `quiet` (F29, quiet hours): nothing is sent, and nothing is marked as sent either, so a database that is still critical (or still down) when
+    ///   the quiet hours end is alerted at the first check after that. `held` are the alerts that would have been sent.
+    static func evaluate(_ checks: [Check], memory: AlertMemory, known: Set<UUID>, onUnreachable: Bool, quiet: Bool = false)
+        -> (alerts: [DatabaseAlert], memory: AlertMemory, held: [DatabaseAlert]) {
+        var held: [DatabaseAlert] = []
         var next = AlertMemory()
         for (key, entry) in memory.entries where UUID(uuidString: key).map(known.contains) == true { next.entries[key] = entry }
         var alerts: [DatabaseAlert] = []
@@ -50,20 +64,27 @@ enum AlertRules {
             switch c.level {
             case .critical:
                 e.unreachableRuns = 0
-                if !e.critical { alerts.append(DatabaseAlert(id: c.id, name: c.name, kind: .critical)) }
-                e.critical = true
+                e.unreachableAlerted = false
+                if !e.critical {
+                    let a = DatabaseAlert(id: c.id, name: c.name, kind: .critical)
+                    if quiet { held.append(a) } else { alerts.append(a); e.critical = true }
+                }
             case .unreachable:
                 e.unreachableRuns += 1       // a critical period is not over just because the database cannot be reached
-                if onUnreachable, e.unreachableRuns == unreachableRunsNeeded { alerts.append(DatabaseAlert(id: c.id, name: c.name, kind: .unreachable)) }
+                if onUnreachable, e.unreachableRuns >= unreachableRunsNeeded, !e.unreachableAlerted {
+                    let a = DatabaseAlert(id: c.id, name: c.name, kind: .unreachable)
+                    if quiet { held.append(a) } else { alerts.append(a); e.unreachableAlerted = true }
+                }
             case .healthy, .warning, .limited:
                 e.critical = false
                 e.unreachableRuns = 0
+                e.unreachableAlerted = false
             case .checking:
                 break
             }
             next.entries[key] = e
         }
-        return (alerts, next)
+        return (alerts, next, held)
     }
 
     /// The text of a notification: the database name and the level. Nothing else.
@@ -75,6 +96,30 @@ enum AlertRules {
     }
 }
 
+// MARK: - Quiet hours (F29)
+
+/// A daily window in which no alert is sent (night, a meeting). The times are the phone's local clock. A window that crosses midnight is fine
+/// (22:00 to 07:00). Equal start and end is an empty window, never "all day": a typo must not silence the alerts for good.
+struct QuietHours: Codable, Equatable, Sendable {
+    var enabled = false
+    var startMinute = 22 * 60          // minutes after midnight
+    var endMinute = 7 * 60
+
+    var clamped: QuietHours {
+        QuietHours(enabled: enabled, startMinute: min(max(startMinute, 0), 1439), endMinute: min(max(endMinute, 0), 1439))
+    }
+
+    func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let q = clamped
+        guard q.enabled, q.startMinute != q.endMinute else { return false }
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        let now = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return q.startMinute < q.endMinute ? (now >= q.startMinute && now < q.endMinute) : (now >= q.startMinute || now < q.endMinute)
+    }
+
+    static func label(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60, minute % 60) }
+}
+
 // MARK: - Preferences
 
 enum AlertPrefs {
@@ -83,9 +128,18 @@ enum AlertPrefs {
     static let memoryKey = "alertsMemory"
     static let lastRunKey = "alertsLastRun"
     static let lastAlertKey = "alertsLastAlert"
+    static let quietKey = "alertsQuietHours"          // F29: a QuietHours, JSON
 
     static func enabled(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: enabledKey) }
     static func onUnreachable(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: unreachableKey) }
+
+    static func quietHours(_ d: UserDefaults = .standard) -> QuietHours {
+        guard let data = d.data(forKey: quietKey), let q = try? JSONDecoder().decode(QuietHours.self, from: data) else { return QuietHours() }
+        return q
+    }
+    static func save(_ q: QuietHours, _ d: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(q) { d.set(data, forKey: quietKey) }
+    }
 
     static func memory(_ d: UserDefaults = .standard) -> AlertMemory {
         guard let data = d.data(forKey: memoryKey), let m = try? JSONDecoder().decode(AlertMemory.self, from: data) else { return AlertMemory() }
@@ -140,9 +194,11 @@ enum AlertRunner {
         var checked = 0
         var skipped = 0          // passwords the Keychain would not give (phone not unlocked since it started): not checked, never reported as down
         var alerts: [DatabaseAlert] = []
+        var held: [DatabaseAlert] = []      // quiet hours: would have been sent, will be at the first check after they end if still true
     }
 
-    static func run(settings: Settings, notifier: AlertNotifier, defaults: UserDefaults = .standard) async -> Result {
+    /// `respectQuiet`: the background check keeps quiet hours; "Check now" is the user looking, so it does not.
+    static func run(settings: Settings, notifier: AlertNotifier, defaults: UserDefaults = .standard, now: Date = Date(), respectQuiet: Bool = true) async -> Result {
         var result = Result()
         var due: [(DirectDatabase, Backend)] = []
         for db in settings.databases {
@@ -170,11 +226,13 @@ enum AlertRunner {
         }
         WidgetPublisher.publish(databases: settings.databases, statuses: statuses, defaults: defaults)      // F19: the widget gets this check too
         result.checked = checks.count
+        let quiet = respectQuiet && AlertPrefs.quietHours(defaults).contains(now)
         let outcome = AlertRules.evaluate(checks, memory: AlertPrefs.memory(defaults), known: Set(settings.databases.map(\.id)),
-                                          onUnreachable: AlertPrefs.onUnreachable(defaults))
+                                          onUnreachable: AlertPrefs.onUnreachable(defaults), quiet: quiet)
         AlertPrefs.save(outcome.memory, defaults)
         for a in outcome.alerts { await notifier.post(a) }
         result.alerts = outcome.alerts
+        result.held = outcome.held
         defaults.set(Date().timeIntervalSince1970, forKey: AlertPrefs.lastRunKey)
         if let last = outcome.alerts.last {
             let t = AlertRules.text(last)

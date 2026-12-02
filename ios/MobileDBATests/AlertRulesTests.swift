@@ -6,7 +6,7 @@ final class AlertRulesTests: XCTestCase {
     private let a = UUID(), b = UUID()
 
     private func run(_ levels: [(UUID, String, DatabaseStatus.Level)], _ memory: AlertMemory = AlertMemory(),
-                     known: Set<UUID>? = nil, unreachable: Bool = false) -> (alerts: [DatabaseAlert], memory: AlertMemory) {
+                     known: Set<UUID>? = nil, unreachable: Bool = false) -> (alerts: [DatabaseAlert], memory: AlertMemory, held: [DatabaseAlert]) {
         AlertRules.evaluate(levels.map { AlertRules.Check(id: $0.0, name: $0.1, level: $0.2) }, memory: memory,
                             known: known ?? Set(levels.map { $0.0 }), onUnreachable: unreachable)
     }

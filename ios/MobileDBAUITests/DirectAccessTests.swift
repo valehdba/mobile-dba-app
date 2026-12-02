@@ -1184,6 +1184,37 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertFalse(app.buttons["alertsCheckNow"].waitForExistence(timeout: 3), "the options go away when alerts are off")
     }
 
+    /// F29: quiet hours in Settings > Alerts: off until switched on, then the window is shown and can be switched off again. (The rules themselves,
+    /// including what happens when the window ends, are unit tested with a fixed clock: a UI test cannot move the phone's clock.)
+    func testQuietHoursCanBeSwitchedOnAndOff() throws {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        let alerts = app.switches["alertsToggle"]
+        for _ in 0 ..< 8 where !alerts.isHittable { app.swipeUp() }
+        require(alerts, 5, "alerts switch missing")
+        if alerts.value as? String == "0" {
+            alerts.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+            if allow.waitForExistence(timeout: 10) { allow.tap() }
+        }
+        let quiet = app.switches["quietToggle"]
+        for _ in 0 ..< 4 where !quiet.isHittable { app.swipeUp() }
+        require(quiet, 10, "the quiet hours switch is missing (alerts did not turn on?)")
+        if quiet.value as? String == "1" { quiet.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+        XCTAssertEqual(app.switches["quietToggle"].value as? String, "0")
+        XCTAssertFalse(any("quietSummary").exists, "no window is shown while it is off")
+        app.switches["quietToggle"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        require(any("quietSummary"), 5, "the quiet hours window is not shown")
+        XCTAssertTrue(any("quietSummary").label.contains("22:00 to 07:00"), any("quietSummary").label)
+        require(any("quietFrom"), 5, "the From time is missing")
+        require(any("quietUntil"), 5, "the Until time is missing")
+        shot("alerts-quiet-hours")
+        app.switches["quietToggle"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertFalse(any("quietSummary").waitForExistence(timeout: 3), "switching it off hides the window")
+        app.switches["alertsToggle"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()    // leave alerts off
+    }
+
     /// F20: the Job progress screen on a PostgreSQL that is running a throttled VACUUM, an index build, a base backup and a slow COPY (HOLD_JOBS,
     /// started by the harness just before). The rows must show up with a percentage where a total is known, none where it is not,
     /// and the numbers must move on their own (the screen reloads while it is open).
