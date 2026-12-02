@@ -28,6 +28,8 @@ protocol Backend: Sendable {
     func hbaRules() async throws -> [HBARule]
     /// F37: autovacuum workers, the oldest transaction IDs, tables autovacuum is behind on (PostgreSQL only).
     func autovacuum() async throws -> AutovacuumReport
+    /// F40: duplicate, covered and unused indexes, and tables read by sequential scans (PostgreSQL only, read-only).
+    func indexReport() async throws -> IndexReport
     /// F38: fixing findings of the Risks screen (PostgreSQL only, under the maintenance switch).
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState?
     func runRiskFix(_ plan: RiskFixPlan) async throws -> RiskFixOutcome
@@ -241,6 +243,11 @@ struct DirectBackend: Backend {
         return try await recorded(.maintenance, title: plan.title, sql: [plan.statement + ";"], detail: { (o: RiskFixOutcome) -> String? in o.message }) {
             try await guarded(seconds: 300) { try await PostgresDirect.runRiskFix(self.db, password: self.password, plan: plan) }
         }
+    }
+
+    func indexReport() async throws -> IndexReport {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Index hints are only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.indexReport(self.db, password: self.password) }
     }
 
     func autovacuum() async throws -> AutovacuumReport {

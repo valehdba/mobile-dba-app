@@ -2292,4 +2292,29 @@ final class DirectAccessTests: DirectUITestCase {
         app.switches["alertsToggle"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()      // leave alerts off
     }
 
+    /// F40 against a real PostgreSQL (HOLD_IDXUI, IDX_PORT): the harness made public.ix_ui with two identical indexes and one covered by a longer one.
+    func testIndexHintsShowDuplicateAndCoveredIndexes() throws {
+        guard env["HOLD_IDXUI"] != nil, let port = env["IDX_PORT"] else { throw XCTSkip("HOLD_IDXUI / IDX_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Idx PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Idx PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Idx PG"].tap()
+        tapTool("indexesButton")
+        require(any("indexFinding-duplicate"), 30, "the duplicate index is not called out")
+        XCTAssertTrue(any("indexFinding-duplicate").label.contains("ix_ui_dup2 duplicates ix_ui_dup1"), any("indexFinding-duplicate").label)
+        require(any("indexFinding-covered"), 5, "the covered index is not called out")
+        XCTAssertTrue(any("indexFinding-covered").label.contains("ix_ui_pre is covered by ix_ui_long"), any("indexFinding-covered").label)
+        shot("idx-0-findings")
+        any("indexFinding-duplicate").tap()
+        require(any("indexDetail"), 10, "no detail")
+        XCTAssertTrue(any("indexDetail").label.contains("one is enough"), any("indexDetail").label)
+        shot("idx-1-detail")
+    }
+
 }

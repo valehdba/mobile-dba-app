@@ -9232,6 +9232,166 @@
           }
         }
       }
+    },
+    "Indexes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndekslər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeksler"
+          }
+        }
+      }
+    },
+    "No index problems found": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeks problemi tapılmadı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeks sorunu bulunamadı"
+          }
+        }
+      }
+    },
+    "Duplicates": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dublikatlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yinelenenler"
+          }
+        }
+      }
+    },
+    "Covered by another index": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqa indeks tərəfindən əhatə olunanlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir indeksin kapsadıkları"
+          }
+        }
+      }
+    },
+    "Never used": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç vaxt istifadə olunmayanlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiç kullanılmayanlar"
+          }
+        }
+      }
+    },
+    "Tables read by sequential scans": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ardıcıl skanla oxunan cədvəllər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıralı taramayla okunan tablolar"
+          }
+        }
+      }
+    },
+    "The indexes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndekslər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeksler"
+          }
+        }
+      }
+    },
+    "Copy the definitions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tərifləri kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanımları kopyala"
+          }
+        }
+      }
+    },
+    "Keep the definitions before dropping anything, so an index can be built again.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər hansı bir şeyi silməzdən əvvəl tərifləri saxlayın ki, indeks yenidən qurula bilsin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir şeyi silmeden önce tanımları saklayın, böylece indeks yeniden oluşturulabilir."
+          }
+        }
+      }
+    },
+    "Cannot read the indexes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndekslər oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeksler okunamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

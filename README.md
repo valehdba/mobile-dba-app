@@ -276,6 +276,14 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Index hints (PostgreSQL, Tools > Indexes)
+
+Indexes that cost something and give nothing: **duplicates** (the same index under two names), indexes **covered by a longer one** (or by a unique one), indexes **never used** (with how many days the usage statistics cover, because "never used in two hours" proves nothing), and big tables that are **read in full over and over** (a column nobody indexed). Every finding opens to the index definitions (copyable, so an index can be built again) and says what to check before dropping. Read-only: it never creates or drops anything. Verified on PostgreSQL 15, 17 and 18.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/108-index-hints.png" width="230"><br><sub><b>Index hints</b></sub></td>
+</tr></table>
+
 ### Fix from Risks (PostgreSQL, Tools > Risks)
 
 With **Allow maintenance** switched on, two findings of the Risks screen can be fixed from the phone: an **invalid index** (a failed `CREATE INDEX CONCURRENTLY`) is dropped with `DROP INDEX CONCURRENTLY`, and an **inactive replication slot** that keeps WAL back is dropped. Both **cannot be undone**, so each shows the exact SQL, needs the typed name and Face ID, and goes in the change log; an index is shown as it was so it can be built again, and a slot needs one more "I know nothing needs this slot" switch and says what depended on it may have to be rebuilt. An index that is valid, being built right now, a primary key or behind a constraint, and a slot that is in use, are never dropped. "Done" means it was read back and is really gone.
