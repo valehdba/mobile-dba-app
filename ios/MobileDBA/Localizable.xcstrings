@@ -6736,6 +6736,854 @@
           }
         }
       }
+    },
+    "Users": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçilər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcılar"
+          }
+        }
+      }
+    },
+    "Find a user": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi tap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı bul"
+          }
+        }
+      }
+    },
+    "Cannot read the users": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçilər oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcılar okunamıyor"
+          }
+        }
+      }
+    },
+    "Show PostgreSQL's own roles (pg_*)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL-in öz rollarını göstər (pg_*)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL'in kendi rollerini göster (pg_*)"
+          }
+        }
+      }
+    },
+    "%lld of %lld roles": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld rol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld rol"
+          }
+        }
+      }
+    },
+    "you": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siz"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siz"
+          }
+        }
+      }
+    },
+    "You are connected as %@. Superusers, roles that can manage users, PostgreSQL's own pg_* roles and the user the phone connects as can be looked at but are never changed from here.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kimi qoşulmusunuz. Superuserlərə, istifadəçiləri idarə edə bilən rollara, PostgreSQL-in öz pg_* rollarına və telefonun qoşulduğu istifadəçiyə baxmaq olar, amma buradan heç vaxt dəyişdirilmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ olarak bağlısınız. Süper kullanıcılara, kullanıcıları yönetebilen rollere, PostgreSQL'in kendi pg_* rollerine ve telefonun bağlandığı kullanıcıya bakılabilir ama buradan asla değiştirilmez."
+          }
+        }
+      }
+    },
+    "Attributes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xüsusiyyətlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özellikler"
+          }
+        }
+      }
+    },
+    "Can log in": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daxil ola bilir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş yapabilir"
+          }
+        }
+      }
+    },
+    "Superuser": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superuser"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süper kullanıcı"
+          }
+        }
+      }
+    },
+    "Create databases": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası yaradır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı oluşturur"
+          }
+        }
+      }
+    },
+    "Manage users": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçiləri idarə edir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcıları yönetir"
+          }
+        }
+      }
+    },
+    "Connection limit": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı limiti"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı limiti"
+          }
+        }
+      }
+    },
+    "Password valid until": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolun etibarlılıq müddəti"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolun geçerlilik tarihi"
+          }
+        }
+      }
+    },
+    "Member of": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzvü olduğu rollar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üye olduğu roller"
+          }
+        }
+      }
+    },
+    "Members": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzvlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üyeler"
+          }
+        }
+      }
+    },
+    "Changes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dəyişikliklər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklikler"
+          }
+        }
+      }
+    },
+    "Grant privileges…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmtiyaz ver…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yetki ver…"
+          }
+        }
+      }
+    },
+    "Revoke privileges…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmtiyazı geri al…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yetkiyi geri al…"
+          }
+        }
+      }
+    },
+    "Add to a role…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rola əlavə et…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir role ekle…"
+          }
+        }
+      }
+    },
+    "Remove from a role…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roldan çıxar…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir rolden çıkar…"
+          }
+        }
+      }
+    },
+    "New password…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni parol…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni parola…"
+          }
+        }
+      }
+    },
+    "Stop it logging in…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişi dayandır…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişi durdur…"
+          }
+        }
+      }
+    },
+    "Let it log in…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişə icazə ver…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girişe izin ver…"
+          }
+        }
+      }
+    },
+    "Cannot read this user": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçi oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcı okunamıyor"
+          }
+        }
+      }
+    },
+    "In database %@": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verilənlər bazasında"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ veritabanında"
+          }
+        }
+      }
+    },
+    "What the user can do now, counting what it gets through PUBLIC and through the roles it belongs to.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçinin hazırda edə bildikləri: PUBLIC və üzvü olduğu rollar vasitəsilə aldıqları da daxil."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcının şu an yapabildikleri: PUBLIC ve üye olduğu roller aracılığıyla aldıkları dahil."
+          }
+        }
+      }
+    },
+    "Schema %@": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sxem %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şema %@"
+          }
+        }
+      }
+    },
+    "Please note": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nəzərə alın"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lütfen dikkat"
+          }
+        }
+      }
+    },
+    "SQL that will run": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşləyəcək SQL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışacak SQL"
+          }
+        }
+      }
+    },
+    "All of it runs in one transaction: everything, or nothing. Names are quoted; nothing you typed is sent as SQL.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamısı bir əməliyyatda işləyir: ya hamısı, ya heç biri. Adlar dırnaq içinə alınır; yazdığınız heç nə SQL kimi göndərilmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hepsi tek bir işlemde çalışır: ya hepsi, ya hiçbiri. Adlar tırnak içine alınır; yazdığınız hiçbir şey SQL olarak gönderilmez."
+          }
+        }
+      }
+    },
+    "Type %@ to confirm.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təsdiq üçün %@ yazın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onaylamak için %@ yazın."
+          }
+        }
+      }
+    },
+    "Dry run (changes nothing)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınaq (heç nəyi dəyişmir)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deneme (hiçbir şeyi değiştirmez)"
+          }
+        }
+      }
+    },
+    "Apply…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tətbiq et…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygula…"
+          }
+        }
+      }
+    },
+    "What would be true afterwards": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonra nə doğru olacaq"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonrasında ne doğru olacak"
+          }
+        }
+      }
+    },
+    "What is true now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndi nə doğrudur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi ne doğru"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyala"
+          }
+        }
+      }
+    },
+    "Shown once. This app does not keep it and the server never saw it: only a SCRAM-SHA-256 verifier was sent. Give it to the user over a safe channel.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız bir dəfə göstərilir. Tətbiq onu saxlamır və server onu heç görmədi: yalnız SCRAM-SHA-256 yoxlayıcısı göndərildi. Onu istifadəçiyə təhlükəsiz kanalla verin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bir kez gösterilir. Uygulama onu saklamaz ve sunucu onu hiç görmedi: yalnızca SCRAM-SHA-256 doğrulayıcısı gönderildi. Kullanıcıya güvenli bir kanaldan iletin."
+          }
+        }
+      }
+    },
+    "What": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzərində"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzerinde"
+          }
+        }
+      }
+    },
+    "Privileges": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmtiyazlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yetkiler"
+          }
+        }
+      }
+    },
+    "Preview the change": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dəyişikliyə bax"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişikliği önizle"
+          }
+        }
+      }
+    },
+    "All tables in a schema": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sxemdəki bütün cədvəllər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir şemadaki tüm tablolar"
+          }
+        }
+      }
+    },
+    "Add to": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əlavə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekle"
+          }
+        }
+      }
+    },
+    "Remove from": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıxar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıkar"
+          }
+        }
+      }
+    },
+    "Generate a strong password": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güclü parol yarat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güçlü bir parola oluştur"
+          }
+        }
+      }
+    },
+    "New password": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni parol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni parola"
+          }
+        }
+      }
+    },
+    "Limits (optional)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitlər (könüllü)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitler (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Expires": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müddəti bitir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süresi dolar"
+          }
+        }
+      }
+    },
+    "Member of (optional)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzvü olduğu rollar (könüllü)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üye olduğu roller (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "New user": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni istifadəçi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni kullanıcı"
+          }
+        }
+      }
+    },
+    "Allow managing users and permissions (Tools > Users)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçiləri və icazələri idarə etməyə icazə ver (Alətlər > İstifadəçilər)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcıları ve yetkileri yönetmeye izin ver (Araçlar > Kullanıcılar)"
+          }
+        }
+      }
+    },
+    "Roles that could be used to become a superuser, or that reach the server's files and programs, are not offered.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superuser olmaq üçün istifadə oluna biləcək və ya serverin fayllarına və proqramlarına çatan rollar təklif olunmur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süper kullanıcı olmak için kullanılabilecek veya sunucunun dosyalarına ve programlarına ulaşan roller sunulmaz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

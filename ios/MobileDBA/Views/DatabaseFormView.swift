@@ -138,6 +138,8 @@ struct DatabaseFormView: View {
                 if draft.kind == .postgres {
                     Toggle("Allow read-only queries (Tools > Query)", isOn: $draft.allowQuery)
                         .accessibilityIdentifier("dbAllowQueryToggle")
+                    Toggle("Allow managing users and permissions (Tools > Users)", isOn: $draft.allowAdmin)
+                        .accessibilityIdentifier("dbAllowAdminToggle")
                 }
                 if draft.kind == .oracle {
                     Toggle("Allow storage changes (resize / add datafile)", isOn: $draft.allowStorageChanges)

@@ -1699,4 +1699,128 @@ final class DirectAccessTests: DirectUITestCase {
         shot("risks-3-home-warning")
     }
 
+    /// F30 against a real PostgreSQL with SCRAM logins (HOLD_ADMINUI, ADMIN_PORT; postgres / adminpw; the harness made public.ui_t1 and ui_t2).
+    /// Off until switched on; create a user (preview, dry run, apply, the password shown once); grant SELECT on all tables; revoke it again; a superuser
+    /// is shown but not changeable. The new password is written to PASSWORD_OUT so the harness can log in with it afterwards.
+    func testUsersCanBeCreatedGrantedAndRevoked() throws {
+        guard env["HOLD_ADMINUI"] != nil, let port = env["ADMIN_PORT"] else { throw XCTSkip("HOLD_ADMINUI / ADMIN_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Admin PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "adminpw")
+        let toggle = app.switches["dbAllowAdminToggle"]
+        for _ in 0 ..< 5 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 5, "the users switch is missing")
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(app.switches["dbAllowAdminToggle"].value as? String, "1")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Admin PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Admin PG"].tap()
+        tapTool("usersButton")
+        require(any("roleRow-postgres"), 20, "the user list did not load")
+        shot("users-0-list")
+
+        func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        func scrollTo(_ id: String) { for _ in 0 ..< 8 where !any(id).isHittable { app.swipeUp() } }
+        func confirmAndApply(_ word: String) {
+            scrollTo("changeConfirmField")
+            let field = app.textFields["changeConfirmField"]
+            require(field, 5, "no confirmation field")
+            Thread.sleep(forTimeInterval: 0.7)                  // let the scroll settle before tapping
+            field.tap()
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+            field.typeText(word)
+            dismissKeyboard()
+        }
+        func apply() {
+            scrollTo("changeApply")
+            XCTAssertTrue(app.buttons["changeApply"].isEnabled, "typing the name arms the button")
+            app.buttons["changeApply"].tap()
+            require(any("changeMessage"), 20, "no result")
+        }
+
+        // a superuser is shown, never offered for change
+        any("roleRow-postgres").tap()
+        require(app.navigationBars["postgres"], 20, "the user did not open")
+        for _ in 0 ..< 10 where !any("roleLocked").exists { app.swipeUp() }          // the list is lazy: scroll to the bottom
+        require(any("roleLocked"), 5, "a superuser must not be changeable")
+        XCTAssertFalse(any("roleGrant").exists, "and no change buttons are offered for it")
+        back()
+
+        // create a user
+        app.buttons["newUserButton"].tap()
+        let name = app.textFields["newUserName"]
+        require(name, 10, "the new user form did not open")
+        name.tap(); name.typeText("ui_alice"); dismissKeyboard()
+        scrollTo("newUserGenerate")
+        app.buttons["newUserGenerate"].tap()
+        scrollTo("newUserPreview")
+        shot("users-1-new")
+        any("newUserPreview").tap()
+        require(any("changeScript"), 10, "no preview")
+        XCTAssertTrue(any("changeScript").label.contains("CREATE ROLE \"ui_alice\" LOGIN NOSUPERUSER"), any("changeScript").label)
+        XCTAssertTrue(any("changeScript").label.contains("PASSWORD '********'"), "the preview hides the password")
+        XCTAssertFalse(any("changeScript").label.contains("SCRAM"), "and even the verifier")
+        shot("users-2-preview")
+        // not armed until the name is typed
+        scrollTo("changeApply")
+        XCTAssertFalse(app.buttons["changeApply"].isEnabled, "nothing can be applied before the confirmation")
+        confirmAndApply("ui_alice")
+        scrollTo("changeDryRun")
+        app.buttons["changeDryRun"].tap()
+        require(any("changeMessage"), 20, "no dry run result")
+        XCTAssertTrue(any("changeMessage").label.contains("Dry run"), any("changeMessage").label)
+        apply()
+        XCTAssertTrue(any("changeMessage").label.hasPrefix("Done"), any("changeMessage").label)
+        scrollTo("newPassword")
+        require(any("newPassword"), 5, "the password is shown once")
+        let password = any("newPassword").label
+        XCTAssertEqual(password.count, 24)
+        if let out = env["PASSWORD_OUT"] { try? password.write(toFile: out, atomically: true, encoding: .utf8) }
+        shot("users-3-created")
+        back()
+        require(app.buttons["newUserClose"], 5, "no way out of the new user sheet")
+        app.buttons["newUserClose"].tap()
+        require(any("roleRow-ui_alice"), 20, "the new user is not in the list")
+
+        // grant SELECT on all tables of public
+        any("roleRow-ui_alice").tap()
+        require(app.navigationBars["ui_alice"], 20, "the user did not open")
+        scrollTo("roleGrant")
+        require(any("roleGrant"), 10, "no change buttons")
+        any("roleGrant").tap()
+        require(app.switches["priv-SELECT"], 10, "no privileges to pick")
+        XCTAssertFalse(any("privPreview").exists, "nothing picked: no preview, a reason instead")
+        app.switches["priv-SELECT"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        require(any("privPreview"), 5, "the preview is offered once something is picked")
+        any("privPreview").tap()
+        require(any("changeScript"), 10, "no preview")
+        XCTAssertTrue(any("changeScript").label.contains("GRANT SELECT ON ALL TABLES IN SCHEMA \"public\" TO \"ui_alice\""), any("changeScript").label)
+        confirmAndApply("ui_alice")
+        apply()
+        scrollTo("changeCheckOK")
+        require(any("changeCheckOK"), 10, "no read-back")
+        XCTAssertFalse(any("changeCheckWarn").exists, "everything asked for is true afterwards")
+        shot("users-4-granted")
+        back(); back()
+
+        // revoke it again
+        scrollTo("roleRevoke")
+        any("roleRevoke").tap()
+        require(app.switches["priv-SELECT"], 10, "no privileges to pick")
+        app.switches["priv-SELECT"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        any("privPreview").tap()
+        require(any("changeScript"), 10, "no preview")
+        XCTAssertTrue(any("changeScript").label.contains("REVOKE SELECT ON ALL TABLES IN SCHEMA \"public\" FROM \"ui_alice\""), any("changeScript").label)
+        confirmAndApply("ui_alice")
+        apply()
+        scrollTo("changeCheckOK")
+        require(any("changeCheckOK"), 10, "no read-back")
+        shot("users-5-revoked")
+    }
+
 }

@@ -276,6 +276,18 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Users and permissions (PostgreSQL, Tools > Users)
+
+Switch on **Allow managing users and permissions** in the database form (it is off by default, and an imported database never arrives with it on). Then **Tools > Users** lists the roles, shows what one can do now (database, schemas, how many tables it can read and write, counting what it gets through PUBLIC and through its roles), and offers: **create a user** (or a role that cannot log in, to group privileges), **grant or revoke** privileges on the database, a schema or all tables of a schema, **add to or remove from a role**, **a new password**, and **stop or allow login**.
+Every change shows the exact SQL first (the password as `********`), asks you to type the user's name, asks for Face ID, and runs **in one transaction**: everything or nothing. A **dry run** checks it and rolls it back. **The password is turned into a SCRAM-SHA-256 verifier on the phone**, so the server, its log and `pg_stat_statements` never see it; a generated one is shown once and not kept. After the change the app reads the result back and says so if it is not what you asked for (for example a revoke that PUBLIC still allows).
+What it will not do: drop anything; create a superuser or a user with special attributes; change a superuser, a user who manages users, a `pg_*` role or the user the phone connects as; hand out a role that leads to a superuser or to the server's files. A grant on all tables covers the tables that exist now, not later ones. Use a login that is allowed to do this (for example one with `CREATEROLE`), not necessarily a superuser.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/85-users-preview.png" width="230"><br><sub><b>The exact SQL</b><br>password hidden, name to confirm</sub></td>
+<td align="center"><img src="docs/screenshots/86-users-created.png" width="230"><br><sub><b>Created</b><br>the password is shown once</sub></td>
+<td align="center"><img src="docs/screenshots/87-users-granted.png" width="230"><br><sub><b>Read back</b><br>what is true now</sub></td>
+</tr></table>
+
 ### Risks and alert limits (PostgreSQL)
 
 **Tools > Risks** looks for the failures that do not hurt today and stop a database later: an **invalid index** (a failed `CREATE INDEX CONCURRENTLY`; one that is still being built is not counted), a **sequence close to running out** (a `smallint` or `integer` key), a **replication slot keeping WAL** until the disk fills, and a **standby that has fallen behind**. Every check is listed with what it found, also when all is well, and "not checked" means the user may not read it. The same checks feed the status dot and the alerts.

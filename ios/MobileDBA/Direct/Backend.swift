@@ -22,6 +22,10 @@ protocol Backend: Sendable {
     func backupJobs() async throws -> [BackupJob]
     func longOperations() async throws -> [LongOperation]
     func jobProgress() async throws -> [JobProgress]
+    /// F30: users and permissions (PostgreSQL only, and only when the database allows it).
+    func roleCatalog() async throws -> PGRoleCatalog
+    func roleAccess(_ role: String) async throws -> PGRoleAccess
+    func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome
     /// F27: the quiet failures (PostgreSQL only).
     func risks() async throws -> RiskReport
     /// F21: one point of the history charts.
@@ -144,8 +148,32 @@ struct DirectBackend: Backend {
     }
 
 
+
+    private func adminGate() throws {
+        guard db.kind == .postgres else { throw BackendError.unsupported("Managing users is only available for PostgreSQL.") }
+        guard db.allowAdmin else { throw BackendError.invalid("Managing users is switched off for this database (edit it in Settings).") }
+    }
+
+    func roleCatalog() async throws -> PGRoleCatalog {
+        try adminGate()
+        return try await guarded { try await PostgresDirect.roleCatalog(self.db, password: self.password) }
+    }
+
+    func roleAccess(_ role: String) async throws -> PGRoleAccess {
+        try adminGate()
+        return try await guarded(seconds: 40) { try await PostgresDirect.roleAccess(self.db, password: self.password, role: role) }
+    }
+
+    func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome {
+        try adminGate()
+        return try await guarded(seconds: 40) {
+            try await PostgresDirect.applyRoleChange(self.db, password: self.password, statements: plan.statements, checks: plan.checks, dryRun: dryRun)
+        }
+    }
+
     func risks() async throws -> RiskReport {
-        guard db.kind == .postgres else { throw BackendError.unsupported("Risk checks are only available for PostgreSQL.") }
+        guard db.kind
+ == .postgres else { throw BackendError.unsupported("Risk checks are only available for PostgreSQL.") }
         return try await guarded(seconds: 20) { try await PostgresRisks.report(self.db, password: self.password) }
     }
 
