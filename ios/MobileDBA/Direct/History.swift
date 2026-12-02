@@ -125,6 +125,7 @@ final class HistoryStore: ObservableObject {
     private let url: URL?
     private let minSpacing: TimeInterval
     private let defaults: UserDefaults
+    private let writer = DispatchQueue(label: "history.writer", qos: .utility)     // one at a time: two saves must not finish out of order
 
     init(url: URL? = HistoryStore.defaultURL(), defaults: UserDefaults = .standard, minSpacing: TimeInterval? = nil) {
         self.url = url
@@ -192,7 +193,7 @@ final class HistoryStore: ObservableObject {
         guard let url else { return }
         let e = JSONEncoder(); e.dateEncodingStrategy = .secondsSince1970
         guard let raw = try? e.encode(data) else { return }
-        DispatchQueue.global(qos: .utility).async {
+        writer.async {
             try? raw.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             var u = url
             var values = URLResourceValues(); values.isExcludedFromBackup = true

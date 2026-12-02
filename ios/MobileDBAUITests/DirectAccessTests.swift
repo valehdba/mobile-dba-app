@@ -1282,6 +1282,118 @@ final class DirectAccessTests: DirectUITestCase {
         shot("history-2-cleared")
     }
 
+    private func addQueryDatabase(_ host: String) {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Query PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        let toggle = app.switches["dbAllowQueryToggle"]
+        for _ in 0 ..< 4 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 5, "the read-only queries switch is missing")
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(app.switches["dbAllowQueryToggle"].value as? String, "1")
+        for _ in 0 ..< 6 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Query PG"], 10, "saved database not listed in settings")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Query PG"].tap()
+    }
+
+    private func setQuery(_ text: String) {
+        let editor = app.textViews["queryEditor"]
+        require(editor, 10, "the query editor is missing")
+        for _ in 0 ..< 5 where !editor.isHittable { app.swipeDown() }
+        editor.tap()
+        if let current = editor.value as? String, !current.isEmpty { editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)) }
+        editor.typeText(text)
+    }
+
+    private func runQuery() {
+        for _ in 0 ..< 4 where !app.buttons["queryRun"].isHittable { app.swipeDown() }
+        app.buttons["queryRun"].tap()
+    }
+
+    /// F22: Tools > Query on a real PostgreSQL (HOLD_QUERY: the harness made q_sample, q_victim, q_writer ...). Off until switched on, Face ID first,
+    /// a result grid, a refused statement says why, a writing function is stopped by the server, the row cap says there is more, snippets, nothing kept.
+    func testReadOnlyQueryScreen() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_QUERY"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_QUERY not set") }
+        addQueryDatabase(host)
+        tapTool("queryButton")
+        require(app.textViews["queryEditor"], 15, "the query screen did not open")
+
+        // a plain read: a grid with the three rows
+        setQuery("SELECT id, name FROM q_sample ORDER BY id")
+        runQuery()
+        let status = app.staticTexts["queryStatus"]
+        require(status, 20, "no result status")
+        XCTAssertTrue(status.label.hasPrefix("3 rows · 2 columns"), status.label)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "queryRow").count, 3)
+        XCTAssertTrue(app.staticTexts["Ada \"q\" Lovelace"].exists || app.buttons.matching(NSPredicate(format: "label CONTAINS 'Ada'")).firstMatch.exists, "the data is in the grid")
+        app.swipeUp()          // dismisses the keyboard and brings the result into view
+        shot("query-0-result")
+
+        // a write is refused on the phone, with the reason, and nothing runs
+        setQuery("DELETE FROM q_victim")
+        runQuery()
+        let problem = app.staticTexts["queryProblem"]
+        require(problem, 10, "no refusal shown")
+        XCTAssertTrue(problem.label.contains("Only reading is allowed"), problem.label)
+        XCTAssertFalse(app.staticTexts["queryStatus"].exists, "a refused statement shows no stale result")
+        app.swipeUp()
+        shot("query-1-refused")
+
+        // a function that writes passes the check, and the server refuses it
+        setQuery("SELECT q_writer()")
+        runQuery()
+        require(problem, 15, "no database refusal shown")
+        XCTAssertTrue(problem.label.contains("only reads"), problem.label)
+        XCTAssertTrue(problem.label.contains("Nothing was changed"), problem.label)
+
+        // the row cap says there is more
+        setQuery("SELECT g FROM generate_series(1, 5000) g")
+        runQuery()
+        require(app.staticTexts["queryMore"], 20, "the cap notice is missing")
+        XCTAssertTrue(app.staticTexts["queryStatus"].label.hasPrefix("200 rows"), app.staticTexts["queryStatus"].label)
+        require(app.buttons["queryCopy"], 5, "the copy button is missing")
+        app.swipeUp()
+        shot("query-2-capped")
+        for _ in 0 ..< 6 where !app.buttons["querySave"].isHittable { app.swipeDown() }
+
+        // snippets: save, then load it back after clearing the editor
+        app.buttons["querySave"].tap()
+        let name = app.alerts["Save snippet"].textFields.firstMatch
+        require(name, 5, "the name prompt did not appear")
+        name.typeText("five thousand")
+        app.alerts["Save snippet"].buttons["Save"].tap()
+        setQuery("SELECT 1")
+        for _ in 0 ..< 4 where !app.buttons["querySnippets"].isHittable { app.swipeDown() }
+        app.buttons["querySnippets"].tap()
+        require(app.buttons["snippet-five thousand"], 5, "the saved snippet is not listed")
+        app.buttons["snippet-five thousand"].tap()
+        XCTAssertEqual(app.textViews["queryEditor"].value as? String, "SELECT g FROM generate_series(1, 5000) g")
+
+        // leaving the screen forgets the text and the result
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tapTool("queryButton")
+        require(app.textViews["queryEditor"], 15, "the query screen did not reopen")
+        XCTAssertFalse(app.staticTexts["queryStatus"].exists, "no result is kept")
+        XCTAssertEqual((app.textViews["queryEditor"].value as? String) ?? "", "", "no text is kept")
+    }
+
+    func testReadOnlyQueryScreenStaysLockedWithoutFaceID() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_QUERY"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_QUERY not set") }
+        app.launchArguments += ["-failBiometric", "YES"]
+        addQueryDatabase(host)
+        tapTool("queryButton")
+        require(any("queryLocked"), 15, "the screen should be locked")
+        XCTAssertFalse(app.textViews["queryEditor"].exists, "no editor and no data without Face ID")
+        shot("query-3-locked")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, replication, tablespaces, waitEvents, log, topSql, progress, history, bulk
+    case health, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .topSql: return "Top SQL"
         case .progress: return "Job progress"
         case .history: return "History"
+        case .query: return "Query"
         case .bulk: return "Bulk actions"
         }
     }
@@ -27,6 +28,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .topSql: return "list.number"
         case .progress: return "gauge.with.dots.needle.50percent"
         case .history: return "chart.xyaxis.line"
+        case .query: return "terminal"
         case .bulk: return "checklist"
         }
     }
@@ -40,6 +42,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .topSql: return "topSqlButton"
         case .progress: return "progressButton"
         case .history: return "historyButton"
+        case .query: return "queryButton"
         case .bulk: return "bulkButton"
         }
     }
@@ -95,7 +98,7 @@ struct TargetDetailView: View {
     @State private var tool: DatabaseTool?
     @EnvironmentObject private var themes: ThemeStore
 
-    private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind).filter { $0 != .bulk || target.allowKill } }
+    private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind).filter { ($0 != .bulk || target.allowKill) && ($0 != .query || target.allowQuery) } }
 
     @ViewBuilder private func destination(_ t: DatabaseTool) -> some View {
         switch t {
@@ -107,6 +110,7 @@ struct TargetDetailView: View {
         case .topSql: TopSqlView(target: target)
         case .progress: JobProgressView(target: target)
         case .history: HistoryView(target: target)
+        case .query: QueryView(target: target)
         case .bulk: BulkActionView(target: target)
         }
     }

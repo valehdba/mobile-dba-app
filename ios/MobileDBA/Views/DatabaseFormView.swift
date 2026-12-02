@@ -135,6 +135,10 @@ struct DatabaseFormView: View {
                 }
                 Toggle("Allow cancel / terminate sessions", isOn: $draft.allowKill)
                     .accessibilityIdentifier("dbAllowKillToggle")
+                if draft.kind == .postgres {
+                    Toggle("Allow read-only queries (Tools > Query)", isOn: $draft.allowQuery)
+                        .accessibilityIdentifier("dbAllowQueryToggle")
+                }
                 if draft.kind == .oracle {
                     Toggle("Allow storage changes (resize / add datafile)", isOn: $draft.allowStorageChanges)
                         .accessibilityIdentifier("dbAllowStorageToggle")

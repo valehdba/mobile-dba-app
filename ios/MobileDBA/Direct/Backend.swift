@@ -24,6 +24,8 @@ protocol Backend: Sendable {
     func jobProgress() async throws -> [JobProgress]
     /// F21: one point of the history charts.
     func metricSample() async throws -> MetricSample
+    /// F22: one read-only statement, already checked by `QueryCheck`. PostgreSQL only.
+    func runQuery(_ accepted: QueryCheck.Accepted, limits: QueryLimits) async throws -> QueryResult
     func accountIssues() async throws -> [AccountIssue]
     func logFiles() async throws -> [LogFile]
     func logTail(file: String, lines: Int) async throws -> LogChunk
@@ -143,6 +145,14 @@ struct DirectBackend: Backend {
         try await guarded(seconds: 20) {
             self.db.kind == .postgres ? try await PostgresDirect.metricSample(self.db, password: self.password)
                                       : try await OracleDirect.metricSample(self.db, password: self.password)
+        }
+    }
+
+    func runQuery(_ accepted: QueryCheck.Accepted, limits: QueryLimits) async throws -> QueryResult {
+        guard db.kind == .postgres else { throw BackendError.unsupported("The query runner is only available for PostgreSQL.") }
+        guard db.allowQuery else { throw BackendError.invalid("Read-only queries are switched off for this database (edit it in Settings).") }
+        return try await guarded(seconds: Double(limits.clamped.seconds) + 10) {
+            try await PostgresDirect.runReadOnly(self.db, password: self.password, accepted, limits: limits)
         }
     }
 

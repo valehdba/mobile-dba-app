@@ -5360,6 +5360,230 @@
           }
         }
       }
+    },
+    "Locked": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidlidir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli"
+          }
+        }
+      }
+    },
+    "Face ID is asked before this screen shows data.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ekran məlumat göstərməzdən əvvəl Face ID soruşulur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ekran veri göstermeden önce Face ID sorulur."
+          }
+        }
+      }
+    },
+    "Run": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İcra et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıştır"
+          }
+        }
+      }
+    },
+    "Snippets": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parçalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parçacıklar"
+          }
+        }
+      }
+    },
+    "At most %lld rows": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən çox %lld sətir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En fazla %lld satır"
+          }
+        }
+      }
+    },
+    "Stop after %lld s": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saniyədən sonra dayandır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saniye sonra durdur"
+          }
+        }
+      }
+    },
+    "Reads only. One statement: SELECT, WITH, VALUES, TABLE, SHOW or EXPLAIN. It runs in a read-only transaction that is always rolled back. This is not a security boundary: connect with a read-only role.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız oxuyur. Bir ifadə: SELECT, WITH, VALUES, TABLE, SHOW və ya EXPLAIN. Həmişə geri qaytarılan yalnız oxunan tranzaksiyada işləyir. Bu təhlükəsizlik sərhədi deyil: yalnız oxuma rolu ilə qoşulun."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca okur. Tek bir ifade: SELECT, WITH, VALUES, TABLE, SHOW veya EXPLAIN. Her zaman geri alınan salt okunur bir işlemde çalışır. Bu bir güvenlik sınırı değildir: salt okunur bir rolle bağlanın."
+          }
+        }
+      }
+    },
+    "How this ran": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necə işlədi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nasıl çalıştı"
+          }
+        }
+      }
+    },
+    "How this runs": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necə işləyir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nasıl çalışır"
+          }
+        }
+      }
+    },
+    "Save snippet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parçanı saxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parçacığı kaydet"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad"
+          }
+        }
+      }
+    },
+    "Only the SQL text is saved, never a result.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız SQL mətni saxlanılır, heç vaxt nəticə yox."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca SQL metni kaydedilir, asla sonuç değil."
+          }
+        }
+      }
+    },
+    "No saved snippets yet.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ saxlanmış parça yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kayıtlı parçacık yok."
+          }
+        }
+      }
+    },
+    "Allow read-only queries (Tools > Query)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız oxuma sorğularına icazə ver (Alətlər > Sorğu)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunur sorgulara izin ver (Araçlar > Sorgu)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

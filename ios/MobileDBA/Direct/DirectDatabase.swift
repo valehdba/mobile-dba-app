@@ -47,6 +47,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
     var username = ""
     var tls: TLSMode = .off
     var allowKill = false
+    var allowQuery = false            // F22: PostgreSQL only: Tools > Query (read-only statements)
     var allowStorageChanges = false   // Oracle only: resize a datafile / add a datafile from the Tablespaces screen
     var group = ""                   // optional: "Production", "Staging" ...; empty means no group
     var ssh = SSHSettings()          // optional SSH terminal on the server; the password is in the Keychain
@@ -62,7 +63,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
 
     /// How the rest of the app sees it: just another target.
     var asTarget: Target {
-        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill)
+        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, allowQuery: allowQuery && kind == .postgres)
     }
 
     var summary: String {
@@ -100,7 +101,7 @@ enum BackendError: LocalizedError {
 
 /// Databases saved before the Oracle login role existed have no such key: they load as a normal login.
 extension DirectDatabase {
-    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowStorageChanges, group, ssh }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, host, port, database, oracleUsesSID, oracleRole, username, tls, allowKill, allowQuery, allowStorageChanges, group, ssh }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -115,6 +116,7 @@ extension DirectDatabase {
         username = try c.decode(String.self, forKey: .username)
         tls = try c.decodeIfPresent(TLSMode.self, forKey: .tls) ?? .off
         allowKill = try c.decodeIfPresent(Bool.self, forKey: .allowKill) ?? false
+        allowQuery = try c.decodeIfPresent(Bool.self, forKey: .allowQuery) ?? false
         allowStorageChanges = try c.decodeIfPresent(Bool.self, forKey: .allowStorageChanges) ?? false
         group = DatabaseGrouping.normalize(try c.decodeIfPresent(String.self, forKey: .group) ?? "")
         ssh = try c.decodeIfPresent(SSHSettings.self, forKey: .ssh) ?? SSHSettings()

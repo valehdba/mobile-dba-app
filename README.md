@@ -269,6 +269,26 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### Read-only queries (Tools > Query, PostgreSQL)
+
+Off by default: switch on **Allow read-only queries** for a database in its form. Then Tools > Query (Face ID each time the screen opens) runs one statement at a time: `SELECT`, `WITH`, `VALUES`,
+`TABLE`, `SHOW` or `EXPLAIN`. The result is a grid (tap a cell for the whole value), capped at 200 rows (up to 1,000) with a notice when there is more, stopped after 15 seconds (up to 60), kept in memory only and gone when you leave.
+**Snippets** save the SQL text (never a result), up to 50.
+
+Three layers keep it reading: the phone refuses anything that is not one plain read (a second statement, `INSERT / UPDATE / DELETE / MERGE`, `SELECT INTO`, `FOR UPDATE`, `EXPLAIN ANALYZE`, and functions such as
+`pg_terminate_backend` or `set_config`); the statement then runs inside `BEGIN READ ONLY`, so **PostgreSQL itself refuses a write**, even from a function the phone cannot recognise, and the transaction is always
+rolled back; and a statement timeout, a lock timeout and the row cap bound what it can do. **How this ran** shows the exact statements sent.
+
+**It is not a security boundary against the database user's own rights.** A deny list of functions cannot be complete, so connect with a read-only role (for example one that is only a member of `pg_read_all_data`).
+Not available for Oracle yet.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/76-query-result.png" width="230"><br><sub><b>Result</b><br>values of every type as text, NULL marked</sub></td>
+    <td align="center"><img src="docs/screenshots/77-query-refused.png" width="230"><br><sub><b>A write is refused</b><br>with the reason, nothing is sent</sub></td>
+  </tr>
+</table>
+
 ### History (Tools > History)
 
 The last 24 hours of **connections** (with the limit), **cache hit ratio** and **sessions waiting**, as small charts with a plain sentence about each ("Rising: 7 earlier, 15 now.").

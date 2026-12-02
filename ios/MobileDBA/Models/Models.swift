@@ -12,6 +12,7 @@ struct Target: Codable, Identifiable, Hashable {
     let name: String
     let kind: DBKind
     let allowKill: Bool
+    var allowQuery = false       // F22: the read-only query runner is switched on for this database
 }
 
 struct DBSession: Codable, Identifiable, Hashable {
