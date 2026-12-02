@@ -23,7 +23,8 @@ final class WalClientLagTests: XCTestCase {
     }
 
     func testAWalClientThatReallyStopsReceivingIsStillCaught() {
-        XCTAssertEqual(Analysis.assess(row("pg_receivewal", replayBytes: nil, write: 4_000, writeBytes: 900_000_000)).0, .critical, "its WRITE lag is judged")
+        XCTAssertEqual(Analysis.assess(row("pg_receivewal", replayBytes: nil, write: 4_000)).0, .critical, "its WRITE lag in time is judged")
+        XCTAssertEqual(Analysis.assess(row("pg_receivewal", replayBytes: nil, write: 2, writeBytes: 900_000_000)).0, .ok, "a burst of WAL makes it look megabytes behind for a moment: not an alarm")
         XCTAssertNotEqual(Analysis.assess(row("pg_receivewal", replayBytes: nil, state: "catchup")).0, .ok, "and a client that is not streaming")
     }
 

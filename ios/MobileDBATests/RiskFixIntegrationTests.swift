@@ -151,7 +151,7 @@ final class RiskFixIntegrationTests: XCTestCase {
         guard env["FIX_ACTIVE_SLOT"] != nil else { throw XCTSkip("FIX_ACTIVE_SLOT not set (pg_receivewal is not running)") }
         let d = try database()
         let risks = try await PostgresDirect.withConnection(d, password: "x") { conn in await PostgresRisks.read(on: conn) }
-        XCTAssertNil(risks.replicaLagSeconds, "no standby is streaming: only a WAL client")
+        XCTAssertLessThan(risks.replicaLagSeconds ?? 0, 5, "only a WAL client (and, on a server that also has a real standby, that standby's small lag): never the client's hours")
         let status = await DirectBackend(db: d, password: "x").status()
         XCTAssertFalse(status.issues.contains { $0.text.contains("behind the primary") }, status.summary)
         let rep = try await DirectBackend(db: d, password: "x").replication()

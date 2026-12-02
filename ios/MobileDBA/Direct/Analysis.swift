@@ -220,7 +220,8 @@ enum Analysis {
         // only when a whole segment is complete, so its flush and replay "lag" grows by the hour on a quiet server and means nothing. Judged by its write lag.
         let isStandby = r.replayLagBytes != nil
         let seconds = isStandby ? [r.writeLagSeconds, r.flushLagSeconds, r.replayLagSeconds].compactMap { $0 }.max() : r.writeLagSeconds
-        let (lagSev, lagIssues) = lagSeverity(seconds: seconds, bytes: isStandby ? r.replayLagBytes : r.writeLagBytes)
+        // (bytes are not used for a WAL client either: it reports its write position only every few seconds, so a burst of WAL makes it look megabytes behind for a moment)
+        let (lagSev, lagIssues) = lagSeverity(seconds: seconds, bytes: isStandby ? r.replayLagBytes : nil)
         return (worst([sev, lagSev]), issues + lagIssues)
     }
 

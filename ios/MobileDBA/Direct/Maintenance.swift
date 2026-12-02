@@ -234,7 +234,13 @@ extension PostgresDirect {
             _ = try await rows(conn, "SET lock_timeout = '5s'")
             let started = Date()
             do { _ = try await rows(conn, plan.statement) }
-            catch { throw BackendError.invalid("\(DirectErrors.describe(error))\n\nFailed: \(plan.statement)") }
+            catch {
+                // lock_not_available after the 5 second timeout: something holds a lock, or (REINDEX CONCURRENTLY) a transaction that was open when it started is still open
+                let hint = (error as? PSQLError)?.serverInfo?[.sqlState] == "55P03"
+                    ? "\n\nSomething held a lock for more than 5 seconds" + (plan.action == .reindex ? ", or a transaction that was open when this started has not finished (REINDEX CONCURRENTLY waits for those)" : "") + ". Nothing was changed. Look for a long transaction on the Connections screen and try again."
+                    : ""
+                throw BackendError.invalid("\(DirectErrors.describe(error))\(hint)\n\nFailed: \(plan.statement)")
+            }
             let seconds = Date().timeIntervalSince(started)
             var after: PGTableInfo?
             var ok = false

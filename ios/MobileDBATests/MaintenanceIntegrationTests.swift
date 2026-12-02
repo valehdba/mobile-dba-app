@@ -156,7 +156,7 @@ final class MaintenanceIntegrationTests: XCTestCase {
         do { _ = try await backend().runMaintenance(try plan(.vacuum, before)); XCTFail("the table is locked") }
         catch {
             XCTAssertTrue("\(error)".lowercased().contains("lock timeout"), "\(error)")
-            XCTAssertTrue("\(error)".contains("Failed: VACUUM"), "\(error)")
+            XCTAssertTrue("\(error)".contains("Failed: VACUUM") && "\(error)".contains("Nothing was changed") && "\(error)".contains("Connections screen"), "\(error)")
         }
         let took = Date().timeIntervalSince(started)
         XCTAssertLessThan(took, 15, "it gave up after about 5 seconds")

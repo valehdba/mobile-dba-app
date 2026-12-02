@@ -42,6 +42,7 @@ final class TopSqlSetupTests: XCTestCase {
 
     func testTheOrdinaryCase() async throws {
         try await exec("CREATE EXTENSION pg_stat_statements")
+        try await exec("SELECT pg_stat_statements_reset()")          // a shared server has seen thousands of statements: start from none
         try await exec("SELECT count(*) FROM ts_t")
         let r = try await top()
         XCTAssertTrue(r.available, r.reason ?? "")
@@ -51,6 +52,7 @@ final class TopSqlSetupTests: XCTestCase {
     func testTheExtensionInASchemaThatIsNotOnTheSearchPathStillWorks() async throws {
         try await exec("CREATE SCHEMA monitoring")
         try await exec("CREATE EXTENSION pg_stat_statements SCHEMA monitoring")
+        try await exec("SELECT monitoring.pg_stat_statements_reset()")
         try await exec("SELECT count(*) FROM ts_t")
         let r = try await top()
         XCTAssertTrue(r.available, "it used to fail with: relation \"pg_stat_statements\" does not exist. " + (r.reason ?? ""))

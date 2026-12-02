@@ -25,7 +25,7 @@ final class SettingsIntegrationTests: XCTestCase {
         let a = try await load("SETTINGS_PORT_A")
         XCTAssertGreaterThan(a.count, 300)
         let version = try XCTUnwrap(a.first { $0.name == "server_version" }?.value)
-        XCTAssertTrue(version.hasPrefix("18"), version)
+        XCTAssertGreaterThanOrEqual(Int(version.prefix { $0.isNumber }) ?? 0, 14, "a supported PostgreSQL: \(version)")
         let sb = try XCTUnwrap(a.first { $0.name == "shared_buffers" })
         XCTAssertEqual(sb.display, "128MB"); XCTAssertEqual(sb.unit, "8kB"); XCTAssertEqual(sb.context, "postmaster")
         XCTAssertFalse(sb.changedFromDefault)

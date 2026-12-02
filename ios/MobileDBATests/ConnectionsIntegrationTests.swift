@@ -23,7 +23,11 @@ final class ConnectionsIntegrationTests: XCTestCase {
         for r in ["conn_a", "conn_b"] { try await exec("DROP ROLE IF EXISTS \(r)"); try await exec("CREATE ROLE \(r) LOGIN") }
     }
     override func tearDown() async throws {
-        if env["HOLD_CONNS"] != nil { for r in ["conn_a", "conn_b"] { try? await exec("DROP ROLE IF EXISTS \(r)") } }
+        if env["HOLD_CONNS"] != nil {
+            // the held sessions keep running their pg_sleep after the Swift task is cancelled: end them, or the next test class waits behind their snapshots
+            try? await exec("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename IN ('conn_a', 'conn_b')")
+            for r in ["conn_a", "conn_b"] { try? await exec("DROP ROLE IF EXISTS \(r)") }
+        }
     }
 
     /// Opens a connection as `user` named `app`, runs `setup`, and keeps it open until `release` is called.
