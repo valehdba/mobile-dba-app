@@ -2,12 +2,13 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, risks, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, risks, config, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
         case .health: return "Health"
         case .risks: return "Risks"
+        case .config: return "Configuration"
         case .users: return "Users"
         case .changes: return "Change log"
         case .replication: return "Replication"
@@ -25,6 +26,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         switch self {
         case .health: return "heart.text.square"
         case .risks: return "exclamationmark.shield"
+        case .config: return "slider.horizontal.3"
         case .users: return "person.2.badge.gearshape"
         case .changes: return "clock.arrow.circlepath"
         case .replication: return "arrow.left.arrow.right"
@@ -42,6 +44,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         switch self {
         case .health: return "healthButton"
         case .risks: return "risksButton"
+        case .config: return "configButton"
         case .users: return "usersButton"
         case .changes: return "changesButton"
         case .replication: return "replicationButton"
@@ -57,7 +60,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -113,6 +116,7 @@ struct TargetDetailView: View {
         switch t {
         case .health: if target.kind == .postgres { PostgresHealthView(target: target) } else { OracleHealthView(target: target) }
         case .risks: RisksView(target: target)
+        case .config: ConfigView(target: target)
         case .users: UsersView(target: target)
         case .changes: ChangeLogView(onlyDatabase: settings.database(for: target)?.id)
         case .replication: ReplicationView(target: target)

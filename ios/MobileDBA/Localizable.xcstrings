@@ -7904,6 +7904,358 @@
           }
         }
       }
+    },
+    "Configuration": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiqurasiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırma"
+          }
+        }
+      }
+    },
+    "Changed": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dəyişdirilib"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değiştirildi"
+          }
+        }
+      }
+    },
+    "Restart pending": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenidən başlatma gözlənilir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden başlatma bekliyor"
+          }
+        }
+      }
+    },
+    "Compare with another database…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqa bazanın konfiqurasiyası ilə müqayisə et…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir veritabanıyla karşılaştır…"
+          }
+        }
+      }
+    },
+    "Show hidden values (Face ID)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli dəyərləri göstər (Face ID)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli değerleri göster (Face ID)"
+          }
+        }
+      }
+    },
+    "Connection strings and commands that run on the server can hold secrets, so they are hidden until you ask.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşulma sətirləri və serverdə işləyən əmrlər sirr saxlaya bilər, ona görə siz istəyənə qədər gizlədilir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı dizeleri ve sunucuda çalışan komutlar sır içerebilir, bu yüzden siz isteyene kadar gizlenir."
+          }
+        }
+      }
+    },
+    "Find a setting": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parametr tap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayar bul"
+          }
+        }
+      }
+    },
+    "Cannot read the configuration": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiqurasiya oxuna bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırma okunamıyor"
+          }
+        }
+      }
+    },
+    "No restart is pending": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözlənilən yenidən başlatma yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekleyen yeniden başlatma yok"
+          }
+        }
+      }
+    },
+    "Nothing matches": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç nə uyğun gəlmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir şey eşleşmiyor"
+          }
+        }
+      }
+    },
+    "Value": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dəyər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değer"
+          }
+        }
+      }
+    },
+    "What it is": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu nədir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu nedir"
+          }
+        }
+      }
+    },
+    "Category": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kateqoriya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategori"
+          }
+        }
+      }
+    },
+    "How to change it": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necə dəyişdirilir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nasıl değiştirilir"
+          }
+        }
+      }
+    },
+    "Where it comes from": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haradan gəlir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nereden geliyor"
+          }
+        }
+      }
+    },
+    "Copy as a configuration line": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiqurasiya sətri kimi kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırma satırı olarak kopyala"
+          }
+        }
+      }
+    },
+    "Compare with": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müqayisə et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şununla karşılaştır"
+          }
+        }
+      }
+    },
+    "Both databases are read with their saved logins. Nothing is changed on either.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər iki baza saxlanmış giriş məlumatları ilə oxunur. Heç birində heç nə dəyişdirilmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her iki veritabanı kayıtlı girişleriyle okunur. Hiçbirinde hiçbir şey değiştirilmez."
+          }
+        }
+      }
+    },
+    "Only settings changed on at least one side": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız ən azı bir tərəfdə dəyişdirilmiş parametrlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca en az bir tarafta değiştirilmiş ayarlar"
+          }
+        }
+      }
+    },
+    "Include settings that differ by design (paths, port ...)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qəsdən fərqli olan parametrləri də daxil et (yollar, port ...)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasarım gereği farklı olan ayarları da dahil et (yollar, port ...)"
+          }
+        }
+      }
+    },
+    "No differences found": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fərq tapılmadı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fark bulunamadı"
+          }
+        }
+      }
+    },
+    "Cannot compare": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müqayisə edilə bilmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karşılaştırılamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

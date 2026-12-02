@@ -1952,4 +1952,71 @@ final class DirectAccessTests: DirectUITestCase {
         shot("changelog-2-cleared")
     }
 
+    /// F33 against two real PostgreSQL servers that differ on purpose (HOLD_SETTINGSUI, SETTINGS_PORT_A and _B): the Changed list, a setting's detail,
+    /// hidden values that need Face ID, and the comparison of the two.
+    func testConfigurationShowsWhatWasChangedAndComparesTwoServers() throws {
+        guard env["HOLD_SETTINGSUI"] != nil, let portA = env["SETTINGS_PORT_A"], let portB = env["SETTINGS_PORT_B"] else { throw XCTSkip("HOLD_SETTINGSUI / SETTINGS_PORT_A/B not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        for (name, port) in [("Cfg A", portA), ("Cfg B", portB)] {
+            any("addDatabaseButton").tap()
+            fillForm(kind: "PostgreSQL", name: name, host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+            for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+            app.buttons["dbSaveButton"].tap()
+            require(any("dbRow-\(name)"), 10, "\(name) was not saved")
+        }
+        app.buttons["settingsDoneButton"].tap()
+        func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+
+        // B was started with its own work_mem, shared_buffers ...
+        app.staticTexts["Cfg B"].tap()
+        tapTool("configButton")
+        require(any("configSummary"), 20, "the configuration did not load")
+        XCTAssertTrue(any("configSummary").label.contains("changed from the default"), any("configSummary").label)
+        for _ in 0 ..< 10 where !any("configRow-work_mem").exists { app.swipeUp() }          // the list is lazy: scroll to the row
+        require(any("configRow-work_mem"), 5, "work_mem is not in the Changed list of the server that set it")
+        XCTAssertTrue(any("configRow-work_mem").label.contains("64MB"), any("configRow-work_mem").label)
+        shot("config-0-changed")
+        for _ in 0 ..< 4 where !any("configRow-work_mem").isHittable { app.swipeUp() }
+        any("configRow-work_mem").tap()
+        require(any("configContext"), 10, "no detail")
+        XCTAssertTrue(any("configContext").label.contains("Any user"), any("configContext").label)
+        shot("config-1-detail")
+        back()
+
+        // a command may hold a secret: hidden until Face ID
+        func find(_ id: String) {                       // the list is lazy and keeps its scroll position: look up first, then down
+            for _ in 0 ..< 8 where !any(id).exists { app.swipeDown() }
+            for _ in 0 ..< 12 where !any(id).exists { app.swipeUp() }
+        }
+        find("configRow-archive_command")
+        require(any("configRow-archive_command"), 5, "archive_command should be in the list")
+        XCTAssertTrue(any("configRow-archive_command").label.contains("hidden"), any("configRow-archive_command").label)
+        XCTAssertFalse(any("configRow-archive_command").label.contains("cp "), "the command is not on screen before it is asked for")
+        for _ in 0 ..< 8 where !any("configReveal").isHittable { app.swipeDown() }
+        any("configReveal").tap()
+        find("configRow-archive_command")
+        XCTAssertTrue(any("configRow-archive_command").label.contains("cp "), any("configRow-archive_command").label)
+        back(); back()
+
+        // compare with the other server
+        app.staticTexts["Cfg A"].tap()
+        tapTool("configButton")
+        require(any("configCompareLink"), 20, "no compare link")
+        any("configCompareLink").tap()
+        require(any("compareWith-Cfg B"), 10, "the other database is not offered")
+        any("compareWith-Cfg B").tap()
+        require(any("diffRow-work_mem"), 30, "work_mem should differ")
+        XCTAssertTrue(any("diffRow-work_mem").label.contains("4MB"), any("diffRow-work_mem").label)
+        XCTAssertTrue(any("diffRow-work_mem").label.contains("64MB"), any("diffRow-work_mem").label)
+        require(any("diffRow-shared_buffers"), 5, "shared_buffers should differ")
+        XCTAssertFalse(any("diffRow-port").exists, "ports differ by design and are left out")
+        XCTAssertFalse(any("diffRow-archive_command").exists, "a secret is never in a comparison")
+        shot("config-2-compare")
+        for _ in 0 ..< 10 where !any("compareSummary").exists { app.swipeUp() }
+        XCTAssertTrue(any("compareSummary").label.contains("may hold secrets"), any("compareSummary").label)
+        shot("config-3-compare-summary")
+    }
+
 }

@@ -168,6 +168,7 @@ struct MissingBackend: Backend {
     func longOperations() async throws -> [LongOperation] { throw gone }
     func jobProgress() async throws -> [JobProgress] { throw gone }
     func risks() async throws -> RiskReport { throw gone }
+    func settings() async throws -> [PGSetting] { throw gone }
     func roleCatalog() async throws -> PGRoleCatalog { throw gone }
     func roleAccess(_ role: String) async throws -> PGRoleAccess { throw gone }
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome { throw gone }

@@ -276,6 +276,16 @@ It runs the same check as the dots on the home list and answers in words without
 The answer is database names and levels only, nothing else, because it may be heard by others. The phone has to be unlocked, and **if you turned on the app lock (Face ID), it will not read anything aloud**: Siri must not be an
 easier way in than the app. Read-only.
 
+### Configuration and drift (PostgreSQL, Tools > Configuration)
+
+Every setting of the server, read-only: **Changed** from the default (the default view), **Restart pending**, or **All**, with a search. A setting's page says what it is, its value and default **as `postgresql.conf` writes them** (`128MB`, `5min`), what it takes to change it (restart, reload, new connections), its allowed range, and where it comes from. **Compare with another database…** lists what differs between two saved PostgreSQL databases (primary and standby, staging and production): the same value spelled differently is not a difference, paths and ports that differ by design are left out, and by default only settings changed on at least one side are shown, so two versions' defaults do not look like drift. Connection strings and commands that can hold secrets (`archive_command`, `primary_conninfo` ...) are hidden until you ask with Face ID and are never in a comparison.
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/93-config-changed.png" width="230"><br><sub><b>Changed</b><br>from the default</sub></td>
+<td align="center"><img src="docs/screenshots/94-config-detail.png" width="230"><br><sub><b>One setting</b></sub></td>
+<td align="center"><img src="docs/screenshots/95-config-compare.png" width="230"><br><sub><b>Compare</b><br>two servers</sub></td>
+</tr></table>
+
 ### Change log (Settings > Change log, Tools > Change log)
 
 A record, on this phone only, of every change the app made to a database: ended or cancelled sessions, user and permission changes, storage changes. Each entry has the time, the database, the **exact SQL as it was shown to you**, and whether it worked. A password is never in it (it shows `PASSWORD '********'`), nor the text of any query. Dry runs and changes the app refused before sending are not recorded. It is kept for a year (at most 1,000 entries), not in backups, and never sent anywhere; you can share what is shown as text. Clearing it needs Face ID. It cannot know about changes made some other way.

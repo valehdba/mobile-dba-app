@@ -28,6 +28,8 @@ protocol Backend: Sendable {
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome
     /// F27: the quiet failures (PostgreSQL only).
     func risks() async throws -> RiskReport
+    /// F33: the server's configuration (PostgreSQL only, read-only).
+    func settings() async throws -> [PGSetting]
     /// F21: one point of the history charts.
     func metricSample() async throws -> MetricSample
     /// F22: one read-only statement, already checked by `QueryCheck`. PostgreSQL only.
@@ -186,6 +188,11 @@ struct DirectBackend: Backend {
             let unmet = o.checks.filter { !$0.met }
             return unmet.isEmpty ? "Done. Everything asked for is true afterwards." : "Done, but not as asked: " + unmet.map { RoleAdmin.describe($0) }.joined(separator: "; ")
         }, run)
+    }
+
+    func settings() async throws -> [PGSetting] {
+        guard db.kind == .postgres else { throw BackendError.unsupported("The configuration view is only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.settings(self.db, password: self.password) }
     }
 
     func risks() async throws -> RiskReport {
