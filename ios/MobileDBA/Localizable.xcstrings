@@ -6128,6 +6128,214 @@
           }
         }
       }
+    },
+    "Preview": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öncədən baxış"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önizleme"
+          }
+        }
+      }
+    },
+    "Per session": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hər sessiya üzrə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum başına"
+          }
+        }
+      }
+    },
+    "Which sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hansı sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangi oturumlar"
+          }
+        }
+      }
+    },
+    "Rule": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qayda"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kural"
+          }
+        }
+      }
+    },
+    "Older than (minutes)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundan köhnə (dəqiqə)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şundan eski (dakika)"
+          }
+        }
+      }
+    },
+    "User (optional)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi (könüllü)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "any": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hər hansı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "herhangi"
+          }
+        }
+      }
+    },
+    "At most (sessions)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən çox (sessiya)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En fazla (oturum)"
+          }
+        }
+      }
+    },
+    "Only user sessions are listed: background and system processes are never touched.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız istifadəçi sessiyaları göstərilir: arxa fon və sistem prosesləri heç vaxt toxunulmur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca kullanıcı oturumları listelenir: arka plan ve sistem işlemlerine asla dokunulmaz."
+          }
+        }
+      }
+    },
+    "No session matches.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir sessiya uyğun gəlmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir oturum eşleşmiyor."
+          }
+        }
+      }
+    },
+    "Confirm": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təsdiq et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onayla"
+          }
+        }
+      }
+    },
+    "The file had no passwords. Open each database in Settings and enter its password (and SSH password or key).": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylda parol yox idi. Ayarlarda hər verilənlər bazasını açıb onun parolunu (və SSH parolunu və ya açarını) daxil edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyada parola yoktu. Ayarlar'da her veritabanını açıp parolasını (ve SSH parolasını veya anahtarını) girin."
+          }
+        }
+      }
+    },
+    "Nothing new to import.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İdxal ediləcək yeni heç nə yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılacak yeni bir şey yok."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

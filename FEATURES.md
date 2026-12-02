@@ -30,7 +30,7 @@ Add an idea by appending a row and a section below it; the owner of the idea is 
 | F22 | Read-only query runner: run a `SELECT` in a read-only transaction with a row cap, a timeout and saved snippets | PG | done | Valeh |
 | F23 | Move databases between phones: encrypted export / import of the connection list (passwords only if chosen, protected by a passphrase) | both | done | Valeh |
 | F24 | Siri Shortcuts: "Is production healthy?" reads the status aloud without opening the app | both | done | Valeh |
-| F25 | Native review of the Azerbaijani and Turkish strings, and translate the messages built in code (errors, counts, durations) | both | todo | proposed |
+| F25 | Native review of the Azerbaijani and Turkish strings, and translate the messages built in code (errors, counts, durations) | both | partial | proposed |
 | F26 | Themes: Settings > Appearance lets the user choose Calm (default), Console, Signal or Classic | both | done | Valeh |
 
 ## Definition of done (every feature)
@@ -93,6 +93,7 @@ Each one must still meet the definition of done above (read-only by default, tes
   *Results:* each row is turned into text on the server (`row_to_json`), so every column type shows the same way; a cell is cut at 500 characters on screen (tap it for the whole value, up to 20,000), NULL is shown as NULL, nothing is written to disk. Copying a result is a deliberate button. *Snippets:* named, at most 50, only the SQL text (no results), in a file excluded from backups.
   *Transparency:* a "How this runs" section shows the exact statements sent, like the SQL preview in F14.
 - **F25 Translations.** Needs a native speaker; the machine-written strings are unreviewed today.
+  *Status:* every screen added in F18 to F24 has az and tr strings, written by a machine and **not reviewed by a native speaker**. A scan found the plain labels of the Bulk actions screen (F14) and two Import messages missing; those were added. **Still English on an az / tr phone:** messages assembled in code (database error explanations, the query refusals, `QueryCheck` reasons, transfer errors, "N database(s)" counts with their plurals, durations such as "3m" and "running 57s", the result summaries in Job progress and Query, History's trend sentences, and the checks' own texts). These need either per-message keys with plural rules or a native speaker to say how a sentence should be built, so they were left as they are rather than machine-translated into something unnatural.
 
 ---
 
