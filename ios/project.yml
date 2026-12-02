@@ -54,6 +54,8 @@ targets:
       properties:
         CFBundleLocalizations: [en, az, tr]       # F12: the interface follows the iPhone's language (Settings > MobileDBA > Language)
         NSLocalNetworkUsageDescription: "Connects to the databases you add when they are on your local network."
+        UIBackgroundModes: [fetch]                 # F18: alerts are checked when iOS gives the app background time
+        BGTaskSchedulerPermittedIdentifiers: [az.postgresql.mobiledba.alertcheck]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: az.postgresql.mobiledba

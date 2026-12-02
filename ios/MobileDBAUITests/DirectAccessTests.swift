@@ -1122,6 +1122,68 @@ final class DirectAccessTests: DirectUITestCase {
         require(app.staticTexts["sshStatus"], 20, "reconnect with the stored key failed")
     }
 
+    /// F18: alerts. The harness fills a PostgreSQL to its connection limit (HOLD_ALERT), so its health check says critical; a second database
+    /// points at a dead port. Alerts are switched on (the iOS permission dialog is answered), "Check now" runs the same code the background
+    /// task runs, and the test reads what was sent: one notification for the critical database, none again for it, and the unreachable one
+    /// only on the second miss in a row.
+    func testAlertsAreSentOnceWhenADatabaseTurnsCritical() throws {
+        guard let host = env["DIRECT_PG_HOST"], env["HOLD_ALERT"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_ALERT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Full PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Full PG"], 10, "saved database not listed in settings")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Down PG", host: host, port: "1", database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Down PG"], 10, "second database not listed")
+
+        // off until the user turns it on: no check button, no extra options
+        let toggle = app.switches["alertsToggle"]
+        for _ in 0 ..< 8 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 5, "alerts switch missing")
+        XCTAssertEqual(toggle.value as? String, "0", "alerts are off by default")
+        XCTAssertFalse(app.buttons["alertsCheckNow"].exists)
+        shot("alerts-0-off")
+
+        // turn on: the system asks for permission once
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        require(app.buttons["alertsCheckNow"], 10, "turning alerts on did not show the options")
+        XCTAssertEqual(app.switches["alertsToggle"].value as? String, "1")
+        let unreachable = app.switches["alertsUnreachableToggle"]
+        for _ in 0 ..< 4 where !unreachable.isHittable { app.swipeUp() }
+        unreachable.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(unreachable.value as? String, "1")
+
+        func check(_ expect: String) {
+            for _ in 0 ..< 4 where !app.buttons["alertsCheckNow"].isHittable { app.swipeUp() }
+            app.buttons["alertsCheckNow"].tap()
+            let r = app.staticTexts.matching(NSPredicate(format: "identifier == 'alertsResult' AND label CONTAINS %@", expect)).firstMatch
+            require(r, 60, "check result should say: \(expect)")
+        }
+        check("Checked 2 database(s), 1 alert(s) sent")        // Full PG is critical; Down PG missed once
+        XCTAssertTrue(app.staticTexts["alertsLastAlert"].label.contains("Full PG: Critical"), app.staticTexts["alertsLastAlert"].label)
+        shot("alerts-1-critical-sent")
+        check("Checked 2 database(s), 1 alert(s) sent")        // Full PG stays quiet; Down PG missed twice in a row
+        XCTAssertTrue(app.staticTexts["alertsLastAlert"].label.contains("Down PG: Cannot be reached"), app.staticTexts["alertsLastAlert"].label)
+        shot("alerts-2-unreachable-sent")
+        check("Checked 2 database(s), 0 alert(s) sent")        // nothing new: no repeats
+        shot("alerts-3-quiet")
+
+        // off again: the options go away
+        app.switches["alertsToggle"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertFalse(app.buttons["alertsCheckNow"].waitForExistence(timeout: 3), "the options go away when alerts are off")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

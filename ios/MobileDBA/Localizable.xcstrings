@@ -4816,6 +4816,166 @@
           }
         }
       }
+    },
+    "Cannot be reached": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əlçatan deyil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişilemiyor"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xəbərdarlıqlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyarılar"
+          }
+        }
+      }
+    },
+    "Alert when a database turns critical": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası kritik olanda xəbərdar et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir veritabanı kritik olduğunda uyar"
+          }
+        }
+      }
+    },
+    "Also when a database cannot be reached": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazasına qoşulmaq mümkün olmayanda da"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir veritabanına ulaşılamadığında da"
+          }
+        }
+      }
+    },
+    "Check now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndi yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi kontrol et"
+          }
+        }
+      }
+    },
+    "Last check: %@": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son yoxlama: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kontrol: %@"
+          }
+        }
+      }
+    },
+    "Last alert: %@": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son xəbərdarlıq: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son uyarı: %@"
+          }
+        }
+      }
+    },
+    "Notifications are switched off for this app. Turn them on in the iPhone Settings > Notifications > MobileDBA, then try again.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tətbiq üçün bildirişlər söndürülüb. iPhone Ayarlar > Bildirişlər > MobileDBA bölməsində onları yandırın və yenidən cəhd edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu uygulama için bildirimler kapalı. iPhone Ayarlar > Bildirimler > MobileDBA bölümünden açın ve tekrar deneyin."
+          }
+        }
+      }
+    },
+    "Background App Refresh is off for this app, so nothing is checked while it is closed. Turn it on in the iPhone Settings > General > Background App Refresh.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tətbiq üçün Arxa Fon Yeniləməsi söndürülüb, ona görə tətbiq bağlı olanda heç nə yoxlanmır. iPhone Ayarlar > Ümumi > Arxa Fon Yeniləməsi bölməsində yandırın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu uygulama için Arka Planda Uygulama Yenileme kapalı, bu yüzden uygulama kapalıyken hiçbir şey kontrol edilmez. iPhone Ayarlar > Genel > Arka Planda Uygulama Yenileme bölümünden açın."
+          }
+        }
+      }
+    },
+    "Best effort, not a monitoring system: iOS decides when the app may check, about every 15 minutes at the soonest and often much less, and not at all if Background App Refresh or notifications are off or the phone is in Low Power Mode. A notification shows only the database name and the level. While alerts are on, the database passwords are stored so they can be read in the background after the first unlock since the phone started (a weaker Keychain setting than the default); turning alerts off puts it back.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mümkün qədər çalışır, monitorinq sistemi deyil: tətbiqin nə vaxt yoxlaya biləcəyini iOS qərar verir, ən tez təxminən 15 dəqiqədən bir, çox vaxt isə daha az, Arxa Fon Yeniləməsi və ya bildirişlər söndürülübsə və ya telefon Aşağı Enerji rejimindədirsə heç yoxlanmır. Bildirişdə yalnız verilənlər bazasının adı və səviyyə göstərilir. Xəbərdarlıqlar açıq olanda verilənlər bazası parolları telefon işə düşəndən sonrakı ilk kilid açılışından sonra arxa fonda oxunabilsin deyə saxlanılır (standartdan zəif Keychain ayarı); xəbərdarlıqları söndürmək onu geri qaytarır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elinden geleni yapar, bir izleme sistemi değildir: uygulamanın ne zaman kontrol edebileceğine iOS karar verir, en erken yaklaşık 15 dakikada bir, çoğu zaman çok daha seyrek; Arka Planda Uygulama Yenileme veya bildirimler kapalıysa ya da telefon Düşük Güç Modu'ndaysa hiç kontrol edilmez. Bildirimde yalnızca veritabanı adı ve seviye gösterilir. Uyarılar açıkken veritabanı parolaları, telefon başladıktan sonraki ilk kilit açılışından sonra arka planda okunabilsin diye saklanır (varsayılandan daha zayıf bir Anahtar Zinciri ayarı); uyarıları kapatmak bunu geri alır."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

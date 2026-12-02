@@ -35,5 +35,6 @@ final class StatusStore: ObservableObject {
                 refreshing.remove(id)
             }
         }
+        AlertRunner.remember(statuses, settings: settings)      // F18: what the user just saw is not alerted about later
     }
 }

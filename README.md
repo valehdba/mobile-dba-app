@@ -269,6 +269,22 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### Alerts (Settings > Alerts)
+
+Off until you turn it on (iOS then asks for permission to send notifications). The app asks iOS for background time and, when it gets it, checks every saved database the way the home list does.
+You get **one** notification when a database turns *critical* (for example connections at 90 % of the limit), and another only after it has been out of critical. *Also when a database cannot be reached*
+is separate and fires only after two failed checks in a row. The notification shows the database name and the level, never SQL or data. **Check now** runs the same check at once.
+
+This is best effort, not monitoring: iOS decides when the app runs (about every 15 minutes at the soonest, often much less), and not at all with Background App Refresh or notifications off or in Low Power Mode.
+To read passwords in the background the app stores the database passwords as "after first unlock" while alerts are on (a weaker Keychain setting); turning alerts off puts it back.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/68-alerts-settings.png" width="230"><br><sub><b>Settings > Alerts</b><br>a banner: database name and level only</sub></td>
+    <td align="center"><img src="docs/screenshots/69-alerts-critical-sent.png" width="230"><br><sub><b>Critical alert sent</b><br>a PostgreSQL at its connection limit</sub></td>
+  </tr>
+</table>
+
 ### SSH terminal (the SSH tab)
 
 In the database form, **SSH terminal (optional)** takes an SSH host (empty means the database host), port (22), user name and password. The password is kept in the iPhone Keychain

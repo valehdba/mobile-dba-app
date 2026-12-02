@@ -55,11 +55,19 @@ final class Settings: ObservableObject {
     func save(_ db: DirectDatabase, password: String, sshPassword: String = "", sshKey: String = "") {
         var db = db
         db.group = DatabaseGrouping.canonical(db.group, existing: databases.filter { $0.id != db.id }.map(\.group).filter { !$0.isEmpty })
-        Keychain.set(password, for: db.keychainAccount)
+        Keychain.set(password, for: db.keychainAccount, afterFirstUnlock: AlertPrefs.enabled(defaults))
         if db.ssh.enabled && !db.ssh.useKey { Keychain.set(sshPassword, for: db.sshKeychainAccount) } else { Keychain.delete(db.sshKeychainAccount) }
         if db.ssh.enabled && db.ssh.useKey { Keychain.set(sshKey, for: db.sshKeyKeychainAccount) } else { Keychain.delete(db.sshKeyKeychainAccount) }
         if let i = databases.firstIndex(where: { $0.id == db.id }) { databases[i] = db } else { databases.append(db) }
         persist()
+    }
+
+    /// Alerts (F18) check the databases in the background, when the phone may be locked, so the database passwords must be readable then.
+    /// That is a weaker Keychain setting, so it applies only while alerts are on and is put back when they are switched off.
+    func applyAlertKeychainClass(enabled: Bool) {
+        for db in databases {
+            if let pw = Keychain.get(db.keychainAccount) { Keychain.set(pw, for: db.keychainAccount, afterFirstUnlock: enabled) }
+        }
     }
 
     func delete(_ db: DirectDatabase) {
