@@ -1394,6 +1394,94 @@ final class DirectAccessTests: DirectUITestCase {
         shot("query-3-locked")
     }
 
+    /// F23: move databases between phones. "Phone A" adds two databases (one with a real password), exports them with their secrets; "phone B"
+    /// (the app relaunched with nothing saved) opens that file: a wrong passphrase is refused, the right one shows what will be added, and after
+    /// the import the database connects WITH the password that travelled in the file (the server only accepts a password).
+    func testExportOnOnePhoneImportOnAnother() throws {
+        guard let host = env["DIRECT_PG_HOST"], let transferPath = env["TRANSFER_FILE"], env["HOLD_TRANSFER"] != nil else { throw XCTSkip("DIRECT_PG_* / HOLD_TRANSFER / TRANSFER_FILE not set") }
+        try? FileManager.default.removeItem(atPath: transferPath)
+        let passphrase = "correct horse battery"
+        // ---- phone A
+        app.launchArguments += ["-exportCopyTo", transferPath]
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Move PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,
+                 user: env["DIRECT_PG_USER"]!, password: env["DIRECT_PG_PASSWORD"]!)
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Move PG"], 10, "saved database not listed in settings")
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Down PG", host: host, port: "1", database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 5 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(app.staticTexts["Down PG"], 10, "second database not listed")
+
+        let link = app.buttons["exportLink"]
+        for _ in 0 ..< 10 where !link.isHittable { app.swipeUp() }
+        require(link, 5, "the export link is missing")
+        link.tap()
+        require(app.buttons["exportCreate"], 10, "the export screen did not open")
+        XCTAssertFalse(app.buttons["exportCreate"].isEnabled, "no file without a passphrase")
+        let secrets = app.switches["exportSecrets"]
+        XCTAssertEqual(secrets.value as? String, "0", "passwords are left out by default")
+        secrets.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(app.switches["exportSecrets"].value as? String, "1")
+        app.secureTextFields["exportPass"].tap(); app.secureTextFields["exportPass"].typeText("short")
+        require(app.staticTexts["exportProblem"], 5, "a short passphrase should be explained")
+        XCTAssertTrue(app.staticTexts["exportProblem"].label.contains("at least 10"), app.staticTexts["exportProblem"].label)
+        app.secureTextFields["exportPass"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+        app.secureTextFields["exportPass"].typeText(passphrase)
+        app.secureTextFields["exportPass2"].tap(); app.secureTextFields["exportPass2"].typeText("not the same at all")
+        XCTAssertFalse(app.buttons["exportCreate"].isEnabled, "two different passphrases")
+        app.secureTextFields["exportPass2"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "not the same at all".count))
+        app.secureTextFields["exportPass2"].typeText(passphrase)
+        shot("transfer-0-export")
+        for _ in 0 ..< 6 where !app.buttons["exportCreate"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["exportCreate"].isEnabled)
+        app.buttons["exportCreate"].tap()
+        require(app.buttons["exportShare"], 20, "the file was not created (no Share button)")
+        XCTAssertTrue(app.buttons["exportDelete"].exists, "the file can be deleted at once")
+        shot("transfer-1-ready")
+        let deadline = Date().addingTimeInterval(10)
+        while !FileManager.default.fileExists(atPath: transferPath), Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+        let bytes = try XCTUnwrap(FileManager.default.contents(atPath: transferPath), "the exported file was not handed over")
+        let text = String(decoding: bytes, as: UTF8.self)
+        for secret in ["Move PG", "Down PG", env["DIRECT_PG_PASSWORD"]!, host] { XCTAssertFalse(text.contains(secret), "the file must not show \(secret)") }
+
+        // ---- phone B: nothing saved, the file is opened
+        app.terminate()
+        app.launchArguments = app.launchArguments.filter { $0 != "-exportCopyTo" && $0 != transferPath } + ["-importFile", transferPath]
+        app.launch()
+        require(app.secureTextFields["importPass"], 20, "the import screen did not open for the file")
+        app.secureTextFields["importPass"].tap(); app.secureTextFields["importPass"].typeText("wrong passphrase here")
+        app.buttons["importOpen"].tap()
+        require(app.staticTexts["importError"], 20, "a wrong passphrase must be refused")
+        XCTAssertTrue(app.staticTexts["importError"].label.contains("Wrong passphrase"), app.staticTexts["importError"].label)
+        XCTAssertFalse(app.buttons["importApply"].exists, "nothing is offered after a wrong passphrase")
+        app.secureTextFields["importPass"].tap()
+        app.secureTextFields["importPass"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "wrong passphrase here".count))
+        app.secureTextFields["importPass"].typeText(passphrase)
+        app.buttons["importOpen"].tap()
+        require(app.buttons["importApply"], 20, "the right passphrase should show the preview")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "importRow").count, 2)
+        shot("transfer-2-preview")
+        app.buttons["importApply"].tap()
+        require(any("importDone"), 10, "the import did not finish")
+        shot("transfer-3-done")
+        app.buttons["importClose"].tap()
+
+        // the database works with the password that travelled in the file; the other one still cannot be reached
+        require(any("dbStatus-Move PG"), 30, "the imported database is not on the home list")
+        let end = Date().addingTimeInterval(40)
+        while Date() < end, !(any("dbStatus-Move PG").label.contains("Healthy") || any("dbStatus-Move PG").label.contains("healthy")) { Thread.sleep(forTimeInterval: 2) }
+        XCTAssertTrue(any("dbStatus-Move PG").label.lowercased().contains("healthy"), "it should connect with the imported password: \(any("dbStatus-Move PG").label)")
+        XCTAssertTrue(any("dbStatus-Down PG").exists)
+        shot("transfer-4-working")
+    }
+
     func testPostgresDirectEndToEnd() throws {
         guard let host = env["DIRECT_PG_HOST"], let leaf = env["HOLD_PG_LEAF"] else { throw XCTSkip("DIRECT_PG_* / HOLD_PG_LEAF not set") }
         journey(kind: "PostgreSQL", name: "Local PG", host: host, port: env["DIRECT_PG_PORT"]!, database: env["DIRECT_PG_DB"]!,

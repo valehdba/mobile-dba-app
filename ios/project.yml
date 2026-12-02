@@ -61,6 +61,17 @@ targets:
       properties:
         CFBundleLocalizations: [en, az, tr]       # F12: the interface follows the iPhone's language (Settings > MobileDBA > Language)
         NSLocalNetworkUsageDescription: "Connects to the databases you add when they are on your local network."
+        UTExportedTypeDeclarations:                # F23: the export file, so Files and AirDrop open it in this app
+          - UTTypeIdentifier: az.postgresql.mobiledba.export
+            UTTypeDescription: MobileDBA connection export
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [mobiledba]
+              public.mime-type: [application/x-mobiledba]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: MobileDBA connection export
+            LSHandlerRank: Owner
+            LSItemContentTypes: [az.postgresql.mobiledba.export]
         UIBackgroundModes: [fetch]                 # F18: alerts are checked when iOS gives the app background time
         BGTaskSchedulerPermittedIdentifiers: [az.postgresql.mobiledba.alertcheck]
     settings:

@@ -117,6 +117,14 @@ final class Settings: ObservableObject {
     }
 
     /// Drag-and-drop in the management screen: `groupNames` as moved.
+    /// F23: groups that came with an import join the order after the ones already there.
+    func mergeGroupOrder(_ imported: [String]) {
+        var order = groupOrder
+        for g in imported where !order.contains(where: { DatabaseGrouping.same($0, g) }) { order.append(g) }
+        groupOrder = order
+        persist()
+    }
+
     func moveGroups(from source: IndexSet, to destination: Int) {
         var names = groupNames
         names.move(fromOffsets: source, toOffset: destination)

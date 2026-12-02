@@ -5584,6 +5584,294 @@
           }
         }
       }
+    },
+    "Move to another phone": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqa telefona köçür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir telefona taşı"
+          }
+        }
+      }
+    },
+    "Export databases…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazalarını ixrac et…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanlarını dışa aktar…"
+          }
+        }
+      }
+    },
+    "Import from a file…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayldan idxal et…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyadan içe aktar…"
+          }
+        }
+      }
+    },
+    "One encrypted file with your saved databases, protected by a passphrase you choose. Passwords and SSH keys are left out unless you tick them. Hand the file over by AirDrop or Files.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saxlanmış verilənlər bazalarınızla seçdiyiniz parolla qorunan bir şifrələnmiş fayl. Parollar və SSH açarları işarələmədikcə daxil edilmir. Faylı AirDrop və ya Files ilə ötürün."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı veritabanlarınızla, seçtiğiniz bir parolayla korunan tek bir şifreli dosya. Parolalar ve SSH anahtarları işaretlemedikçe dahil edilmez. Dosyayı AirDrop veya Dosyalar ile aktarın."
+          }
+        }
+      }
+    },
+    "Export": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İxrac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dışa aktar"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İdxal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktar"
+          }
+        }
+      }
+    },
+    "Include passwords and SSH keys": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolları və SSH açarlarını daxil et"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolaları ve SSH anahtarlarını dahil et"
+          }
+        }
+      }
+    },
+    "Passphrase": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parol ifadəsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ifadesi"
+          }
+        }
+      }
+    },
+    "Passphrase again": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parol ifadəsi yenidən"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ifadesi tekrar"
+          }
+        }
+      }
+    },
+    "Create the file": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylı yarat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyayı oluştur"
+          }
+        }
+      }
+    },
+    "Delete the file now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylı indi sil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyayı şimdi sil"
+          }
+        }
+      }
+    },
+    "Open the file": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylı aç"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyayı aç"
+          }
+        }
+      }
+    },
+    "Choose a file…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl seç…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya seç…"
+          }
+        }
+      }
+    },
+    "The passphrase that was chosen when the file was made.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl yaradılarkən seçilmiş parol ifadəsi."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya oluşturulurken seçilen parola ifadesi."
+          }
+        }
+      }
+    },
+    "A .mobiledba file made by Export on another phone. It can also be opened straight from Files or AirDrop.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqa telefonda İxrac ilə hazırlanmış .mobiledba faylı. Birbaşa Files və ya AirDrop-dan da açıla bilər."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir telefonda Dışa Aktar ile hazırlanmış bir .mobiledba dosyası. Doğrudan Dosyalar veya AirDrop'tan da açılabilir."
+          }
+        }
+      }
+    },
+    "The file is encrypted. It is kept only until you leave this screen.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fayl şifrələnib. Yalnız bu ekrandan çıxana qədər saxlanılır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya şifreli. Yalnızca bu ekrandan çıkana kadar tutulur."
+          }
+        }
+      }
+    },
+    "At least 10 characters. It is not stored anywhere: if it is lost the file cannot be opened. Tell it to yourself in another way than you send the file.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən azı 10 simvol. Heç yerdə saxlanılmır: itərsə fayl açıla bilməz. Onu faylı göndərdiyinizdən fərqli yolla özünüzə çatdırın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En az 10 karakter. Hiçbir yerde saklanmaz: kaybolursa dosya açılamaz. Dosyayı gönderdiğinizden farklı bir yolla kendinize iletin."
+          }
+        }
+      }
+    },
+    "Off: only the connection details (host, port, user, options) are saved. Enter the passwords again on the other phone.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Söndürülüb: yalnız qoşulma təfərrüatları (host, port, istifadəçi, seçimlər) saxlanılır. Parolları digər telefonda yenidən daxil edin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı: yalnızca bağlantı ayrıntıları (ana makine, bağlantı noktası, kullanıcı, seçenekler) kaydedilir. Parolaları diğer telefonda yeniden girin."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

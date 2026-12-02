@@ -269,6 +269,22 @@ cannot be steered outside the log directory. Oracle needs `GRANT SELECT ON sys.v
 PDB's messages; connect to the root service for the instance's. Verified against PostgreSQL 18 and Oracle Free 23ai, including rotation,
 truncation, partial last lines, multi-byte text and refused path tricks.
 
+### Move databases to another phone (Settings > Move to another phone)
+
+**Export** makes one encrypted file (`MobileDBA-<date>.mobiledba`) with the databases you choose, protected by a passphrase you type twice (at least 10 characters, never stored: if it is lost the file cannot be opened).
+**Passwords and SSH keys are left out unless you tick "Include passwords and SSH keys"** (and the screen warns you: anyone with the file and the passphrase can log in as you). Face ID is asked first.
+Send the file by AirDrop or Files. On the other phone, **Import** (or just open the file) asks for the passphrase, **shows what will be added, skipped (already there) and invalid, and saves nothing until you confirm**.
+Imported databases are always new entries: they never overwrite what is on that phone. Without passwords, open each one and enter its password. The host keys you trusted are not carried over.
+The encryption is AES-256-GCM with a key from PBKDF2-HMAC-SHA256 (600,000 rounds); changing any part of the file makes it unreadable. A file from outside is treated as untrusted (size, count and every field are checked).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/78-export-ready.png" width="230"><br><sub><b>Export</b><br>passwords off by default; the file is ready to share</sub></td>
+    <td align="center"><img src="docs/screenshots/79-import-preview.png" width="230"><br><sub><b>Import preview</b><br>nothing is saved until you confirm</sub></td>
+    <td align="center"><img src="docs/screenshots/80-import-working.png" width="230"><br><sub><b>After the import</b><br>connects with the password from the file</sub></td>
+  </tr>
+</table>
+
 ### Read-only queries (Tools > Query, PostgreSQL)
 
 Off by default: switch on **Allow read-only queries** for a database in its form. Then Tools > Query (Face ID each time the screen opens) runs one statement at a time: `SELECT`, `WITH`, `VALUES`,
