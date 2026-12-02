@@ -170,27 +170,42 @@ enum PostgresDirect {
         guard (1 ... 100).contains(limit), minCalls >= 1 else { throw BackendError.invalid("bad limit or min calls") }
         return try await withConnection(db, password: password) { conn in
             let name = try await rows(conn, "SELECT current_database() AS d").first!["d"].decode(String.self)
-            if try await rows(conn, "SELECT 1 AS x FROM pg_extension WHERE extname = 'pg_stat_statements'").isEmpty {
+            // Where the extension lives matters: it is often installed in a schema that is not on the search path ("extensions", "monitoring"), and an
+            // old version stays behind when the server is upgraded without ALTER EXTENSION ... UPDATE. Both made Top SQL fail with a bare "does not exist".
+            let ext = try await rows(conn, "SELECT n.nspname::text AS schema, e.extversion::text AS version FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'pg_stat_statements'").first
+            if ext == nil {
                 return TopSql(source: "pg_stat_statements", available: false, reason: "pg_stat_statements is not installed in database '\(name)'. Run CREATE EXTENSION pg_stat_statements; there (and add pg_stat_statements to shared_preload_libraries, then restart, if it is not loaded yet).",
                               orderBy: order.rawValue, statsSinceSeconds: nil, evicted: nil, limitedVisibility: false, statements: [])
             }
+            let schema = try ext!["schema"].decode(String.self), version = try ext!["version"].decode(String.self)
+            if PGExtensionVersion.isOlder(version, than: "1.8") {
+                return TopSql(source: "pg_stat_statements", available: false,
+                              reason: "pg_stat_statements is installed at version \(version), which is older than this server needs (1.8 or newer). That usually means the server was upgraded and the extension was not. As a superuser, in database '\(name)', run: ALTER EXTENSION pg_stat_statements UPDATE;",
+                              orderBy: order.rawValue, statsSinceSeconds: nil, evicted: nil, limitedVisibility: false, statements: [])
+            }
+            let view = "\(RoleAdmin.quoteIdent(schema)).pg_stat_statements", infoView = "\(RoleAdmin.quoteIdent(schema)).pg_stat_statements_info"
             let sql = """
             SELECT queryid::text AS queryid, pg_get_userbyid(userid) AS "user", (SELECT datname FROM pg_database WHERE oid = dbid) AS database,
                    left(query, 2000) AS query, calls::bigint AS calls, total_exec_time::float8 AS total_ms, mean_exec_time::float8 AS mean_ms,
                    max_exec_time::float8 AS max_ms, stddev_exec_time::float8 AS stddev_ms, rows::bigint AS rows,
                    (rows::float8 / NULLIF(calls, 0))::float8 AS rows_per_call,
-                   (100 * total_exec_time / NULLIF((SELECT sum(total_exec_time) FROM pg_stat_statements), 0))::float8 AS pct_of_total_time,
+                   (100 * total_exec_time / NULLIF((SELECT sum(total_exec_time) FROM \(view)), 0))::float8 AS pct_of_total_time,
                    (100 * shared_blks_hit::float8 / NULLIF(shared_blks_hit + shared_blks_read, 0))::float8 AS cache_hit_pct,
                    (shared_blks_read * current_setting('block_size')::bigint)::bigint AS shared_read_bytes,
                    (shared_blks_hit + shared_blks_read)::bigint AS logical_reads,
                    ((temp_blks_read + temp_blks_written) * current_setting('block_size')::bigint)::bigint AS temp_bytes,
                    wal_bytes::bigint AS wal_bytes
-              FROM pg_stat_statements
+              FROM \(view)
              WHERE calls >= \(minCalls) AND (\(includeMonitoring ? "true" : "false") OR query !~ '\(monitoringRegex)')
              ORDER BY \(expr) DESC NULLS LAST, queryid LIMIT \(limit)
             """
             let result: [PostgresRandomAccessRow]
             do { result = try await rows(conn, sql) } catch {
+                if sqlState(error) == "42501" {   // insufficient_privilege: usually no USAGE on the schema the extension lives in
+                    return TopSql(source: "pg_stat_statements", available: false,
+                                  reason: "This user may not read pg_stat_statements (installed in schema \"\(schema)\"). Grant it: GRANT USAGE ON SCHEMA \(RoleAdmin.quoteIdent(schema)) TO <user>; and GRANT pg_read_all_stats TO <user>;",
+                                  orderBy: order.rawValue, statsSinceSeconds: nil, evicted: nil, limitedVisibility: false, statements: [])
+                }
                 if sqlState(error) == "55000" {  // object_not_in_prerequisite_state: installed but not loaded
                     return TopSql(source: "pg_stat_statements", available: false,
                                   reason: "pg_stat_statements is installed but not loaded. Add it to shared_preload_libraries in postgresql.conf and restart PostgreSQL.",
@@ -198,7 +213,7 @@ enum PostgresDirect {
                 }
                 throw error
             }
-            let info = try await rows(conn, "SELECT EXTRACT(EPOCH FROM now() - stats_reset)::float8 AS since, dealloc FROM pg_stat_statements_info").first
+            let info = try await rows(conn, "SELECT EXTRACT(EPOCH FROM now() - stats_reset)::float8 AS since, dealloc FROM \(infoView)").first
             let statements = try result.map { r in
                 StatementStat(
                     queryid: try r["queryid"].decode(String?.self), user: try r["user"].decode(String?.self), database: try r["database"].decode(String?.self),
@@ -254,3 +269,16 @@ extension PostgresDirect {
     }
 }
 #endif
+
+/// Extension versions are dotted numbers ("1.10" is newer than "1.9").
+enum PGExtensionVersion {
+    static func parts(_ v: String) -> [Int] { v.split(separator: ".").map { Int($0) ?? 0 } }
+    static func isOlder(_ a: String, than b: String) -> Bool {
+        let x = parts(a), y = parts(b)
+        for i in 0 ..< max(x.count, y.count) {
+            let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
+            if p != q { return p < q }
+        }
+        return false
+    }
+}
