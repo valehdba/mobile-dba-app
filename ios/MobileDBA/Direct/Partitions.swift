@@ -71,6 +71,26 @@ enum PartitionRules {
 }
 
 extension PostgresDirect {
+    /// One cheap query for the status dot and the alerts (F61): the range-partitioned tables and the bounds of their partitions. No sizes, no row counts and no look into
+    /// the DEFAULT partitions (the Partitions screen does those): it must cost almost nothing, because it runs on every status check.
+    static let partitionStatusSQL = """
+    SELECT n.nspname::text AS s, c.relname::text AS t, pg_get_partkeydef(c.oid) AS k,
+           (SELECT string_agg(pg_get_expr(ch.relpartbound, ch.oid), E'\\n') FROM pg_inherits i JOIN pg_class ch ON ch.oid = i.inhrelid WHERE i.inhparent = c.oid) AS bounds
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relkind = 'p' AND NOT c.relispartition AND pg_get_partkeydef(c.oid) LIKE 'RANGE%' AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+     LIMIT 200
+    """
+
+    /// Never throws: a check that cannot run adds nothing to the dot.
+    static func partitionStatus(on conn: PostgresConnection) async -> [PGPartitionedTable] {
+        ((try? await rows(conn, partitionStatusSQL)) ?? []).compactMap { r in
+            guard let s = try? r["s"].decode(String.self), let t = try? r["t"].decode(String.self) else { return nil }
+            let bounds = (((try? r["bounds"].decode(String?.self)) ?? nil) ?? "").split(separator: "\n").map(String.init)
+            return PGPartitionedTable(schema: s, name: t, key: ((try? r["k"].decode(String?.self)) ?? nil) ?? "RANGE", partitions: bounds.enumerated().map { PGPartition(name: "p\($0.offset)", bound: $0.element, estimatedRows: nil, approxBytes: 0) },
+                                      defaultHasRows: nil)
+        }
+    }
+
     static func partitionedTables(_ db: DirectDatabase, password: String) async throws -> [PGPartitionedTable] {
         try await withConnection(db, password: password) { conn in
             _ = try? await rows(conn, "SET lock_timeout = '2s'")

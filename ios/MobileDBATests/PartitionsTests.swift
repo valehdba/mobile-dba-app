@@ -61,6 +61,23 @@ final class PartitionsTests: XCTestCase {
     private func cleanUp() async { guard env["HOLD_PARTS"] != nil else { return }; for n in names { try? await exec("DROP TABLE IF EXISTS \(n) CASCADE") } }
     override func tearDown() async throws { await cleanUp() }
 
+    /// F61: the same finding reaches the status dot (and so the alerts) through one cheap query.
+    func testATableRunningOutOfPartitionsTurnsTheStatusDot() async throws {
+        let d = try database(); await cleanUp()
+        let clean = try await PostgresHealth.statusIssues(d, password: "x", limits: .standard)
+        XCTAssertFalse(clean.contains { $0.text.contains("pt_") }, "nothing partitioned: nothing to say")
+        try await exec("CREATE TABLE pt_soon (id int, created date) PARTITION BY RANGE (created)")
+        try await exec("CREATE TABLE pt_soon_a PARTITION OF pt_soon FOR VALUES FROM (current_date - 30) TO (current_date + 2)")
+        try await exec("CREATE TABLE pt_ok (id int, created date) PARTITION BY RANGE (created)")
+        try await exec("CREATE TABLE pt_ok_a PARTITION OF pt_ok FOR VALUES FROM (current_date - 30) TO (current_date + 90)")
+        try await exec("CREATE TABLE pt_list (id int, region text) PARTITION BY LIST (region)"); try await exec("CREATE TABLE pt_list_a PARTITION OF pt_list FOR VALUES IN ('eu')")
+        let issues = try await PostgresHealth.statusIssues(d, password: "x", limits: .standard)
+        XCTAssertTrue(issues.contains { $0.text.contains("public.pt_soon") && $0.text.contains("ends in") }, issues.map(\.text).joined(separator: "\n"))
+        XCTAssertFalse(issues.contains { $0.text.contains("public.pt_ok") || $0.text.contains("pt_list") })
+        let conn = try await PostgresDirect.withConnection(d, password: "x") { c in await PostgresDirect.partitionStatus(on: c) }
+        XCTAssertEqual(Set(conn.filter { $0.name.hasPrefix("pt_") }.map(\.name)), ["pt_soon", "pt_ok"], "only range-partitioned tables are looked at")
+    }
+
     func testRealPartitionedTablesAreFoundAndJudgedAgainstToday() async throws {
         _ = try database(); await cleanUp()
         // a range table with partitions ahead, one whose last partition ends in 3 days, one that ended last month, one with a DEFAULT partition holding a row
