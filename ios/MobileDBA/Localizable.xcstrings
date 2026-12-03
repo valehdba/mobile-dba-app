@@ -11712,6 +11712,86 @@
           }
         }
       }
+    },
+    "Sequences": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ardıcıllıqlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sequence'ler"
+          }
+        }
+      }
+    },
+    "No sequence in this database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasında ardıcıllıq yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanında sequence yok"
+          }
+        }
+      }
+    },
+    "No sequence is close to running out": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir ardıcıllığın sonu yaxın deyil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir sequence'in sonu yakın değil"
+          }
+        }
+      }
+    },
+    "Sequences by how used they are": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə dərəcəsinə görə ardıcıllıqlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanım oranına göre sequence'ler"
+          }
+        }
+      }
+    },
+    "The distance is measured against the smaller of the sequence's maximum and the maximum of the column it feeds: an integer column fails at 2,147,483,647 even when its sequence is bigint. The statements are shown to copy and never run: widening a column rewrites the table and locks it.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məsafə ardıcıllığın maksimumu ilə onun qidalandırdığı sütunun maksimumundan kiçiyinə görə ölçülür: integer sütun, ardıcıllığı bigint olsa belə, 2,147,483,647-də xəta verir. İfadələr kopyalamaq üçün göstərilir və heç vaxt icra olunmur: sütunu genişləndirmək cədvəli yenidən yazır və kilidləyir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesafe, sequence'in maksimumu ile beslediği sütunun maksimumundan küçük olana göre ölçülür: integer bir sütun, sequence'i bigint olsa bile 2,147,483,647'de hata verir. İfadeler kopyalamak için gösterilir ve asla çalıştırılmaz: bir sütunu genişletmek tabloyu yeniden yazar ve kilitler."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

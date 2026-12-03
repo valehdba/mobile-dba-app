@@ -1380,6 +1380,28 @@ final class DirectAccessTests: DirectUITestCase {
         shot("fk-0-finding")
     }
 
+    /// F57 (HOLD_SEQUI, SEQ_PORT; the harness made public.ui_sq, an integer column fed by a bigint sequence at 2,100,000,000).
+    func testSequencesFlagsABigintSequenceOnAnIntegerColumn() throws {
+        guard env["HOLD_SEQUI"] != nil, let port = env["SEQ_PORT"] else { throw XCTSkip("HOLD_SEQUI / SEQ_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Seq PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Seq PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Seq PG"].tap()
+        tapTool("sequencesButton")
+        require(any("seqFinding"), 30, "no finding for the sequence near the end of its column")
+        let text = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'public.ui_sq_seq is' AND label CONTAINS 'column'")).firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 5), "the sentence names the sequence and the column")
+        require(any("seqCopy"), 5, "no statement to copy")
+        XCTAssertTrue(any("seqCopy").label.contains("ALTER TABLE \"public\".\"ui_sq\" ALTER COLUMN \"id\" TYPE bigint;"), any("seqCopy").label)
+        shot("seq-0-finding")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

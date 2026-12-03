@@ -295,6 +295,7 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/122-partitions.png" width="230"><br><sub><b>Partitions</b></sub></td>
 <td align="center"><img src="docs/screenshots/123-tools-sheet.png" width="230"><br><sub><b>Tools by purpose, with search</b></sub></td>
 <td align="center"><img src="docs/screenshots/124-foreign-key-index.png" width="230"><br><sub><b>Foreign key without an index</b></sub></td>
+<td align="center"><img src="docs/screenshots/125-sequences.png" width="230"><br><sub><b>Sequences vs their columns</b></sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)
