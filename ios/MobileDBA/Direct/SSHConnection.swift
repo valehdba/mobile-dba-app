@@ -173,6 +173,7 @@ final class SSHConnection: @unchecked Sendable {
     static func open(_ target: SSHTarget,
                      cols: Int = 80, rows: Int = 24,
                      command: String? = nil,
+                     pty: Bool = true,
                      timeout: TimeInterval = 15,
                      trust: @escaping @Sendable (String) async -> SSHHostKeyDecision,
                      onOutput: @escaping @Sendable ([UInt8]) -> Void,
@@ -221,11 +222,13 @@ final class SSHConnection: @unchecked Sendable {
                 }
             }
             let child = try await promise.futureResult.get()
-            let pty = SSHChannelRequestEvent.PseudoTerminalRequest(
-                wantReply: true, term: "xterm-256color",
-                terminalCharacterWidth: cols, terminalRowHeight: rows,
-                terminalPixelWidth: 0, terminalPixelHeight: 0, terminalModes: SSHTerminalModes([:]))
-            try await child.triggerUserOutboundEvent(pty).get()
+            if pty {
+                let request = SSHChannelRequestEvent.PseudoTerminalRequest(
+                    wantReply: true, term: "xterm-256color",
+                    terminalCharacterWidth: cols, terminalRowHeight: rows,
+                    terminalPixelWidth: 0, terminalPixelHeight: 0, terminalModes: SSHTerminalModes([:]))
+                try await child.triggerUserOutboundEvent(request).get()
+            }
             if let command {
                 try await child.triggerUserOutboundEvent(SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)).get()
             } else {

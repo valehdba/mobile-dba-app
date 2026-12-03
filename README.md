@@ -285,6 +285,7 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/112-query-changes.png" width="230"><br><sub><b>Query changes</b></sub></td>
 <td align="center"><img src="docs/screenshots/113-table-detail.png" width="230"><br><sub><b>Table detail</b></sub></td>
 <td align="center"><img src="docs/screenshots/114-drop-user.png" width="230"><br><sub><b>Drop a user (refused: it owns a table)</b></sub></td>
+<td align="center"><img src="docs/screenshots/115-backups.png" width="230"><br><sub><b>Backups (pgBackRest over SSH)</b></sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)

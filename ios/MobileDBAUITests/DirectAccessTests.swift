@@ -1122,6 +1122,64 @@ final class DirectAccessTests: DirectUITestCase {
         require(app.staticTexts["sshStatus"], 20, "reconnect with the stored key failed")
     }
 
+    /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
+    /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
+    func testBackupsToolReadsPgbackrestOverSSH() throws {
+        guard env["HOLD_BKPUI"] != nil, let pgHost = env["DIRECT_PG_HOST"], let pgPort = env["DIRECT_PG_PORT"], let sshPort = env["SSH_PORT"], let sshUser = env["SSH_USER"],
+              let authorized = env["AUTHORIZED_KEYS"], let fake = env["BKP_FAKE_STALE"] else { throw XCTSkip("HOLD_BKPUI, DIRECT_PG_*, SSH_*, AUTHORIZED_KEYS, BKP_FAKE_STALE not set") }
+        app.launchArguments += ["-pgbackrestExecutable", fake]
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Bkp PG", host: pgHost, port: pgPort, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["sshEnabledToggle"]
+        for _ in 0 ..< 8 where !toggle.isHittable { app.swipeUp() }
+        app.swipeUp()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        require(app.textFields["sshUserField"], 5, "SSH fields did not appear")
+        setText(app.textFields["sshPortField"], sshPort); dismissKeyboard()
+        setText(app.textFields["sshUserField"], sshUser); dismissKeyboard()
+        app.buttons["Private key"].tap()
+        app.buttons["sshKeyGenerate"].tap()
+        let pub = app.staticTexts["sshKeyPublic"]
+        require(pub, 5, "the public key was not shown")
+        if let h = FileHandle(forWritingAtPath: authorized) { h.seekToEndOfFile(); h.write(Data((pub.label + "\n").utf8)); try? h.close() } else { XCTFail("cannot write \(authorized)") }
+        for _ in 0 ..< 12 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Bkp PG"), 10, "database was not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Bkp PG"].tap()
+
+        // before the key is trusted the tool refuses and says where to trust it
+        tapTool("backupsButton")
+        require(any("backupCheck"), 10, "the Backups screen did not open")
+        any("backupCheck").tap()
+        require(any("backupError"), 30, "no answer")
+        XCTAssertTrue(any("backupError").label.contains("not trusted yet"), any("backupError").label)
+        shot("bkp-0-untrusted")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // trust it once in the terminal
+        require(app.segmentedControls.buttons["SSH"], 15, "the SSH tab is missing")
+        app.segmentedControls.buttons["SSH"].tap()
+        app.buttons["sshConnect"].tap()
+        require(app.alerts["Trust this server?"], 20, "the host-key question did not appear")
+        app.alerts["Trust this server?"].buttons["Trust and connect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "the terminal did not open")
+        app.buttons["sshDisconnect"].tap()
+        app.segmentedControls.buttons["All"].tap()          // the tools are not offered on the SSH tab
+
+        tapTool("backupsButton")
+        require(any("backupCheck"), 10, "the Backups screen did not open")
+        any("backupCheck").tap()
+        require(any("backupIssue-demo"), 30, "the old backup is not flagged")
+        XCTAssertTrue(any("backupIssue-demo").label.contains("older than the 48 h limit"), any("backupIssue-demo").label)
+        for _ in 0 ..< 6 where !any("backupLast-demo").exists { app.swipeUp() }
+        require(any("backupLast-demo"), 5, "no newest-backup line")
+        shot("bkp-1-stale")
+    }
+
     /// F18: alerts. The harness fills a PostgreSQL to its connection limit (HOLD_ALERT), so its health check says critical; a second database
     /// points at a dead port. Alerts are switched on (the iOS permission dialog is answered), "Check now" runs the same code the background
     /// task runs, and the test reads what was sent: one notification for the critical database, none again for it, and the unreachable one

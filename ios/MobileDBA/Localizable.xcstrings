@@ -10384,6 +10384,230 @@
           }
         }
       }
+    },
+    "Backups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehtiyat nüsxələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekler"
+          }
+        }
+      }
+    },
+    "pgBackRest over SSH": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH üzərindən pgBackRest"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH üzerinden pgBackRest"
+          }
+        }
+      }
+    },
+    "Run as (empty: the SSH user)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimin adından (boş: SSH istifadəçisi)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıştıran kullanıcı (boş: SSH kullanıcısı)"
+          }
+        }
+      }
+    },
+    "Stanza (empty: all)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stanza (boş: hamısı)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stanza (boş: hepsi)"
+          }
+        }
+      }
+    },
+    "Check backups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehtiyat nüsxələri yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekleri kontrol et"
+          }
+        }
+      }
+    },
+    "Backups look fine": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehtiyat nüsxələr qaydasındadır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekler yolunda görünüyor"
+          }
+        }
+      }
+    },
+    "Newest": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən yeni"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En yeni"
+          }
+        }
+      }
+    },
+    "Newest full": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən yeni tam nüsxə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En yeni tam yedek"
+          }
+        }
+      }
+    },
+    "Size in the repository": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repozitoriyada ölçü"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depodaki boyut"
+          }
+        }
+      }
+    },
+    "WAL archive": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL arxivi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL arşivi"
+          }
+        }
+      }
+    },
+    "Recent backups": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son ehtiyat nüsxələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son yedekler"
+          }
+        }
+      }
+    },
+    "A backup is running now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndi ehtiyat nüsxə alınır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda yedek alınıyor"
+          }
+        }
+      }
+    },
+    "pgBackRest has no stanza configured on this server.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu serverdə pgBackRest üçün stanza qurulmayıb."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucuda pgBackRest için stanza yapılandırılmamış."
+          }
+        }
+      }
+    },
+    "Runs `pgbackrest info --output=json` on the server through this database's SSH login (Face ID first) and only reads the answer. With a user in \"Run as\" it runs `sudo -n -u <user> …`, which needs sudo without a password for that command. Nothing you type is run as shell text.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasının SSH girişi ilə (əvvəlcə Face ID) serverdə `pgbackrest info --output=json` işlədir və yalnız cavabı oxuyur. \"Kimin adından\" sahəsində istifadəçi varsa, `sudo -n -u <user> …` işlədir, bunun üçün həmin əmrə parolsuz sudo lazımdır. Yazdığınız heç nə shell mətni kimi icra olunmur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanının SSH girişiyle (önce Face ID) sunucuda `pgbackrest info --output=json` çalıştırır ve yalnızca cevabı okur. \"Çalıştıran kullanıcı\" alanında bir kullanıcı varsa `sudo -n -u <user> …` çalıştırır; bunun için o komuta parolasız sudo gerekir. Yazdığınız hiçbir şey shell metni olarak çalıştırılmaz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
