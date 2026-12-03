@@ -186,6 +186,7 @@ struct MissingBackend: Backend {
     func runMaintenance(_ plan: MaintenancePlan) async throws -> MaintenanceOutcome { throw gone }
     func roleCatalog() async throws -> PGRoleCatalog { throw gone }
     func roleAccess(_ role: String) async throws -> PGRoleAccess { throw gone }
+    func roleDependencies(_ role: String) async throws -> PGRoleDependencies { throw gone }
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome { throw gone }
     func metricSample() async throws -> MetricSample { throw gone }
     func runQuery(_ accepted: QueryCheck.Accepted, limits: QueryLimits) async throws -> QueryResult { throw gone }

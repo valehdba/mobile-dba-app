@@ -128,6 +128,10 @@ struct RoleDetailView: View {
                             .accessibilityIdentifier("roleGrant")
                         NavigationLink("Revoke privileges…") { PrivilegeBuilderView(target: target, catalog: current, role: roleName, revoking: true, onChanged: changed) }
                             .accessibilityIdentifier("roleRevoke")
+                        NavigationLink("Defaults for new tables…") { DefaultPrivilegeBuilderView(target: target, catalog: current, role: roleName, revoking: false, onChanged: changed) }
+                            .accessibilityIdentifier("roleDefaults")
+                        NavigationLink("Stop defaults for new tables…") { DefaultPrivilegeBuilderView(target: target, catalog: current, role: roleName, revoking: true, onChanged: changed) }
+                            .accessibilityIdentifier("roleDefaultsStop")
                         NavigationLink("Add to a role…") { MembershipBuilderView(target: target, catalog: current, member: roleName, removing: false, onChanged: changed) }
                             .accessibilityIdentifier("roleAddMember")
                         if !role.memberOf.isEmpty {
@@ -140,6 +144,8 @@ struct RoleDetailView: View {
                             NavigationLink(role.canLogin ? "Stop it logging in…" : "Let it log in…") { ApplyChangeView(target: target, plan: plan, onChanged: changed) }
                                 .accessibilityIdentifier("roleToggleLogin")
                         }
+                        NavigationLink { DropUserView(target: target, catalog: current, role: roleName, onChanged: changed) } label: { Text("Drop this user…").foregroundStyle(.red) }
+                            .accessibilityIdentifier("roleDrop")
                     }
                 } header: { Text("Changes") }
             }

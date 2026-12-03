@@ -297,3 +297,98 @@ struct NewUserView: View {
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.accessibilityIdentifier("newUserClose") } }
     }
 }
+
+/// F46: what tables made later get (ALTER DEFAULT PRIVILEGES), for one user.
+struct DefaultPrivilegeBuilderView: View {
+    let target: Target
+    let catalog: PGRoleCatalog
+    let role: String
+    let revoking: Bool
+    let onChanged: () -> Void
+
+    @State private var schema = ""
+    @State private var owner = ""
+    @State private var chosen: Set<RolePrivilege> = []
+
+    private var owners: [String] {
+        [catalog.me] + catalog.roles.filter { $0.name != catalog.me && !$0.isSystem && !$0.isPrivileged && $0.name != role }.map(\.name)
+    }
+    private var privs: [RolePrivilege] { RolePrivilege.allCases.filter { chosen.contains($0) && RoleObject.tablesInSchema("").allowed.contains($0) } }
+    private var result: Result<RolePlan, RoleAdmin.Refusal> {
+        RoleAdmin.plan(revoking ? .defaultRevoke(privs, inSchema: schema, owner: owner, from: role) : .defaultGrant(privs, inSchema: schema, owner: owner, to: role), catalog: catalog)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Schema", selection: $schema) { ForEach(catalog.schemas, id: \.self) { Text($0).tag($0) } }.accessibilityIdentifier("defSchema")
+                Picker("Tables created by", selection: $owner) { ForEach(owners, id: \.self) { Text($0 == catalog.me ? "\($0) (you)" : $0).tag($0) } }.accessibilityIdentifier("defOwner")
+            } header: { Text("Which new tables") } footer: {
+                Text("A default only applies to tables that the chosen user creates later. Tables that exist now are not changed.")
+            }
+            Section("Privileges") {
+                ForEach(RoleObject.tablesInSchema("").allowed, id: \.self) { p in
+                    Toggle(p.rawValue, isOn: Binding(get: { chosen.contains(p) }, set: { on in if on { chosen.insert(p) } else { chosen.remove(p) } }))
+                        .accessibilityIdentifier("defPriv-\(p.rawValue)")
+                }
+            }
+            Section {
+                switch result {
+                case let .success(plan):
+                    NavigationLink("Preview the change") { ApplyChangeView(target: target, plan: plan, onChanged: onChanged) }.accessibilityIdentifier("defPreview")
+                case let .failure(.why(text)):
+                    Text(text).font(.footnote).foregroundStyle(chosen.isEmpty ? Color.secondary : Color.red).accessibilityIdentifier("defProblem")
+                }
+            }
+        }
+        .navigationTitle(revoking ? "Stop defaults for \(role)" : "Defaults for \(role)")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if schema.isEmpty { schema = catalog.schemas.contains("public") ? "public" : (catalog.schemas.first ?? "") }
+            if owner.isEmpty { owner = catalog.me }
+        }
+    }
+}
+
+/// F46: drop a user. First what it owns and holds is read; only a user that owns nothing and holds nothing gets the confirm step.
+struct DropUserView: View {
+    @EnvironmentObject var settings: Settings
+    let target: Target
+    let catalog: PGRoleCatalog
+    let role: String
+    let onChanged: () -> Void
+
+    @State private var deps: PGRoleDependencies?
+    @State private var error: String?
+
+    private var backend: Backend { settings.backend(for: target) }
+
+    var body: some View {
+        Form {
+            Section {
+                if let deps {
+                    switch RoleAdmin.plan(.dropUser(role: role), catalog: catalog, dependencies: deps) {
+                    case let .success(plan):
+                        Label("\(role) owns nothing and holds nothing in this database, and has no open session.", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.footnote)
+                            .accessibilityIdentifier("dropClean")
+                        NavigationLink("Preview the drop…") { ApplyChangeView(target: target, plan: plan, onChanged: onChanged) }.accessibilityIdentifier("dropPreview")
+                    case let .failure(.why(text)):
+                        Label(text, systemImage: "hand.raised.fill").foregroundStyle(.red).font(.footnote).accessibilityIdentifier("dropRefused")
+                    }
+                } else if let error {
+                    Text(error).font(.footnote).foregroundStyle(.red)
+                } else { ProgressView() }
+            } header: { Text("Can \(role) be dropped?") } footer: {
+                Text("A user is dropped only when it owns no object and holds no privilege here. The phone never reassigns or throws away objects. Dropping cannot be undone.")
+            }
+        }
+        .navigationTitle("Drop \(role)")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    @MainActor private func load() async {
+        do { deps = try await backend.roleDependencies(role); error = nil }
+        catch { if !(error is CancellationError) { self.error = error.localizedDescription } }
+    }
+}

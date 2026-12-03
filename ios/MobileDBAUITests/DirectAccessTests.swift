@@ -1823,6 +1823,62 @@ final class DirectAccessTests: DirectUITestCase {
         shot("users-5-revoked")
     }
 
+    /// F46 (HOLD_ADMINUI, ADMIN_PORT; postgres / adminpw; the harness made ui_drop with nothing and ui_own with a table): a user that owns something is
+    /// refused with the reason; a clean one needs the typed words "drop ui_drop", then it is gone.
+    func testDroppingAUserNeedsItToBeEmptyAndTheTypedWords() throws {
+        guard env["HOLD_ADMINUI"] != nil, env["DROP_FIXTURE"] != nil, let port = env["ADMIN_PORT"] else { throw XCTSkip("HOLD_ADMINUI / ADMIN_PORT / DROP_FIXTURE not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Drop PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "adminpw")
+        let toggle = app.switches["dbAllowAdminToggle"]
+        for _ in 0 ..< 5 where !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Drop PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Drop PG"].tap()
+        tapTool("usersButton")
+        func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        func scrollTo(_ id: String) { for _ in 0 ..< 10 where !any(id).isHittable { app.swipeUp() } }
+
+        require(any("roleRow-ui_own"), 20, "the user list did not load")
+        any("roleRow-ui_own").tap()
+        scrollTo("roleDrop"); require(any("roleDrop"), 10, "no drop button")
+        any("roleDrop").tap()
+        require(any("dropRefused"), 20, "a user that owns a table must be refused")
+        XCTAssertTrue(any("dropRefused").label.contains("owns 1 object") && any("dropRefused").label.contains("ui_own_t"), any("dropRefused").label)
+        XCTAssertFalse(any("dropPreview").exists)
+        shot("drop-0-refused")
+        back(); back()
+
+        require(any("roleRow-ui_drop"), 10, "the clean user is missing")
+        any("roleRow-ui_drop").tap()
+        scrollTo("roleDefaults"); require(any("roleDefaults"), 10, "no defaults button")
+        scrollTo("roleDrop"); any("roleDrop").tap()
+        require(any("dropClean"), 20, "a clean user should be offered for dropping")
+        shot("drop-1-clean")
+        any("dropPreview").tap()
+        require(any("changeScript"), 10, "no preview")
+        XCTAssertTrue(any("changeScript").label.contains("DROP ROLE \"ui_drop\""), any("changeScript").label)
+        scrollTo("changeConfirmField")
+        let field = app.textFields["changeConfirmField"]
+        Thread.sleep(forTimeInterval: 0.7)
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        XCTAssertTrue(field.placeholderValue == "drop ui_drop", "the field asks for the words, not only the name")
+        field.typeText("drop ui_drop"); dismissKeyboard()
+        scrollTo("changeApply")
+        XCTAssertTrue(app.buttons["changeApply"].isEnabled, "typing the words arms the button")
+        app.buttons["changeApply"].tap()
+        require(any("changeMessage"), 20, "no result")
+        scrollTo("changeCheckOK")
+        require(any("changeCheckOK"), 10, "no read-back")
+        shot("drop-2-done")
+    }
+
     /// F31 against a real PostgreSQL (HOLD_SPACEUI, SPACE_PORT): the Space card, driven by five days of growth the debug hook puts in (1 GiB a day from
     /// 20 GiB). Without a space limit the card gives the pace and asks for one; with 35 GiB set aside the forecast says about 10 days and the dot is orange.
     func testSpaceForecastShowsInHistoryAndTurnsTheDotOrange() throws {

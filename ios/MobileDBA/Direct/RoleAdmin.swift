@@ -12,7 +12,8 @@ import PostgresNIO
 //  * the password is turned into a SCRAM-SHA-256 verifier ON THE PHONE, so the clear text never reaches the server, its logs or `pg_stat_statements`;
 //  * a typed confirmation, then Face ID, then ONE transaction (all statements or none), with a dry run that rolls back;
 //  * what it will not do at all: touch a superuser, a `pg_*` role or the user the phone connects as; create a superuser or any user with special
-//    attributes; make anyone a member of a role that could be used to become a superuser; drop anything.
+//    attributes; make anyone a member of a role that could be used to become a superuser; drop anything but a user that owns nothing and holds
+//    nothing (F46: and then only with the typed words "drop <name>" and Face ID; never REASSIGN or DROP OWNED).
 // Afterwards, inside the same transaction and before it is committed, the effective privilege is read back, so a revoke that PUBLIC or another role
 // still allows is reported as such instead of "done".
 
@@ -60,6 +61,16 @@ struct PGRoleAccess: Equatable, Sendable {
     let schemas: [PGSchemaAccess]
 }
 
+/// F46: what a user still owns or holds in this database, and its open sessions. A user that owns nothing and holds nothing can be dropped without throwing
+/// anything away; anything else is refused with the list.
+struct PGRoleDependencies: Equatable, Sendable {
+    let role: String
+    let owned: Int
+    let ownedSamples: [String]
+    let privileges: Int
+    let sessions: Int
+}
+
 // MARK: - What can be asked for
 
 enum RolePrivilege: String, CaseIterable, Sendable {
@@ -89,6 +100,11 @@ enum RoleChange: Equatable, Sendable {
     case revoke([RolePrivilege], on: RoleObject, from: String)
     case grantRole(String, to: String)
     case revokeRole(String, from: String)
+    /// F46: what tables made LATER by `owner` in a schema give to a role (ALTER DEFAULT PRIVILEGES). Existing tables are not touched.
+    case defaultGrant([RolePrivilege], inSchema: String, owner: String, to: String)
+    case defaultRevoke([RolePrivilege], inSchema: String, owner: String, from: String)
+    /// F46: drop a user that owns nothing and holds nothing here (checked first, see `PGRoleDependencies`).
+    case dropUser(role: String)
 
     /// The role this change is about: the word the user types to confirm.
     var subject: String {
@@ -100,6 +116,9 @@ enum RoleChange: Equatable, Sendable {
         case let .revoke(_, _, from): return from
         case let .grantRole(_, to): return to
         case let .revokeRole(_, from): return from
+        case let .defaultGrant(_, _, _, to): return to
+        case let .defaultRevoke(_, _, _, from): return from
+        case let .dropUser(role): return role
         }
     }
 }
@@ -220,7 +239,7 @@ enum RoleAdmin {
     enum Refusal: Error, Equatable { case why(String) }
 
     /// Turns a change into exact SQL and the checks that read the result back, or says why not. `password` is only for `createUser` and `setPassword`.
-    static func plan(_ change: RoleChange, catalog: PGRoleCatalog, password: String? = nil, now: Date = Date()) -> Result<RolePlan, Refusal> {
+    static func plan(_ change: RoleChange, catalog: PGRoleCatalog, password: String? = nil, now: Date = Date(), dependencies: PGRoleDependencies? = nil) -> Result<RolePlan, Refusal> {
         func refuse(_ why: String) -> Result<RolePlan, Refusal> { .failure(.why(why)) }
         func find(_ name: String) -> PGRole? { catalog.roles.first { $0.name == name } }
 
@@ -297,6 +316,23 @@ enum RoleAdmin {
             RoleCheck(label: "\(role) can log in",
                       sql: "SELECT (CASE WHEN rolcanlogin THEN 1 ELSE 0 END)::int AS allowed, 1::int AS total FROM pg_roles WHERE rolname = \(quoteLiteral(role))",
                       expectAllowed: expectAllowed)
+        }
+        func defaultProblem(_ privs: [RolePrivilege], _ schema: String, _ owner: String) -> String? {
+            if privs.isEmpty { return "Pick at least one privilege." }
+            if let bad = privs.first(where: { !RoleObject.tablesInSchema("").allowed.contains($0) }) { return "\(bad.rawValue) does not apply to tables." }
+            if !catalog.schemas.contains(schema) { return "There is no schema named \"\(schema)\"." }
+            if owner != catalog.me {
+                guard let o = find(owner) else { return "There is no user named \"\(owner)\"." }
+                if o.isSystem || o.superuser || o.createRole { return "\"\(owner)\" is not a user this app sets defaults for." }
+            }
+            return nil
+        }
+        func defaultCheck(_ role: String, _ p: RolePrivilege, _ schema: String, _ owner: String, expectAllowed: Bool) -> RoleCheck {
+            RoleCheck(label: "\(role) gets \(p.rawValue) on new tables of \(owner) in \(schema)", sql: """
+            SELECT LEAST(1, count(*))::int AS allowed, 1::int AS total FROM pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+             WHERE d.defaclrole = (SELECT oid FROM pg_roles WHERE rolname = \(quoteLiteral(owner))) AND d.defaclnamespace = (SELECT oid FROM pg_namespace WHERE nspname = \(quoteLiteral(schema)))
+               AND d.defaclobjtype = 'r' AND a.grantee = (SELECT oid FROM pg_roles WHERE rolname = \(quoteLiteral(role))) AND a.privilege_type = '\(p.rawValue)'
+            """, expectAllowed: expectAllowed)
         }
         func st(_ s: String) -> RoleStatement { RoleStatement(display: s, sql: s) }
         func list(_ privs: [RolePrivilege]) -> String {
@@ -394,6 +430,40 @@ enum RoleAdmin {
                                      statements: [st("REVOKE \(quoteIdent(role)) FROM \(quoteIdent(from))")],
                                      checks: [membershipCheck(from, role, expectAllowed: false)],
                                      warnings: ["Membership that comes through another role stays; the result says so."]))
+
+        case let .defaultGrant(privs, schema, owner, to):
+            if let p = target(to) { return refuse(p) }
+            if let p = defaultProblem(privs, schema, owner) { return refuse(p) }
+            return .success(RolePlan(title: "Default \(list(privs)) on new tables for \(to)", confirmWord: to,
+                                     statements: [st("ALTER DEFAULT PRIVILEGES FOR ROLE \(quoteIdent(owner)) IN SCHEMA \(quoteIdent(schema)) GRANT \(list(privs)) ON TABLES TO \(quoteIdent(to))")],
+                                     checks: privs.map { defaultCheck(to, $0, schema, owner, expectAllowed: true) },
+                                     warnings: ["Applies to tables that \(owner) creates in schema \(schema) from now on. Tables that exist now are not changed: use \"Grant privileges\" for those.",
+                                                "Tables created by any other user are not covered."]))
+
+        case let .defaultRevoke(privs, schema, owner, from):
+            if let p = target(from) { return refuse(p) }
+            if let p = defaultProblem(privs, schema, owner) { return refuse(p) }
+            return .success(RolePlan(title: "Stop default \(list(privs)) on new tables for \(from)", confirmWord: from,
+                                     statements: [st("ALTER DEFAULT PRIVILEGES FOR ROLE \(quoteIdent(owner)) IN SCHEMA \(quoteIdent(schema)) REVOKE \(list(privs)) ON TABLES FROM \(quoteIdent(from))")],
+                                     checks: privs.map { defaultCheck(from, $0, schema, owner, expectAllowed: false) },
+                                     warnings: ["Only the default for tables \(owner) creates in schema \(schema) from now on. What \(from) may already do on existing tables stays."]))
+
+        case let .dropUser(role):
+            if let p = target(role) { return refuse(p) }
+            guard let d = dependencies, d.role == role else { return refuse("What \"\(role)\" owns could not be checked, so it is not dropped.") }
+            if d.sessions > 0 { return refuse("\"\(role)\" has \(d.sessions) open session\(d.sessions == 1 ? "" : "s"). End them from the Sessions screen first.") }
+            if d.owned > 0 {
+                return refuse("\"\(role)\" owns \(d.owned) object\(d.owned == 1 ? "" : "s") here" + (d.ownedSamples.isEmpty ? "" : " (\(d.ownedSamples.joined(separator: ", "))\(d.owned > d.ownedSamples.count ? ", …" : ""))")
+                              + ". Dropping the user would have to throw them away or hand them over: do that yourself first (REASSIGN OWNED), the phone never does.")
+            }
+            if d.privileges > 0 { return refuse("\"\(role)\" still has privileges on \(d.privileges) object\(d.privileges == 1 ? "" : "s") here. Revoke them first (Revoke privileges).") }
+            var warnings = ["This cannot be undone. The user and its password are gone; recreating it makes a new user.",
+                            "PostgreSQL checks the other databases of this server too: if \"\(role)\" owns or holds anything there, it refuses and nothing changes."]
+            if let r = find(role), !r.members.isEmpty { warnings.append("\(r.members.joined(separator: ", ")) belong to \"\(role)\" and lose that membership.") }
+            return .success(RolePlan(title: "Drop user \(role)", confirmWord: "drop \(role)",
+                                     statements: [st("DROP ROLE \(quoteIdent(role))")],
+                                     checks: [RoleCheck(label: "\(role) exists", sql: "SELECT count(*)::int AS allowed, 1::int AS total FROM pg_roles WHERE rolname = \(quoteLiteral(role))", expectAllowed: false)],
+                                     warnings: warnings))
         }
     }
 
@@ -435,6 +505,38 @@ extension PostgresDirect {
 
     static func roleCatalog(_ db: DirectDatabase, password: String) async throws -> PGRoleCatalog {
         try await withConnection(db, password: password) { try await roleCatalog(on: $0) }
+    }
+
+    /// What `role` owns or holds in this database. `pg_shdepend` is the exact answer but only a superuser may read it: without that, the objects that
+    /// can be seen in the catalogs are counted (relations, functions, schemas, types) and PostgreSQL's own DROP ROLE is the final check.
+    static func roleDependencies(_ db: DirectDatabase, password: String, role name: String) async throws -> PGRoleDependencies {
+        try await withConnection(db, password: password) { conn in
+            let r = RoleAdmin.quoteLiteral(name)
+            guard try await rows(conn, "SELECT 1 FROM pg_roles WHERE rolname = \(r)").first != nil else { throw BackendError.invalid("There is no user named \"\(name)\".") }
+            let sessions = (try? await rows(conn, "SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = \(r)").first?["n"].decode(Int.self)) ?? 0
+            var owned = 0, privileges = 0
+            var samples: [String] = []
+            if let row = try? await rows(conn, """
+               SELECT (count(*) FILTER (WHERE deptype = 'o'))::int AS o, (count(*) FILTER (WHERE deptype = 'a'))::int AS a
+                 FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = (SELECT oid FROM pg_roles WHERE rolname = \(r))
+                  AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+               """).first {
+                owned = (try? row["o"].decode(Int.self)) ?? 0; privileges = (try? row["a"].decode(Int.self)) ?? 0
+            } else if let row = try? await rows(conn, """
+               SELECT (SELECT count(*) FROM pg_class WHERE relowner = o.oid) + (SELECT count(*) FROM pg_proc WHERE proowner = o.oid)
+                    + (SELECT count(*) FROM pg_namespace WHERE nspowner = o.oid) + (SELECT count(*) FROM pg_database WHERE datdba = o.oid) AS n
+                 FROM pg_roles o WHERE o.rolname = \(r)
+               """).first {
+                owned = Int((try? row["n"].decode(Int64.self)) ?? 0)
+            }
+            if owned > 0, let rows = try? await rows(conn, """
+               SELECT n.nspname || '.' || c.relname AS o FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE c.relowner = (SELECT oid FROM pg_roles WHERE rolname = \(r)) AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f') ORDER BY 1 LIMIT 3
+               """) {
+                samples = rows.compactMap { try? $0["o"].decode(String.self) }
+            }
+            return PGRoleDependencies(role: name, owned: owned, ownedSamples: samples, privileges: privileges, sessions: sessions)
+        }
     }
 
     /// What `name` may do in this database right now (effective: through PUBLIC and through the roles it belongs to).

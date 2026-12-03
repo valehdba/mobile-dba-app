@@ -49,6 +49,7 @@ protocol Backend: Sendable {
     /// F30: users and permissions (PostgreSQL only, and only when the database allows it).
     func roleCatalog() async throws -> PGRoleCatalog
     func roleAccess(_ role: String) async throws -> PGRoleAccess
+    func roleDependencies(_ role: String) async throws -> PGRoleDependencies
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome
     /// F27: the quiet failures (PostgreSQL only).
     func risks() async throws -> RiskReport
@@ -199,6 +200,11 @@ struct DirectBackend: Backend {
     func roleAccess(_ role: String) async throws -> PGRoleAccess {
         try adminGate()
         return try await guarded(seconds: 40) { try await PostgresDirect.roleAccess(self.db, password: self.password, role: role) }
+    }
+
+    func roleDependencies(_ role: String) async throws -> PGRoleDependencies {
+        try adminGate()
+        return try await guarded(seconds: 40) { try await PostgresDirect.roleDependencies(self.db, password: self.password, role: role) }
     }
 
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome {

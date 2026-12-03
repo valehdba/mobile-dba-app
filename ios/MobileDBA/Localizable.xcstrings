@@ -10256,6 +10256,134 @@
           }
         }
       }
+    },
+    "Defaults for new tables…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni cədvəllər üçün defaultlar…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni tablolar için varsayılanlar…"
+          }
+        }
+      }
+    },
+    "Stop defaults for new tables…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni cədvəllər üçün defaultları dayandır…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni tablolar için varsayılanları durdur…"
+          }
+        }
+      }
+    },
+    "Drop this user…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçini sil…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcıyı sil…"
+          }
+        }
+      }
+    },
+    "Which new tables": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hansı yeni cədvəllər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangi yeni tablolar"
+          }
+        }
+      }
+    },
+    "Tables created by": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəlləri yaradan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabloları oluşturan"
+          }
+        }
+      }
+    },
+    "Preview the drop…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silinməyə önbaxış…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silme önizlemesi…"
+          }
+        }
+      }
+    },
+    "A default only applies to tables that the chosen user creates later. Tables that exist now are not changed.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default yalnız seçilmiş istifadəçinin sonradan yaradacağı cədvəllərə aiddir. Mövcud cədvəllər dəyişmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan yalnızca seçilen kullanıcının sonradan oluşturacağı tablolar için geçerlidir. Mevcut tablolar değişmez."
+          }
+        }
+      }
+    },
+    "A user is dropped only when it owns no object and holds no privilege here. The phone never reassigns or throws away objects. Dropping cannot be undone.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadəçi yalnız burada heç bir obyektə sahib olmadıqda və heç bir imtiyazı olmadıqda silinir. Telefon obyektləri heç vaxt başqasına verməz və ya atmaz. Silmə geri qaytarıla bilməz."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı yalnızca burada hiçbir nesneye sahip değilse ve hiçbir ayrıcalığı yoksa silinir. Telefon nesneleri asla devretmez veya atmaz. Silme geri alınamaz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
