@@ -12,7 +12,7 @@ extension DatabaseTool {
     var group: ToolGroup {
         switch self {
         case .health, .risks, .history, .changes, .progress, .log, .waitEvents, .connections: return .monitor
-        case .topSql, .queryChanges, .indexes, .wal, .config, .databases: return .performance
+        case .topSql, .queryChanges, .indexes, .wal, .io, .config, .databases: return .performance
         case .autovacuum, .xmin, .bloat, .partitions, .sequences, .maintenance, .extensions, .tablespaces: return .storage
         case .replication, .logical, .backups: return .replication
         case .security, .access, .users: return .security

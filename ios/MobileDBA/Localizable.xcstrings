@@ -11792,6 +11792,54 @@
           }
         }
       }
+    },
+    "I/O": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş/çıxış"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "G/Ç"
+          }
+        }
+      }
+    },
+    "Backends are not doing the writing": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyalar yazmanı özləri etmir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumlar yazma işini kendileri yapmıyor"
+          }
+        }
+      }
+    },
+    "By kind of process": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proses növünə görə"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem türüne göre"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
