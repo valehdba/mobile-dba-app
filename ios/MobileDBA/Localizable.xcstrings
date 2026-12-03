@@ -12400,6 +12400,38 @@
           }
         }
       }
+    },
+    "WAL archive backlog": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL arxiv yığılması"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL arşiv birikimi"
+          }
+        }
+      }
+    },
+    "not archiving here": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "burada arxivləşdirmə yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "burada arşivleme yok"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

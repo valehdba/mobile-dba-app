@@ -17,6 +17,17 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(PostgresRisks.assess(r).isEmpty)
     }
 
+    // MARK: archive backlog (F70)
+
+    func testAnArchiveBacklogIsAWarningThenCritical() {
+        XCTAssertTrue(texts(PGRisks(archiveBacklogSegments: 3)).isEmpty, "a few segments are normal"); XCTAssertTrue(texts(PGRisks(archiveBacklogSegments: nil)).isEmpty)
+        let w = PostgresRisks.assess(PGRisks(archiveBacklogSegments: 40))
+        XCTAssertEqual(w.first?.severity, .warning); XCTAssertTrue(w[0].text.contains("40 WAL segments (640.0 MiB)"), w[0].text)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(archiveBacklogSegments: 300)).first?.severity, .critical)
+        var big = PGRisks(archiveBacklogSegments: 20); big.walSegmentBytes = 1_073_741_824
+        XCTAssertTrue(texts(big)[0].contains("20.0 GiB"), "the segment size of the server is used")
+    }
+
     // MARK: standby state (F69)
 
     func testAPausedReplayAndAStandbyThatIsNotStreamingAreWarnings() {

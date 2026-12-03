@@ -42,6 +42,7 @@ struct RisksView: View {
                         let kept = s.compactMap(\.retainedBytes).max()
                         return "\(s.count)" + (kept.map { " · most WAL kept back: \(formatBytes($0))" } ?? "")
                     }, id: "riskSlots")
+                    line("WAL archive backlog", report.risks.archiveBacklogSegments.map { $0 == 0 ? "none" : "\($0) segments" } ?? "not archiving here", id: "riskArchiveBacklog")
                     line("Passwords expiring or just expired", report.risks.expiringRoles.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskExpiring")
                     line("Autovacuum switched off for tables", report.risks.autovacuumOff.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskAutovacuumOff")
                     line("Prepared transactions", report.risks.preparedCount == 0 ? "none" : "\(report.risks.preparedCount) · oldest \(OracleHealth.duration(report.risks.oldestPreparedSeconds ?? 0))", id: "riskPrepared")

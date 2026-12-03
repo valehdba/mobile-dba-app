@@ -38,6 +38,8 @@ struct PGRisks: Equatable, Sendable {
     var oldestPreparedSeconds: Double?        // F62: the oldest prepared transaction (nil: none, or not checked)
     var preparedCount = 0
     var autovacuumOff: [String]?              // F65: tables with autovacuum switched off for them (nil: not checked)
+    var archiveBacklogSegments: Int64?        // F70: WAL segments written but not yet archived (nil: archiving is off, this is a standby, or not checked)
+    var walSegmentBytes: Int64 = 16_777_216
     var replayPaused: Bool?                   // F69: a standby whose WAL replay is paused (nil: not a standby, or not checked)
     var notStreaming: Bool?                   // F69: a standby that has a primary configured but is not connected to it (nil: not known)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
@@ -91,6 +93,11 @@ enum PostgresRisks {
             }
         }
 
+        if let n = r.archiveBacklogSegments, n >= 20 {
+            let size = formatBytes(n * r.walSegmentBytes)
+            out.append(HealthIssue(severity: n >= 200 ? .critical : .warning,
+                                   text: "\(n.formatted()) WAL segments (\(size)) are waiting to be archived: archiving is slower than the server writes (or has stopped), and until it catches up pg_wal keeps all of them and a restore can only reach back to the last archived one."))
+        }
         if r.replayPaused == true {
             out.append(HealthIssue(severity: .warning, text: "WAL replay is paused on this standby: it applies no changes and falls further behind every second, and its primary has to keep the WAL for it. Resume with SELECT pg_wal_replay_resume(); unless the pause is on purpose."))
         }
@@ -147,6 +154,17 @@ enum PostgresRisks {
      WHERE last_value IS NOT NULL AND NOT cycle
      ORDER BY used DESC NULLS LAST
      LIMIT 5
+    """
+
+    /// Segments between the last archived WAL file and the one being written. A WAL file name is 8 hex digits of timeline, 8 of "log" and 8 of segment: a log holds
+    /// 4 GiB / wal_segment_size segments. NULL when archiving is off, nothing was archived yet, or this is a standby.
+    static let archiveBacklogSQL = """
+    WITH s AS (SELECT setting::bigint AS seg FROM pg_settings WHERE name = 'wal_segment_size')
+    SELECT s.seg AS seg,
+           CASE WHEN current_setting('archive_mode') IN ('on', 'always') AND NOT pg_is_in_recovery() AND a.last_archived_wal IS NOT NULL AND a.last_archived_wal ~ '^[0-9A-F]{24}$' THEN
+                (('x' || substr(pg_walfile_name(pg_current_wal_lsn()), 9, 8))::bit(32)::bigint * (4294967296 / s.seg) + ('x' || substr(pg_walfile_name(pg_current_wal_lsn()), 17, 8))::bit(32)::bigint)
+              - (('x' || substr(a.last_archived_wal, 9, 8))::bit(32)::bigint * (4294967296 / s.seg) + ('x' || substr(a.last_archived_wal, 17, 8))::bit(32)::bigint) END AS backlog
+      FROM s, pg_stat_archiver a
     """
 
     /// Login roles whose password expires within 14 days or expired within the last 30 (older ones were left to expire on purpose).
@@ -222,6 +240,11 @@ enum PostgresRisks {
         if let row = (try? await PostgresDirect.rows(conn, lagSQL))?.first {
             r.replicaLagSeconds = (try? row["lag"].decode(Double?.self)) ?? nil
             r.isStandby = (try? row["standby"].decode(Bool.self)) ?? false
+        }
+        // F70: how far archiving is behind (the archiver may be "working" and still lose the race against a busy server)
+        if !r.isStandby, let row = (try? await PostgresDirect.rows(conn, archiveBacklogSQL))?.first {
+            r.archiveBacklogSegments = (try? row["backlog"].decode(Int64?.self)) ?? nil
+            if let size = (try? row["seg"].decode(Int64?.self)) ?? nil, size > 0 { r.walSegmentBytes = size }
         }
         if r.isStandby {
             r.replayPaused = (try? await PostgresDirect.rows(conn, "SELECT pg_is_wal_replay_paused() AS p WHERE pg_is_in_recovery()").first?["p"].decode(Bool.self)) ?? nil
