@@ -15,11 +15,23 @@ struct MetricSample: Codable, Equatable, Sendable {
     var sizeWholeServer: Bool?   // false: only the database the phone connects to could be sized
     var walBytes: Int64?         // F41: the WAL position in bytes (it only grows): the change between two samples is the WAL written
     var xidAge: Int64?           // F37: the oldest transaction ID age of any database (age(datfrozenxid)); goes to the 60-day series
+    var deadlocks: Int64?        // F68: the cumulative deadlock counter of all databases: the change between two samples is the deadlocks that happened
 
-    private enum CodingKeys: String, CodingKey { case time = "t", connections = "c", maxConnections = "m", waiting = "w", cacheHits = "h", cacheReads = "r", sizeBytes = "b", sizeWholeServer = "a", xidAge = "x", walBytes = "l" }
+    private enum CodingKeys: String, CodingKey { case time = "t", connections = "c", maxConnections = "m", waiting = "w", cacheHits = "h", cacheReads = "r", sizeBytes = "b", sizeWholeServer = "a", xidAge = "x", walBytes = "l", deadlocks = "k" }
 }
 
 enum History {
+    /// F68: deadlocks that happened between the first and the last sample (the counter only grows; a drop means the server or its statistics were reset, and what
+    /// the counter then shows counts as new). Samples without the counter are skipped.
+    static func deadlocks(in samples: [MetricSample]) -> Int64 {
+        var total: Int64 = 0, previous: Int64?
+        for v in samples.compactMap(\.deadlocks) {
+            if let p = previous { total += v >= p ? v - p : v }
+            previous = v
+        }
+        return total
+    }
+
     static let window: TimeInterval = 24 * 3600          // how long samples are kept
     static let maxSamples = 1_500                        // per database: a day at one a minute, with room
     static let minSpacing: TimeInterval = 50             // a sample closer than this to the last one is not kept
@@ -214,6 +226,11 @@ final class HistoryStore: ObservableObject {
         guard db.kind == .postgres, case .checked = status.kind else { return status }
         var extra: [HealthIssue] = db.limits.spaceGiB > 0 ? SpaceForecast.issues(forecast(db, now: now), limits: db.limits) : []
         extra += XIDForecast.issues(xidForecast(db, now: now), limits: db.limits)          // F37
+        let dl = History.deadlocks(in: samples(db.id).filter { now.timeIntervalSince($0.time) <= History.window })          // F68
+        if dl > 0 {
+            extra.append(HealthIssue(severity: dl >= 20 ? .critical : .warning,
+                                     text: "\(dl) deadlock\(dl == 1 ? "" : "s") in the last 24 hours: two sessions waited for each other and one was cancelled. The server log has the statements (Databases shows the total)."))
+        }
         guard !extra.isEmpty else { return status }
         var s = status
         s.issues = (s.issues + extra).sorted { $0.severity > $1.severity }
