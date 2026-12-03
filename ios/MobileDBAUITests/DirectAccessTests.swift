@@ -1238,6 +1238,27 @@ final class DirectAccessTests: DirectUITestCase {
         shot("bloat-0-list")
     }
 
+    /// F51 (HOLD_LOGICALUI, LOGICAL_SUB_PORT; the harness made subscription lg_ui on this server, replicating public.lg_ui_t from a publisher).
+    func testLogicalReplicationShowsTheSubscription() throws {
+        guard env["HOLD_LOGICALUI"] != nil, let port = env["LOGICAL_SUB_PORT"] else { throw XCTSkip("HOLD_LOGICALUI / LOGICAL_SUB_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Logical PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Logical PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Logical PG"].tap()
+        tapTool("logicalButton")
+        require(any("logicalSub-lg_ui"), 30, "the subscription is not listed")
+        XCTAssertTrue(any("logicalSub-lg_ui").label.contains("tables ready: 1 of 1"), any("logicalSub-lg_ui").label)
+        XCTAssertFalse(any("logicalSub-lg_ui").label.contains("topsecret"), "the password must never be shown")
+        require(any("logicalOK"), 5, "a healthy subscription has no findings")
+        shot("logical-0-subscription")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

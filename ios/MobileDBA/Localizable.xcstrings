@@ -11104,6 +11104,118 @@
           }
         }
       }
+    },
+    "Logical replication": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məntiqi replikasiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantıksal replikasyon"
+          }
+        }
+      }
+    },
+    "No logical replication in this database": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasında məntiqi replikasiya yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanında mantıksal replikasyon yok"
+          }
+        }
+      }
+    },
+    "Logical replication looks healthy": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məntiqi replikasiya sağlam görünür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantıksal replikasyon sağlıklı görünüyor"
+          }
+        }
+      }
+    },
+    "Subscriptions (this database follows)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abunəliklər (bu baza izləyir)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonelikler (bu veritabanı takip eder)"
+          }
+        }
+      }
+    },
+    "Publications (this database offers)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nəşrlər (bu baza təqdim edir)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayınlar (bu veritabanı sunar)"
+          }
+        }
+      }
+    },
+    "Logical slots": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məntiqi slotlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantıksal slotlar"
+          }
+        }
+      }
+    },
+    "This is a standby: slot positions are not measured here.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu standby-dır: slot mövqeləri burada ölçülmür."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir standby: slot konumları burada ölçülmez."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

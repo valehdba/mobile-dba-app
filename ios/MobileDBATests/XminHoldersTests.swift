@@ -70,12 +70,17 @@ final class XminHoldersTests: XCTestCase {
         XCTAssertFalse(after.holders.contains { $0.kind == .backend && $0.idleInTransaction }, "closed: gone from the list")
     }
 
+    override func tearDown() async throws {
+        guard env["HOLD_XMIN"] != nil, let d = try? database() else { return }
+        try? await PostgresDirect.withConnection(d, password: "x") { c in _ = try await PostgresDirect.rows(c, "ROLLBACK PREPARED 'xmin_t''1'") }
+        try? await PostgresDirect.withConnection(d, password: "x") { c in _ = try await PostgresDirect.rows(c, "DROP ROLE IF EXISTS xmin_plain") }
+    }
+
     func testAPlainUserIsToldItSeesLess() async throws {
         let d = try database()
         try await PostgresDirect.withConnection(d, password: "x") { c in
             _ = try? await PostgresDirect.rows(c, "DROP ROLE IF EXISTS xmin_plain"); _ = try await PostgresDirect.rows(c, "CREATE ROLE xmin_plain LOGIN")
         }
-        defer { Task { try? await PostgresDirect.withConnection(d, password: "x") { c in _ = try await PostgresDirect.rows(c, "DROP ROLE IF EXISTS xmin_plain") } } }
         var plain = d; plain.username = "xmin_plain"
         let r = try await DirectBackend(db: plain, password: "x").xminReport()
         XCTAssertTrue(r.limited)
@@ -88,7 +93,6 @@ final class XminHoldersTests: XCTestCase {
         try await PostgresDirect.withConnection(d, password: "x") { c in
             _ = try await PostgresDirect.rows(c, "BEGIN"); _ = try await PostgresDirect.rows(c, "SELECT txid_current()"); _ = try await PostgresDirect.rows(c, "PREPARE TRANSACTION 'xmin_t''1'")
         }
-        defer { Task { try? await PostgresDirect.withConnection(d, password: "x") { c in _ = try await PostgresDirect.rows(c, "ROLLBACK PREPARED 'xmin_t''1'") } } }
         let r = try await DirectBackend(db: d, password: "x").xminReport()
         let p = try XCTUnwrap(r.holders.first { $0.kind == .prepared })
         XCTAssertEqual(p.statement, "ROLLBACK PREPARED 'xmin_t''1';", "the gid is quoted")
