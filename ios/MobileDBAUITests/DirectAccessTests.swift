@@ -1195,6 +1195,29 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker), "the first command was only ever put in the terminal")
     }
 
+    /// F49 (HOLD_XMINUI, XMIN_PORT; a server with max_prepared_transactions > 0 where the harness has a session with an open transaction and a prepared
+    /// transaction 'ui_prep'): both are listed, the prepared one with its ROLLBACK PREPARED statement to copy.
+    func testWhatHoldsVacuumBackListsAnOpenTransactionAndAPreparedOne() throws {
+        guard env["HOLD_XMINUI"] != nil, let port = env["XMIN_PORT"] else { throw XCTSkip("HOLD_XMINUI / XMIN_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Xmin PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Xmin PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Xmin PG"].tap()
+        tapTool("xminButton")
+        require(any("xminHolder-backend"), 30, "the open transaction is not listed")
+        require(any("xminHolder-prepared"), 10, "the prepared transaction is not listed")
+        for _ in 0 ..< 6 where !any("xminCopy").exists { app.swipeUp() }
+        require(any("xminCopy"), 5, "no statement to copy")
+        XCTAssertTrue(any("xminCopy").label.contains("ROLLBACK PREPARED 'ui_prep';"), any("xminCopy").label)
+        shot("xmin-0-holders")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

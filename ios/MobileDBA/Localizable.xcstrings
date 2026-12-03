@@ -10928,6 +10928,102 @@
           }
         }
       }
+    },
+    "What holds vacuum back": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum-u nə saxlayır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum'u ne tutuyor"
+          }
+        }
+      }
+    },
+    "Nothing is holding vacuum back": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum-u heç nə saxlamır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum'u tutan bir şey yok"
+          }
+        }
+      }
+    },
+    "What holds a horizon": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hansı üfüqü saxlayır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangi ufku tutuyor"
+          }
+        }
+      }
+    },
+    "No open transaction, prepared transaction, slot or standby holds a horizon.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir açıq tranzaksiya, hazırlanmış tranzaksiya, slot və ya standby üfüqü saxlamır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir açık işlem, hazırlanmış işlem, slot veya standby bir ufku tutmuyor."
+          }
+        }
+      }
+    },
+    "This user cannot see other users' sessions, so old transactions of other users may be missing. Connect as a user with pg_read_all_stats to see them all.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçi başqalarının sessiyalarını görə bilmir, ona görə başqa istifadəçilərin köhnə tranzaksiyaları siyahıda olmaya bilər. Hamısını görmək üçün pg_read_all_stats olan istifadəçi ilə qoşulun."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcı başkalarının oturumlarını göremez; bu yüzden diğer kullanıcıların eski işlemleri listede olmayabilir. Hepsini görmek için pg_read_all_stats yetkili bir kullanıcıyla bağlanın."
+          }
+        }
+      }
+    },
+    "Sorted by how many transactions old the horizon is. Vacuum cannot remove a dead row, or freeze a table, past the oldest of these. A prepared transaction can only be ended with COMMIT PREPARED or ROLLBACK PREPARED: the statement is shown to copy, never run from here. End a session from Sessions, and drop an unused slot from Risks.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üfüqün neçə tranzaksiya köhnə olduğuna görə sıralanıb. Vacuum bunların ən köhnəsindən o yana ölü sətri silə və ya cədvəli dondura bilməz. Hazırlanmış tranzaksiya yalnız COMMIT PREPARED və ya ROLLBACK PREPARED ilə bitirilir: ifadə kopyalamaq üçün göstərilir, buradan heç vaxt icra olunmur. Sessiyanı Sessiyalar bölməsindən bitirin, istifadə olunmayan slotu Risklər bölməsindən silin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufkun kaç işlem eski olduğuna göre sıralanır. Vacuum bunların en eskisinin ötesinde ölü satırı silemez veya tabloyu donduramaz. Hazırlanmış işlem yalnızca COMMIT PREPARED veya ROLLBACK PREPARED ile bitirilir: ifade kopyalamak için gösterilir, buradan asla çalıştırılmaz. Oturumu Oturumlar'dan sonlandırın, kullanılmayan slotu Riskler'den silin."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -177,6 +177,7 @@ struct MissingBackend: Backend {
     func walReport() async throws -> WalReport { throw gone }
     func extensionReport() async throws -> ExtensionReport { throw gone }
     func tableDetail(schema: String, table: String) async throws -> PGTableDetail { throw gone }
+    func xminReport() async throws -> XminReport { throw gone }
     func querySnapshot() async throws -> QuerySnapshot { throw gone }
     func fleetInfo() async -> FleetInfo? { nil }
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState? { throw gone }
