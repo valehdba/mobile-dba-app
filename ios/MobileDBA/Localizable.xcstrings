@@ -12384,6 +12384,22 @@
           }
         }
       }
+    },
+    "Passwords expiring or just expired": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müddəti bitən və ya təzə bitmiş parollar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süresi dolan veya yeni dolmuş parolalar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

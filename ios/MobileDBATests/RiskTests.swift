@@ -17,6 +17,22 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(PostgresRisks.assess(r).isEmpty)
     }
 
+    // MARK: passwords about to expire (F67)
+
+    func testAPasswordThatExpiresSoonIsAWarningAndCriticalWithinThreeDays() {
+        XCTAssertTrue(texts(PGRisks(expiringRoles: [])).isEmpty); XCTAssertTrue(texts(PGRisks(expiringRoles: nil)).isEmpty)
+        let w = PostgresRisks.assess(PGRisks(expiringRoles: [PGExpiringRole(name: "app", secondsLeft: 10 * 86_400)]))
+        XCTAssertEqual(w.first?.severity, .warning); XCTAssertTrue(w[0].text.contains("password of user app expires in 10d"), w[0].text)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(expiringRoles: [PGExpiringRole(name: "app", secondsLeft: 86_400)])).first?.severity, .critical)
+    }
+    func testAnExpiredPasswordIsReportedAsExpiredAndTheSoonestComesFirst() {
+        let r = PostgresRisks.assess(PGRisks(expiringRoles: [PGExpiringRole(name: "old", secondsLeft: -5 * 86_400), PGExpiringRole(name: "b", secondsLeft: 8 * 86_400), PGExpiringRole(name: "a", secondsLeft: 2 * 86_400),
+                                                              PGExpiringRole(name: "c", secondsLeft: 9 * 86_400), PGExpiringRole(name: "d", secondsLeft: 12 * 86_400)]))
+        XCTAssertEqual(r.count, 2)
+        XCTAssertEqual(r[0].severity, .critical); XCTAssertTrue(r[0].text.contains("4 users a, b, c and 1 more expires in 2d 0h (the soonest)"), r[0].text)
+        XCTAssertEqual(r[1].severity, .warning); XCTAssertTrue(r[1].text.contains("password of user old expired 5d 0h ago"), r[1].text)
+    }
+
     // MARK: autovacuum switched off for tables (F65)
 
     func testTablesWithAutovacuumOffAreNamed() {

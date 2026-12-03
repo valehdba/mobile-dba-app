@@ -38,6 +38,13 @@ struct PGRisks: Equatable, Sendable {
     var oldestPreparedSeconds: Double?        // F62: the oldest prepared transaction (nil: none, or not checked)
     var preparedCount = 0
     var autovacuumOff: [String]?              // F65: tables with autovacuum switched off for them (nil: not checked)
+    var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
+}
+
+/// A login role whose `VALID UNTIL` is near: when it passes, everything that logs in with it (an application, a job, a person) is refused.
+struct PGExpiringRole: Equatable, Sendable {
+    let name: String
+    let secondsLeft: Double            // negative: expired that long ago
 }
 
 struct RiskReport: Equatable, Sendable {
@@ -82,6 +89,18 @@ enum PostgresRisks {
             }
         }
 
+        if let roles = r.expiringRoles, !roles.isEmpty {
+            let gone = roles.filter { $0.secondsLeft < 0 }.sorted { $0.secondsLeft > $1.secondsLeft }
+            let soon = roles.filter { $0.secondsLeft >= 0 }.sorted { $0.secondsLeft < $1.secondsLeft }
+            func list(_ l: [PGExpiringRole]) -> String { l.prefix(3).map(\.name).joined(separator: ", ") + (l.count > 3 ? " and \(l.count - 3) more" : "") }
+            if let first = gone.first {
+                out.append(HealthIssue(severity: .warning, text: "The password of \(gone.count == 1 ? "user" : "\(gone.count) users") \(list(gone)) expired \(OracleHealth.duration(-first.secondsLeft)) ago (the most recent): anything that logs in as \(gone.count == 1 ? "it" : "them") is refused. Extend it (ALTER ROLE ... VALID UNTIL) or remove the user if it is no longer needed."))
+            }
+            if let first = soon.first {
+                out.append(HealthIssue(severity: first.secondsLeft < 3 * 86_400 ? .critical : .warning,
+                                       text: "The password of \(soon.count == 1 ? "user" : "\(soon.count) users") \(list(soon)) expires in \(OracleHealth.duration(first.secondsLeft)) (the soonest): after that anything that logs in as \(soon.count == 1 ? "it" : "them") is refused. Set a new date or password in time."))
+            }
+        }
         if let off = r.autovacuumOff, !off.isEmpty {
             let shown = off.prefix(3).joined(separator: ", "), more = off.count > 3 ? " and \(off.count - 3) more" : ""
             out.append(HealthIssue(severity: .warning, text: "Autovacuum is switched off for \(off.count == 1 ? "table" : "\(off.count) tables") \(shown)\(more): dead rows and old transaction IDs there are only cleaned if someone vacuums by hand. Switch it on again (ALTER TABLE ... SET (autovacuum_enabled = true)) unless it is on purpose and scheduled."))
@@ -120,6 +139,15 @@ enum PostgresRisks {
      WHERE last_value IS NOT NULL AND NOT cycle
      ORDER BY used DESC NULLS LAST
      LIMIT 5
+    """
+
+    /// Login roles whose password expires within 14 days or expired within the last 30 (older ones were left to expire on purpose).
+    static let expiringRolesSQL = """
+    SELECT rolname::text AS n, EXTRACT(EPOCH FROM rolvaliduntil - now())::float8 AS secs
+      FROM pg_roles
+     WHERE rolcanlogin AND rolvaliduntil IS NOT NULL AND rolvaliduntil <> 'infinity' AND rolname !~ '^pg_'
+       AND rolvaliduntil BETWEEN now() - interval '30 days' AND now() + interval '14 days'
+     ORDER BY 2 LIMIT 20
     """
 
     /// Tables that have autovacuum switched off in their own storage options, or in their TOAST table's (`toast.autovacuum_enabled` is stored on the TOAST relation).
@@ -168,6 +196,12 @@ enum PostgresRisks {
                 guard let n = try? row["name"].decode(String.self), let a = try? row["active"].decode(Bool.self) else { return nil }
                 return PGSlotUse(name: n, active: a, retainedBytes: (try? row["retained"].decode(Int64?.self)) ?? nil,
                                  walStatus: (try? row["wal_status"].decode(String?.self)) ?? nil)
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, expiringRolesSQL) {
+            r.expiringRoles = rows.compactMap { row in
+                guard let n = try? row["n"].decode(String.self), let s = try? row["secs"].decode(Double.self) else { return nil }
+                return PGExpiringRole(name: n, secondsLeft: s)
             }
         }
         if let rows = try? await PostgresDirect.rows(conn, autovacuumOffSQL) {
