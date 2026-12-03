@@ -1279,6 +1279,26 @@ final class DirectAccessTests: DirectUITestCase {
         shot("dbstats-0-list")
     }
 
+    /// F53 (HOLD_SECURITYUI, SECURITY_PORT; a superuser connection): every check is listed.
+    func testSecurityCheckListsEveryCheck() throws {
+        guard env["HOLD_SECURITYUI"] != nil, let port = env["SECURITY_PORT"] else { throw XCTSkip("HOLD_SECURITYUI / SECURITY_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Sec PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Sec PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Sec PG"].tap()
+        tapTool("securityButton")
+        require(any("security-superusers"), 30, "the superuser check is missing")
+        require(any("security-md5"), 5, "the password check is missing")
+        XCTAssertFalse(any("security-md5").label.contains("could not"), any("security-md5").label)
+        shot("security-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

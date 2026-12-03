@@ -11248,6 +11248,214 @@
           }
         }
       }
+    },
+    "Security check": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təhlükəsizlik yoxlaması"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güvenlik kontrolü"
+          }
+        }
+      }
+    },
+    "Read-only: the catalogs and settings. \"Not checked\" means this user may not read what the check needs. The access rules (pg_hba.conf) have their own screen under Access rules.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız oxuma: kataloqlar və parametrlər. \"Yoxlanmayıb\" bu istifadəçinin yoxlamanın ehtiyac duyduğunu oxuya bilmədiyi deməkdir. Giriş qaydaları (pg_hba.conf) Giriş qaydaları bölməsində ayrıca göstərilir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunur: kataloglar ve ayarlar. \"Kontrol edilmedi\" bu kullanıcının kontrolün ihtiyaç duyduğunu okuyamadığı anlamına gelir. Erişim kuralları (pg_hba.conf) Erişim kuralları altında ayrı bir ekrandadır."
+          }
+        }
+      }
+    },
+    "Superusers that can log in": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş edə bilən superistifadəçilər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş yapabilen süper kullanıcılar"
+          }
+        }
+      }
+    },
+    "Login roles with special powers": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xüsusi səlahiyyətli giriş rolları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel yetkili giriş rolleri"
+          }
+        }
+      }
+    },
+    "Expired passwords": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müddəti bitmiş parollar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süresi dolmuş parolalar"
+          }
+        }
+      }
+    },
+    "Login without a password": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolsuz giriş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolasız giriş"
+          }
+        }
+      }
+    },
+    "Passwords stored as MD5": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MD5 kimi saxlanan parollar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MD5 olarak saklanan parolalar"
+          }
+        }
+      }
+    },
+    "New passwords are stored as": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni parollar belə saxlanır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni parolalar şöyle saklanır"
+          }
+        }
+      }
+    },
+    "Encrypted connections": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şifrələnmiş qoşulmalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şifreli bağlantılar"
+          }
+        }
+      }
+    },
+    "Everyone may create in schema public": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamı public sxemində yarada bilər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herkes public şemasında oluşturabilir"
+          }
+        }
+      }
+    },
+    "SECURITY DEFINER functions without a fixed search_path": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabit search_path olmayan SECURITY DEFINER funksiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabit search_path'i olmayan SECURITY DEFINER fonksiyonlar"
+          }
+        }
+      }
+    },
+    "Languages that can run code on the server": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverdə kod işlədə bilən dillər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuda kod çalıştırabilen diller"
+          }
+        }
+      }
+    },
+    "Roles that reach the server's files or programs": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverin fayllarına və ya proqramlarına çatan rollar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucunun dosyalarına veya programlarına erişen roller"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

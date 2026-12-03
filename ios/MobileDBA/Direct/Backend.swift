@@ -39,6 +39,7 @@ protocol Backend: Sendable {
     func bloatEstimate() async throws -> [BloatRow]
     func logicalReport() async throws -> LogicalReport
     func databaseStats() async throws -> [PGDatabaseStat]
+    func securityFacts() async throws -> SecurityFacts
     /// F44: a snapshot of pg_stat_statements for comparing the workload over time (PostgreSQL only). Throws the reason when it cannot be read.
     func querySnapshot() async throws -> QuerySnapshot
     /// F42: a light read for the fleet overview. Never throws: what could not be read is left empty.
@@ -307,6 +308,11 @@ struct DirectBackend: Backend {
     func databaseStats() async throws -> [PGDatabaseStat] {
         guard db.kind == .postgres else { throw BackendError.unsupported("This is only available for PostgreSQL.") }
         return try await guarded { try await PostgresDirect.databaseStats(self.db, password: self.password) }
+    }
+
+    func securityFacts() async throws -> SecurityFacts {
+        guard db.kind == .postgres else { throw BackendError.unsupported("This is only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.securityFacts(self.db, password: self.password) }
     }
 
     func walReport() async throws -> WalReport {

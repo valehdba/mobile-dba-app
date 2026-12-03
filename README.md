@@ -291,6 +291,7 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/118-bloat.png" width="230"><br><sub><b>Bloat estimate</b></sub></td>
 <td align="center"><img src="docs/screenshots/119-logical-replication.png" width="230"><br><sub><b>Logical replication</b></sub></td>
 <td align="center"><img src="docs/screenshots/120-databases.png" width="230"><br><sub><b>Databases side by side</b></sub></td>
+<td align="center"><img src="docs/screenshots/121-security-check.png" width="230"><br><sub><b>Security check</b></sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)

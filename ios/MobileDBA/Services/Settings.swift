@@ -181,6 +181,7 @@ struct MissingBackend: Backend {
     func bloatEstimate() async throws -> [BloatRow] { throw gone }
     func logicalReport() async throws -> LogicalReport { throw gone }
     func databaseStats() async throws -> [PGDatabaseStat] { throw gone }
+    func securityFacts() async throws -> SecurityFacts { throw gone }
     func querySnapshot() async throws -> QuerySnapshot { throw gone }
     func fleetInfo() async -> FleetInfo? { nil }
     func riskFixState(_ fix: RiskFix) async throws -> RiskFixState? { throw gone }
