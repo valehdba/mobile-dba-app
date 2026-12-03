@@ -1299,6 +1299,25 @@ final class DirectAccessTests: DirectUITestCase {
         shot("security-0-list")
     }
 
+    /// F54 (HOLD_PARTSUI, PARTS_PORT; the harness made ui_pt_soon, a range table whose last partition ends in 3 days, and ui_pt_hash).
+    func testPartitionsFlagsATableRunningOutOfPartitions() throws {
+        guard env["HOLD_PARTSUI"] != nil, let port = env["PARTS_PORT"] else { throw XCTSkip("HOLD_PARTSUI / PARTS_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Parts PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Parts PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Parts PG"].tap()
+        tapTool("partitionsButton")
+        require(any("partFinding"), 30, "no finding for the table running out of partitions")
+        XCTAssertTrue(any("partFinding").label.contains("public.ui_pt_soon") && any("partFinding").label.contains("ends in"), any("partFinding").label)
+        shot("parts-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

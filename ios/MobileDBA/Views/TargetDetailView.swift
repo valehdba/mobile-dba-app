@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, connections, risks, autovacuum, xmin, bloat, logical, databases, security, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .logical: return "Logical replication"
         case .databases: return "Databases"
         case .security: return "Security check"
+        case .partitions: return "Partitions"
         case .indexes: return "Indexes"
         case .wal: return "WAL & checkpoints"
         case .extensions: return "Extensions"
@@ -46,6 +47,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .logical: return "arrow.triangle.branch"
         case .databases: return "cylinder.split.1x2"
         case .security: return "checkmark.shield"
+        case .partitions: return "rectangle.split.3x1"
         case .indexes: return "list.bullet.indent"
         case .wal: return "waveform.path.ecg"
         case .extensions: return "puzzlepiece.extension"
@@ -78,6 +80,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .logical: return "logicalButton"
         case .databases: return "databasesButton"
         case .security: return "securityButton"
+        case .partitions: return "partitionsButton"
         case .indexes: return "indexesButton"
         case .wal: return "walButton"
         case .extensions: return "extensionsButton"
@@ -102,7 +105,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -164,6 +167,7 @@ struct TargetDetailView: View {
         case .logical: LogicalView(target: target)
         case .databases: DatabaseStatsView(target: target)
         case .security: SecurityCheckView(target: target)
+        case .partitions: PartitionsView(target: target)
         case .indexes: IndexHintsView(target: target)
         case .wal: WalView(target: target)
         case .extensions: ExtensionsView(target: target)
