@@ -66,7 +66,8 @@ final class TransferTests: XCTestCase {
     func testNothingSecretOrIdentifyingIsReadableInTheFile() throws {
         let file = try Transfer.seal(payload(), passphrase: pass, rounds: cheap)
         let text = String(decoding: file, as: UTF8.self)
-        for visible in ["Orders PG", "Billing", "db1.example.com", "pw-Orders", "ssh-Orders", "KEY-Billing", "ops", "Production", "correct horse"] {
+        // only strings long enough that they cannot appear in random base64 by chance (a 3-letter word does, about once in 200 files)
+        for visible in ["Orders PG", "Billing", "db1.example.com", "pw-Orders", "ssh-Orders", "KEY-Billing", "Production", "correct horse"] {
             XCTAssertFalse(text.contains(visible), "\(visible) must not be readable")
         }
         XCTAssertTrue(text.contains("mobiledba-export"))
