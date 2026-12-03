@@ -52,6 +52,9 @@ struct DatabaseFormView: View {
     @State private var sshTesting = false
     @State private var sshTestOK: Bool?
     @State private var sshTestText: String?
+    @State private var pasted = ""
+    @State private var pasteMessage: String?
+    @State private var pasteOK = false
     @State private var testing = false
     @State private var testOK: Bool?
     @State private var testText: String?
@@ -66,6 +69,17 @@ struct DatabaseFormView: View {
         self.isNew = isNew
     }
 
+    @MainActor private func fill(_ text: String) {
+        switch ConnectionString.parse(text) {
+        case let .success(p):
+            draft.apply(p)
+            if !p.password.isEmpty { password = p.password }
+            pasted = ""; pasteOK = true
+            pasteMessage = "Filled: " + p.summary + (p.notes.isEmpty ? "" : "\n" + p.notes.joined(separator: "\n"))
+        case let .failure(e): pasteOK = false; pasteMessage = e.localizedDescription
+        }
+    }
+
     private var problem: String? { draft.validationProblem(password: password, sshPassword: sshPassword, sshKey: sshKey) }
 
     /// These are database credentials kept in this app's own device-only Keychain, not a website login. An explicitly empty content
@@ -74,6 +88,21 @@ struct DatabaseFormView: View {
 
     var body: some View {
         Form {
+            if isNew {
+                Section {
+                    SecureField("postgresql://user:password@host:5432/database", text: $pasted)
+                        .textContentType(Self.noAutofill).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("dbConnStringField")
+                    HStack {
+                        Button("Fill the form") { fill(pasted) }.disabled(pasted.trimmingCharacters(in: .whitespaces).isEmpty).accessibilityIdentifier("dbConnStringFill")
+                        Spacer()
+                        PasteButton(payloadType: String.self) { strings in if let s = strings.first { Task { @MainActor in pasted = ""; fill(s) } } }
+                    }
+                    if let pasteMessage { Text(pasteMessage).font(.footnote).foregroundStyle(pasteOK ? Color.secondary : Color.red).accessibilityIdentifier("dbConnStringMessage") }
+                } header: { Text("From a connection string (optional)") } footer: {
+                    Text("A PostgreSQL URL, libpq key=value, Oracle user/password@host:1521/service or a JDBC Oracle URL. Nothing is connected to; the password goes into the password field only.")
+                }
+            }
             Section("Database") {
                 Picker("Type", selection: $draft.kind) {
                     ForEach(DBKind.allCases, id: \.self) { Text($0.label).tag($0) }

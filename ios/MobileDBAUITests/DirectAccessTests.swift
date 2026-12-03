@@ -1562,6 +1562,40 @@ final class DirectAccessTests: DirectUITestCase {
         shot("pstats-0-list")
     }
 
+    /// F71 (HOLD_CONNSTRUI, CONNSTR_PORT): a connection string fills the form, nothing is connected to, and the database it describes works.
+    func testAConnectionStringFillsTheForm() throws {
+        guard env["HOLD_CONNSTRUI"] != nil, let port = env["CONNSTR_PORT"] else { throw XCTSkip("HOLD_CONNSTRUI / CONNSTR_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        require(any("addDatabaseButton"), 10, "settings did not open")
+        any("addDatabaseButton").tap()
+        let field = app.secureTextFields["dbConnStringField"]
+        require(field, 10, "no connection string field")
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        Thread.sleep(forTimeInterval: 1)
+        app.typeText("postgresql://postgres:x@127.0.0.1:\(port)/postgres?sslmode=disable")
+        dismissKeyboard()
+        require(app.buttons["dbConnStringFill"], 5, "no Fill button")
+        app.buttons["dbConnStringFill"].tap()
+        require(any("dbConnStringMessage"), 5, "no message")
+        XCTAssertTrue(any("dbConnStringMessage").label.hasPrefix("Filled: PostgreSQL"), any("dbConnStringMessage").label)
+        XCTAssertFalse(any("dbConnStringMessage").label.contains("postgres:x"), "the password is never echoed")
+        XCTAssertEqual(app.textFields["dbHostField"].value as? String, "127.0.0.1")
+        XCTAssertEqual(app.textFields["dbPortField"].value as? String, port)
+        XCTAssertEqual(app.textFields["dbDatabaseField"].value as? String, "postgres")
+        shot("connstr-0-filled")
+        for _ in 0 ..< 6 where !app.textFields["dbUserField"].exists { app.swipeUp() }
+        XCTAssertEqual(app.textFields["dbUserField"].value as? String, "postgres")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-postgres @ 127.0.0.1"), 10, "the database was not saved under the name made from the string")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["postgres @ 127.0.0.1"].tap()
+        require(app.segmentedControls.buttons["All"], 20, "the database did not open with the filled login")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

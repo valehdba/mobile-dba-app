@@ -12432,6 +12432,54 @@
           }
         }
       }
+    },
+    "From a connection string (optional)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşulma sətrindən (istəyə görə)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı dizesinden (isteğe bağlı)"
+          }
+        }
+      }
+    },
+    "Fill the form": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formu doldur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formu doldur"
+          }
+        }
+      }
+    },
+    "A PostgreSQL URL, libpq key=value, Oracle user/password@host:1521/service or a JDBC Oracle URL. Nothing is connected to; the password goes into the password field only.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL URL, libpq açar=dəyər, Oracle user/password@host:1521/service və ya JDBC Oracle URL. Heç yerə qoşulmur; parol yalnız parol sahəsinə yazılır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL URL'si, libpq anahtar=değer, Oracle user/password@host:1521/service veya JDBC Oracle URL'si. Hiçbir yere bağlanılmaz; parola yalnızca parola alanına yazılır."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
