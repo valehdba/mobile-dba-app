@@ -51,6 +51,11 @@ final class SequenceDetailTests: XCTestCase {
         XCTAssertEqual(r[0].statements, ["ALTER SEQUENCE \"public\".\"s\" AS bigint;"]); XCTAssertTrue(r[0].text.contains("Not tied to a column"))
         XCTAssertTrue(f(seq(type: "bigint", last: Int64.max / 10 * 9, max: Int64.max, table: nil, col: nil, colType: nil)).first?.statements.isEmpty ?? false, "a bigint sequence has nothing to widen")
     }
+    func testADescendingSequenceCountsTheValuesLeftTowardItsMinimum() {
+        let s = PGSequenceDetail(schema: "public", name: "d", dataType: "bigint", lastValue: -950, minValue: -1000, maxValue: 0, increment: -1, cycle: false, ownerTable: nil, ownerColumn: nil, columnType: nil, identity: false)
+        let f = SequenceRules.findings([s])
+        XCTAssertEqual(f.count, 1); XCTAssertTrue(f[0].text.contains("95 % used (\(Int64(50).formatted()) values left"), f[0].text)
+    }
     func testNamesAreQuoted() {
         let s = PGSequenceDetail(schema: "My\"S", name: "o'x", dataType: "integer", lastValue: 2_100_000_000, minValue: 1, maxValue: 2_147_483_647, increment: 1, cycle: false, ownerTable: "My\"S.T t", ownerColumn: "a\"b", columnType: "integer", identity: false)
         let st = SequenceRules.findings([s])[0].statements

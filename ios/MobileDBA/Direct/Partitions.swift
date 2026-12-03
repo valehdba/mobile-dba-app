@@ -48,6 +48,12 @@ enum PartitionRules {
         return nil
     }
 
+    /// A partition with no upper end (`TO (MAXVALUE)`): the table can never run out of partitions, whatever the date.
+    static func isOpenEnded(_ bound: String) -> Bool {
+        guard let r = bound.range(of: " TO (") else { return false }
+        return bound[r.upperBound...].uppercased().contains("MAXVALUE")
+    }
+
     /// What needs attention, worst first. `leadDays`: how far ahead the last partition should reach.
     static func findings(_ tables: [PGPartitionedTable], now: Date = Date(), leadDays: Int = 7) -> [HealthIssue] {
         var out: [HealthIssue] = []
@@ -55,7 +61,7 @@ enum PartitionRules {
             if t.defaultHasRows == true {
                 out.append(HealthIssue(severity: .warning, text: "\(t.id) has rows in its DEFAULT partition: they belong to a partition that does not exist yet. Create it, then move the rows (they block creating a partition for their range)."))
             }
-            guard t.strategy == "RANGE" else { continue }
+            guard t.strategy == "RANGE", !t.partitions.contains(where: { !$0.isDefault && isOpenEnded($0.bound) }) else { continue }
             let uppers = t.partitions.filter { !$0.isDefault }.compactMap { upperDate($0.bound) }
             guard let last = uppers.max() else { continue }
             let days = last.timeIntervalSince(now) / 86_400
@@ -78,7 +84,7 @@ extension PostgresDirect {
            (SELECT string_agg(pg_get_expr(ch.relpartbound, ch.oid), E'\\n') FROM pg_inherits i JOIN pg_class ch ON ch.oid = i.inhrelid WHERE i.inhparent = c.oid) AS bounds
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE c.relkind = 'p' AND NOT c.relispartition AND pg_get_partkeydef(c.oid) LIKE 'RANGE%' AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
-     LIMIT 200
+     ORDER BY 1, 2 LIMIT 2000
     """
 
     /// Never throws: a check that cannot run adds nothing to the dot.
@@ -98,7 +104,7 @@ extension PostgresDirect {
             SELECT c.oid::int8 AS oid, n.nspname::text AS s, c.relname::text AS t, pg_get_partkeydef(c.oid) AS k
               FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
              WHERE c.relkind = 'p' AND NOT c.relispartition AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
-             ORDER BY 2, 3 LIMIT 50
+             ORDER BY 2, 3 LIMIT 200
             """)
             var out: [PGPartitionedTable] = []
             for t in tops {

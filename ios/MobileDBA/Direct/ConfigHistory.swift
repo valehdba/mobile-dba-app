@@ -28,6 +28,8 @@ struct ConfigChange: Identifiable, Equatable {
 }
 
 enum ConfigHistoryRules {
+    /// Where a value came from when it is not the server's configuration: what a driver or a session set (a connection's DateStyle, extra_float_digits, a SET) is not a change of the server.
+    static let clientSources: Set<String> = ["client", "session", "interactive", "test", "default", "override"]
     static let minSettings = 100            // a real pg_settings has several hundred rows
     static let maxStates = 20
     static let maxAgeDays = 180
@@ -36,7 +38,7 @@ enum ConfigHistoryRules {
     static func values(_ list: [PGSetting]) -> [String: String]? {
         guard list.count >= minSettings, list.contains(where: { $0.value != nil }) else { return nil }
         var out: [String: String] = [:]
-        for s in list where s.changedFromDefault && !s.isSensitive && !PGSettingFormat.hostSpecific.contains(s.name) {
+        for s in list where s.changedFromDefault && !s.isSensitive && !PGSettingFormat.hostSpecific.contains(s.name) && !clientSources.contains(s.source) {
             if let v = s.value { out[s.name] = PGSettingFormat.display(v, unit: s.unit) }
         }
         return out

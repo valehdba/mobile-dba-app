@@ -32,7 +32,7 @@ final class RoleLifecycleIntegrationTests: XCTestCase {
         try await exec("CREATE ROLE lf_owner LOGIN PASSWORD 'x'")
         try await exec("CREATE ROLE lf_gone LOGIN PASSWORD 'x'")
     }
-    override func tearDown() async throws { if env["HOLD_ADMIN"] != nil { try await clean() } }
+    override func tearDown() async throws { if env["HOLD_ADMIN"] != nil { try? await exec("GRANT SELECT ON pg_shdepend TO PUBLIC"); try await clean() } }
 
     @discardableResult private func apply(_ c: RoleChange, dry: Bool = false) async throws -> RoleOutcome {
         let b = try backend
@@ -58,6 +58,12 @@ final class RoleLifecycleIntegrationTests: XCTestCase {
         XCTAssertTrue(back.checks.allSatisfy(\.met), back.checks.map { RoleAdmin.describe($0) }.joined(separator: "\n"))
         try await exec("CREATE TABLE lf.later (a int)")
         let v79940 = try await scalar("has_table_privilege('lf_reader', 'lf.later', 'SELECT')"); XCTAssertEqual(v79940, "false")
+    }
+
+    func testGrantingOnAnEmptySchemaIsNotReportedAsAFailure() async throws {
+        let out = try await apply(.grant([.select], on: .tablesInSchema("lf"), to: "lf_reader"))
+        XCTAssertTrue(out.checks.allSatisfy(\.met), out.checks.map { RoleAdmin.describe($0) }.joined(separator: "\n"))
+        XCTAssertTrue(RoleAdmin.describe(out.checks[0]).contains("no tables yet"), RoleAdmin.describe(out.checks[0]))
     }
 
     func testADryRunOfADefaultChangesNothing() async throws {
@@ -95,15 +101,19 @@ final class RoleLifecycleIntegrationTests: XCTestCase {
         }
     }
 
-    /// A user that is not a superuser cannot read pg_shdepend: what a user owns is then counted from the catalogs.
-    func testADependencyCheckWorksWithoutSuperuserRights() async throws {
+    /// pg_shdepend is readable by everyone on a stock server, so the grants are counted exactly. When it is not (a hardened server), the objects are counted from the
+    /// catalogs, the plan says the grants could not be checked, and PostgreSQL's own DROP ROLE stays the last guard.
+    func testTheDependencyCheckFallsBackToTheCatalogsAndSaysSoWhenPgShdependIsNotReadable() async throws {
         let n = try await scalar("SELECT count(*) FROM pg_roles WHERE rolname = 'lf_dba'")
         if n == "0" { try await exec("CREATE ROLE lf_dba LOGIN CREATEROLE PASSWORD 'dbapw'") }
-        defer { Task { try? await self.exec("DROP ROLE IF EXISTS lf_dba") } }
         try await exec("CREATE TABLE lf.mine (a int)"); try await exec("ALTER TABLE lf.mine OWNER TO lf_owner")
         var d = try database(); d.username = "lf_dba"
-        let deps = try await DirectBackend(db: d, password: "dbapw").roleDependencies("lf_owner")
-        XCTAssertEqual(deps.owned, 1); XCTAssertEqual(deps.ownedSamples, ["lf.mine"])
+        let exact = try await DirectBackend(db: d, password: "dbapw").roleDependencies("lf_owner")
+        XCTAssertEqual(exact.owned, 1); XCTAssertEqual(exact.ownedSamples, ["lf.mine"]); XCTAssertTrue(exact.privilegesChecked, "pg_shdepend is readable here: exact")
+        try await exec("REVOKE SELECT ON pg_shdepend FROM PUBLIC")
+        let fallback = try await DirectBackend(db: d, password: "dbapw").roleDependencies("lf_owner")
+        XCTAssertEqual(fallback.owned, 1); XCTAssertFalse(fallback.privilegesChecked, "the grants cannot be counted without pg_shdepend")
+        try await exec("GRANT SELECT ON pg_shdepend TO PUBLIC")
         try await exec("DROP ROLE lf_dba")
     }
 

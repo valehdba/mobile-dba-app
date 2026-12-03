@@ -60,6 +60,12 @@ final class RoleLifecycleTests: XCTestCase {
         XCTAssertTrue(p.warnings.joined().contains("bob belong"), "members lose their membership")
         XCTAssertTrue(p.warnings.joined().contains("cannot be undone"))
     }
+    func testWhenTheGrantsCouldNotBeCountedThePlanSaysSo() {
+        guard case let .success(p) = drop(PGRoleDependencies(role: "alice", owned: 0, ownedSamples: [], privileges: 0, sessions: 0, privilegesChecked: false)) else { return XCTFail() }
+        XCTAssertTrue(p.warnings.first?.contains("could not be checked") ?? false, p.warnings.joined(separator: "\n"))
+        guard case let .success(q) = drop(deps()) else { return XCTFail() }
+        XCTAssertFalse(q.warnings.contains { $0.contains("could not be checked") })
+    }
     func testNothingIsDroppedWithoutAnAnswerAboutWhatItOwns() {
         XCTAssertNotNil(drop(nil).failureText)
         XCTAssertNotNil(drop(deps("bob")).failureText, "the answer is about another user")

@@ -60,6 +60,12 @@ final class PgbackrestTests: XCTestCase {
         XCTAssertTrue(s.backupRunning)
         XCTAssertTrue(texts(s).joined().contains("no backup at all"))
     }
+    func testBracketsInABannerOrAfterTheJsonDoNotBreakTheRead() throws {
+        let j = json(stop: 1_800_000_000 - 3600)
+        let banner = "Last login [from 10.0.0.5]\n[sudo] password for postgres: \n" + j + "\nConnection to host [closed]\n"
+        XCTAssertEqual(try Pgbackrest.parse(banner).first?.name, "demo")
+        XCTAssertEqual(try Pgbackrest.parse("[notice] backups run at night\n[]\n").count, 0, "an empty list after a bracketed notice")
+    }
     func testOtherOutputIsAnErrorWithTheFirstLine() {
         XCTAssertThrowsError(try Pgbackrest.parse("bash: pgbackrest: command not found\n")) { XCTAssertTrue($0.localizedDescription.contains("command not found")) }
         XCTAssertThrowsError(try Pgbackrest.parse("")) { XCTAssertTrue($0.localizedDescription.contains("printed nothing")) }

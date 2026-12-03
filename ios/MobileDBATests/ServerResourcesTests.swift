@@ -54,6 +54,10 @@ final class ServerResourcesTests: XCTestCase {
         let fs = ServerResourceRules.filesystem("/dev/sda1 100 90 5 95% /")!
         XCTAssertEqual(fs.fraction, 90.0 / 95.0, accuracy: 0.0001, "reserved blocks are not counted as free")
     }
+    func testEqualUseIsOrderedByMountSoARefreshDoesNotShuffleTheList() {
+        let out = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/a 100 50 50 50% /b\n/dev/c 100 50 50 50% /a\n/dev/d 100 50 50 50% /c\n"
+        for _ in 0 ..< 5 { XCTAssertEqual(ServerResourceRules.parse(out).filesystems.map(\.mount), ["/a", "/b", "/c"]) }
+    }
     func testGarbageLinesAreIgnored() {
         for bad in ["", "total 12", "Filesystem 1024-blocks Used Available Capacity Mounted on", "a b c d e", "/dev/x 0 0 0 0% /", "/dev/x 100 50 50 50 /"] { XCTAssertNil(ServerResourceRules.filesystem(bad), bad) }
     }
@@ -75,7 +79,7 @@ final class ServerResourcesTests: XCTestCase {
     }
     func testTheCommandIsOneConstantWithNoPlaceholders() {
         let c = ServerResourceRules.command
-        XCTAssertTrue(c.hasPrefix("LC_ALL=C; df -P -k")); XCTAssertFalse(c.contains("\n")); XCTAssertFalse(c.contains("$(")); XCTAssertFalse(c.contains("`"))
+        XCTAssertTrue(c.hasPrefix("export LC_ALL=C; df -P -k"), "exported, so df, uptime and grep really run in the C locale"); XCTAssertFalse(c.contains("\n")); XCTAssertFalse(c.contains("$(")); XCTAssertFalse(c.contains("`"))
         for part in ["@@loadavg", "@@nproc", "@@meminfo", "@@uptime"] { XCTAssertTrue(c.contains(part)) }
     }
 

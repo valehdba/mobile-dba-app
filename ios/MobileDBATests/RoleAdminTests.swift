@@ -34,6 +34,23 @@ final class RoleAdminTests: XCTestCase {
         XCTAssertEqual(RoleAdmin.quoteLiteral("a\\'; DROP"), "E'a\\\\''; DROP'")
     }
 
+    // MARK: membership is inherited (a role that belongs to a powerful one hands out the same power)
+
+    func testARoleThatBelongsToASuperuserOrAUserManagerOrADangerousRoleIsNotHandedOut() {
+        let cat = catalog([role("ops", memberOf: ["boss"]), role("deploy", memberOf: ["ops"]), role("ftp", memberOf: ["pg_write_server_files"]), role("mgr", memberOf: ["hr_admin"]), role("clean", memberOf: ["readers"])])
+        for r in ["ops", "deploy", "ftp", "mgr"] {
+            XCTAssertNotNil(refusal(.grantRole(r, to: "alice"), cat), "\(r) is powerful through its own membership")
+            XCTAssertNotNil(refusal(.createUser(name: "newbie", login: false, connectionLimit: nil, validUntil: nil, memberOf: [r]), cat), "also when creating a user with it")
+        }
+        XCTAssertTrue(refusal(.grantRole("deploy", to: "alice"), cat)!.contains("\"boss\""), "it names the superuser at the end of the chain")
+        XCTAssertNil(refusal(.grantRole("clean", to: "alice"), cat), "a role whose chain is harmless is fine")
+        XCTAssertNil(refusal(.grantRole("readers", to: "alice"), cat))
+    }
+    func testALoopOfMembershipsDoesNotHangTheCheck() {
+        let cat = catalog([role("a", memberOf: ["b"]), role("b", memberOf: ["a"])])
+        XCTAssertNil(refusal(.grantRole("a", to: "alice"), cat))
+    }
+
     // MARK: names and passwords
 
     func testNames() {

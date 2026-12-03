@@ -62,7 +62,7 @@ enum SequenceRules {
             guard let f = s.fraction else { continue }
             let pct = Int((f * 100).rounded(.down))
             guard pct >= l.sequenceWarn else { continue }
-            let left = Int64(max(0, Double(s.effectiveMax) - Double(s.lastValue ?? 0)))
+            let left = Int64(max(0, s.increment > 0 ? Double(s.effectiveMax) - Double(s.lastValue ?? 0) : Double(s.lastValue ?? 0) - Double(s.minValue)))
             var text = "\(s.id) is \(pct) % used (\(left.formatted()) values left"
             if let col = s.ownerColumn, let t = s.ownerTable, s.columnMax != nil, s.columnMax! < s.maxValue { text += ", because the column \(t).\(col) is \(s.columnType ?? "smaller")" }
             text += ")."

@@ -23,7 +23,7 @@ struct PartitionsView: View {
                         }.accessibilityIdentifier("partFinding")
                     }
                 } header: { Text("Needs attention") } footer: {
-                    Text("Only date and timestamp range bounds can be compared with today; list, hash and numeric partitions are counted. Sizes are the heap pages of each partition (about), row counts the planner's estimates.")
+                    Text((tables.count >= 200 ? "The first 200 partitioned tables are shown. " : "") + "Only date and timestamp range bounds can be compared with today; list, hash and numeric partitions are counted. Sizes are the heap pages of each partition (about), row counts the planner's estimates.")
                 }
                 ForEach(tables) { t in
                     Section {

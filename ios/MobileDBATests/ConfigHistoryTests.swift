@@ -17,6 +17,11 @@ final class ConfigHistoryTests: XCTestCase {
         let list = filler() + [s("max_connections", "200", boot: "100"), s("work_mem", "4096", boot: "4096", unit: "kB"), s("primary_conninfo", "host=x password=y", boot: ""), s("port", "5433", boot: "5432"), s("shared_buffers", "131072", boot: "16384", unit: "8kB")]
         XCTAssertEqual(ConfigHistoryRules.values(list), ["max_connections": "200", "shared_buffers": "1GB"], "units as postgresql.conf writes them; default, secret and host-specific ones left out")
     }
+    func testWhatAClientOrASessionSetIsNotAChangeOfTheServer() {
+        let list = filler() + [s("extra_float_digits", "3", boot: "1", source: "client"), s("DateStyle", "ISO, DMY", boot: "ISO, MDY", source: "session"), s("TimeZone", "Asia/Baku", boot: "GMT", source: "client"),
+                               s("work_mem", "9216", boot: "4096", unit: "kB", source: "database"), s("max_connections", "200", boot: "100", source: "configuration file")]
+        XCTAssertEqual(ConfigHistoryRules.values(list), ["work_mem": "9MB", "max_connections": "200"], "a database-level setting is a DBA's choice; a driver's startup value is not")
+    }
     func testAShortOrEmptyListIsNeverBelieved() {
         XCTAssertNil(ConfigHistoryRules.values([s("max_connections", "200", boot: "100")]), "a failed or partial read")
         XCTAssertNil(ConfigHistoryRules.values([]))

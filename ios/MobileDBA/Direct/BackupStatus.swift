@@ -71,12 +71,16 @@ enum Pgbackrest {
     /// The JSON array out of whatever the server printed (a banner or a sudo notice may come before it).
     static func parse(_ output: String) throws -> [BackrestStanza] {
         let text = output.replacingOccurrences(of: "\r", with: "")
-        guard let open = text.firstIndex(of: "["), let close = text.lastIndex(of: "]"), open < close else {
+        // The JSON array starts at a "[" that is followed by "{" or "]" (a banner or a sudo notice may hold other brackets) and ends at a "]": try the candidates in turn.
+        let starts = text.indices.filter { text[$0] == "[" && text[text.index(after: $0)...].first(where: { !$0.isWhitespace }).map { $0 == "{" || $0 == "]" } == true }
+        let ends = Array(text.indices.filter { text[$0] == "]" }.reversed().prefix(6))
+        var arr: [[String: Any]]?
+        for st in starts { for en in ends where st < en {
+            if let data = String(text[st ... en]).data(using: .utf8), let a = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] { arr = a; break }
+        }; if arr != nil { break } }
+        guard let arr else {
             let first = text.split(separator: "\n").first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
             throw BackupError.unreadable(first.isEmpty ? "The server printed nothing. Is pgbackrest installed for this user?" : "pgBackRest did not answer with its JSON: \(String(first.prefix(200)))")
-        }
-        guard let data = String(text[open ... close]).data(using: .utf8), let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-            throw BackupError.unreadable("The answer could not be read as pgBackRest JSON.")
         }
         return arr.compactMap { stanza($0) }
     }

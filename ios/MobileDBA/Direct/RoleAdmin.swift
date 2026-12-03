@@ -69,6 +69,7 @@ struct PGRoleDependencies: Equatable, Sendable {
     let ownedSamples: [String]
     let privileges: Int
     let sessions: Int
+    var privilegesChecked = true        // false when only the catalogs could be counted: the grants a user holds are then not known
 }
 
 // MARK: - What can be asked for
@@ -134,6 +135,7 @@ struct RoleCheck: Equatable, Sendable {
     let label: String
     let sql: String                   // one row: allowed int, total int
     let expectAllowed: Bool
+    var allowEmpty = false            // a check over "all tables of a schema": a schema with none has nothing to cover, which is not a failure
 }
 
 struct RoleCheckResult: Equatable, Sendable {
@@ -141,8 +143,9 @@ struct RoleCheckResult: Equatable, Sendable {
     let allowed: Int
     let total: Int
     let expectAllowed: Bool
+    var allowEmpty = false
     /// What was wanted is what is true.
-    var met: Bool { expectAllowed ? (total > 0 && allowed == total) : allowed == 0 }
+    var met: Bool { expectAllowed ? ((total > 0 || allowEmpty) && allowed == total) : allowed == 0 }
 }
 
 struct RolePlan: Equatable, Sendable {
@@ -252,12 +255,21 @@ enum RoleAdmin {
             if name == catalog.me { return "\"\(name)\" is the user this phone connects as: changing it here could lock the phone out." }
             return nil
         }
-        /// A role that may be handed out by membership.
+        /// A role that may be handed out by membership. Membership is inherited: a role that belongs to a superuser, to a user manager or to one of the roles that
+        /// reach the server's files or programs hands out the same power, however many steps away, so the whole chain above it is checked.
         func grantable(_ name: String) -> String? {
             if dangerousPredefined.contains(name.lowercased()) { return "\"\(name)\" gives access to the server's files or programs. It is not handed out from the phone." }
-            guard let r = find(name) else { return "There is no role named \"\(name)\"." }
-            if r.superuser { return "\"\(name)\" is a superuser: anyone who belongs to it can become one. It is not handed out from the phone." }
-            if r.createRole { return "\"\(name)\" can create and change other users, which is a way to a superuser. It is not handed out from the phone." }
+            guard find(name) != nil else { return "There is no role named \"\(name)\"." }
+            var seen: Set<String> = [], queue = [name]
+            while let current = queue.first {
+                queue.removeFirst()
+                guard seen.insert(current).inserted, let r = find(current) else { continue }
+                let via = current == name ? "" : " through \"\(current)\""
+                if r.superuser { return "\"\(name)\" is a superuser" + (current == name ? "" : " (it belongs to the superuser \"\(current)\")") + ": anyone who belongs to it can become one. It is not handed out from the phone." }
+                if r.createRole { return "\"\(name)\" can create and change other users\(via), which is a way to a superuser. It is not handed out from the phone." }
+                if let d = r.memberOf.first(where: { dangerousPredefined.contains($0.lowercased()) }) { return "\"\(name)\" gives access to the server's files or programs\(via) (it belongs to \"\(d)\"). It is not handed out from the phone." }
+                queue += r.memberOf
+            }
             return nil
         }
         func privilegeProblem(_ privs: [RolePrivilege], _ object: RoleObject) -> String? {
@@ -304,7 +316,9 @@ enum RoleAdmin {
                     """
                     label = "\(role) can \(p.rawValue) on \(describe(object))"
                 }
-                return RoleCheck(label: label, sql: sql, expectAllowed: expectAllowed)
+                var tablesOnly = false
+                if case .tablesInSchema = object { tablesOnly = true }
+                return RoleCheck(label: label, sql: sql, expectAllowed: expectAllowed, allowEmpty: tablesOnly)
             }
         }
         func membershipCheck(_ member: String, _ role: String, expectAllowed: Bool) -> RoleCheck {
@@ -457,7 +471,9 @@ enum RoleAdmin {
                               + ". Dropping the user would have to throw them away or hand them over: do that yourself first (REASSIGN OWNED), the phone never does.")
             }
             if d.privileges > 0 { return refuse("\"\(role)\" still has privileges on \(d.privileges) object\(d.privileges == 1 ? "" : "s") here. Revoke them first (Revoke privileges).") }
-            var warnings = ["This cannot be undone. The user and its password are gone; recreating it makes a new user.",
+            var warnings: [String] = []
+            if !d.privilegesChecked { warnings.append("The privileges this user holds could not be checked (that needs a superuser). PostgreSQL itself refuses the drop if it still holds any, and then nothing changes.") }
+            warnings += ["This cannot be undone. The user and its password are gone; recreating it makes a new user.",
                             "PostgreSQL checks the other databases of this server too: if \"\(role)\" owns or holds anything there, it refuses and nothing changes."]
             if let r = find(role), !r.members.isEmpty { warnings.append("\(r.members.joined(separator: ", ")) belong to \"\(role)\" and lose that membership.") }
             return .success(RolePlan(title: "Drop user \(role)", confirmWord: "drop \(role)",
@@ -469,6 +485,7 @@ enum RoleAdmin {
 
     /// A short sentence for a check result, for the screen.
     static func describe(_ r: RoleCheckResult) -> String {
+        if r.total == 0, r.allowEmpty { return "\(r.label): the schema has no tables yet, so there is nothing to cover" }
         if r.total > 1 {
             return r.expectAllowed ? "\(r.label): \(r.allowed) of \(r.total) tables" : (r.allowed == 0 ? "\(r.label): no table" : "\(r.label): still \(r.allowed) of \(r.total) tables")
         }
@@ -507,14 +524,17 @@ extension PostgresDirect {
         try await withConnection(db, password: password) { try await roleCatalog(on: $0) }
     }
 
-    /// What `role` owns or holds in this database. `pg_shdepend` is the exact answer but only a superuser may read it: without that, the objects that
+    /// What `role` owns or holds in this database. `pg_shdepend` is the exact answer (readable by everyone on a stock server): where it is not readable, the objects that
     /// can be seen in the catalogs are counted (relations, functions, schemas, types) and PostgreSQL's own DROP ROLE is the final check.
     static func roleDependencies(_ db: DirectDatabase, password: String, role name: String) async throws -> PGRoleDependencies {
         try await withConnection(db, password: password) { conn in
             let r = RoleAdmin.quoteLiteral(name)
             guard try await rows(conn, "SELECT 1 FROM pg_roles WHERE rolname = \(r)").first != nil else { throw BackendError.invalid("There is no user named \"\(name)\".") }
-            let sessions = (try? await rows(conn, "SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = \(r)").first?["n"].decode(Int.self)) ?? 0
-            var owned = 0, privileges = 0
+            // a check that cannot run is never read as "nothing found": the drop is then refused, not allowed
+            guard let sessionRow = try? await rows(conn, "SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = \(r)").first, let sessions = try? sessionRow["n"].decode(Int.self) else {
+                throw BackendError.invalid("The open sessions of \"\(name)\" could not be checked, so it is not dropped.")
+            }
+            var owned = 0, privileges = 0, privilegesChecked = true
             var samples: [String] = []
             if let row = try? await rows(conn, """
                SELECT (count(*) FILTER (WHERE deptype = 'o'))::int AS o, (count(*) FILTER (WHERE deptype = 'a'))::int AS a
@@ -524,10 +544,13 @@ extension PostgresDirect {
                 owned = (try? row["o"].decode(Int.self)) ?? 0; privileges = (try? row["a"].decode(Int.self)) ?? 0
             } else if let row = try? await rows(conn, """
                SELECT (SELECT count(*) FROM pg_class WHERE relowner = o.oid) + (SELECT count(*) FROM pg_proc WHERE proowner = o.oid)
-                    + (SELECT count(*) FROM pg_namespace WHERE nspowner = o.oid) + (SELECT count(*) FROM pg_database WHERE datdba = o.oid) AS n
+                    + (SELECT count(*) FROM pg_namespace WHERE nspowner = o.oid) + (SELECT count(*) FROM pg_database WHERE datdba = o.oid)
+                    + (SELECT count(*) FROM pg_type WHERE typowner = o.oid AND typrelid = 0 AND typelem = 0) AS n
                  FROM pg_roles o WHERE o.rolname = \(r)
-               """).first {
-                owned = Int((try? row["n"].decode(Int64.self)) ?? 0)
+               """).first, let n = try? row["n"].decode(Int64.self) {
+                owned = Int(n); privilegesChecked = false          // without pg_shdepend the privileges the user holds on other objects cannot be counted
+            } else {
+                throw BackendError.invalid("What \"\(name)\" owns could not be checked, so it is not dropped.")
             }
             if owned > 0, let rows = try? await rows(conn, """
                SELECT n.nspname || '.' || c.relname AS o FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -535,7 +558,7 @@ extension PostgresDirect {
                """) {
                 samples = rows.compactMap { try? $0["o"].decode(String.self) }
             }
-            return PGRoleDependencies(role: name, owned: owned, ownedSamples: samples, privileges: privileges, sessions: sessions)
+            return PGRoleDependencies(role: name, owned: owned, ownedSamples: samples, privileges: privileges, sessions: sessions, privilegesChecked: privilegesChecked)
         }
     }
 
@@ -591,7 +614,7 @@ extension PostgresDirect {
                 for c in checks {
                     let row = try await rows(conn, c.sql).first
                     results.append(RoleCheckResult(label: c.label, allowed: (try? row?["allowed"].decode(Int.self)) ?? 0,
-                                                   total: (try? row?["total"].decode(Int.self)) ?? 0, expectAllowed: c.expectAllowed))
+                                                   total: (try? row?["total"].decode(Int.self)) ?? 0, expectAllowed: c.expectAllowed, allowEmpty: c.allowEmpty))
                 }
                 _ = try await rows(conn, dryRun ? "ROLLBACK" : "COMMIT")
                 return RoleOutcome(dryRun: dryRun, checks: results)

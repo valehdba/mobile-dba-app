@@ -40,7 +40,7 @@ struct ServerResources: Equatable, Sendable {
 
 enum ServerResourceRules {
     /// The one command. Every part is a constant; `@@name` lines separate its outputs.
-    static let command = "LC_ALL=C; df -P -k 2>/dev/null; echo '@@loadavg'; cat /proc/loadavg 2>/dev/null; echo '@@nproc'; nproc 2>/dev/null; echo '@@meminfo'; "
+    static let command = "export LC_ALL=C; df -P -k 2>/dev/null; echo '@@loadavg'; cat /proc/loadavg 2>/dev/null; echo '@@nproc'; nproc 2>/dev/null; echo '@@meminfo'; "
         + "grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo 2>/dev/null; echo '@@uptime'; uptime 2>/dev/null"
 
     private static let skipDevices = ["tmpfs", "devtmpfs", "udev", "overlay", "shm", "none", "squashfs", "efivarfs", "cgroup", "map ", "devfs", "/dev/loop", "/dev/ram", "/dev/sr"]          // images and loop devices are read-only and always full
@@ -66,7 +66,7 @@ enum ServerResourceRules {
         // a dedupe: the same device mounted twice (bind mounts) is listed once, by its shortest mount point
         var seen: [String: FilesystemUse] = [:]
         for fs in r.filesystems where seen[fs.device + "|\(fs.totalKB)|\(fs.usedKB)"] == nil || fs.mount.count < seen[fs.device + "|\(fs.totalKB)|\(fs.usedKB)"]!.mount.count { seen[fs.device + "|\(fs.totalKB)|\(fs.usedKB)"] = fs }
-        r.filesystems = seen.values.sorted { $0.fraction > $1.fraction }
+        r.filesystems = seen.values.sorted { $0.fraction != $1.fraction ? $0.fraction > $1.fraction : $0.mount < $1.mount }
         return r
     }
 

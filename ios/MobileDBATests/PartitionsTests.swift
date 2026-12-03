@@ -41,6 +41,12 @@ final class PartitionsTests: XCTestCase {
         XCTAssertEqual(f.count, 1); XCTAssertTrue(f[0].text.contains("rows in its DEFAULT partition"))
         XCTAssertTrue(PartitionRules.findings([table([part("d", "DEFAULT")], key: "LIST (region)", defaultRows: false)], now: now).isEmpty)
     }
+    func testACatchAllPartitionToMaxvalueMeansTheTableCannotRunOut() {
+        let t = table([part("old", bound("2026-05-01", "2026-06-01")), part("rest", "FOR VALUES FROM ('2026-06-01') TO (MAXVALUE)")])
+        XCTAssertTrue(PartitionRules.isOpenEnded("FOR VALUES FROM ('2026-06-01') TO (MAXVALUE)")); XCTAssertFalse(PartitionRules.isOpenEnded(bound("2026-01-01", "2026-02-01")))
+        XCTAssertTrue(PartitionRules.findings([t], now: now).isEmpty, "inserts of any date have a partition: no 'ran out' alarm")
+        XCTAssertEqual(PartitionRules.findings([table([part("old", bound("2026-05-01", "2026-06-01"))])], now: now).first?.severity, .critical, "without the catch-all it is the real finding")
+    }
     func testNonDateRangesAreOnlyCounted() {
         XCTAssertTrue(PartitionRules.findings([table([part("a", "FOR VALUES FROM (1) TO (1000)")], key: "RANGE (id)")], now: now).isEmpty)
         XCTAssertTrue(PartitionRules.findings([table([part("a", "FOR VALUES WITH (modulus 2, remainder 0)")], key: "HASH (id)")], now: now).isEmpty)
