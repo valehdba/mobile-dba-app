@@ -12336,6 +12336,54 @@
           }
         }
       }
+    },
+    "Planner statistics": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planlayıcı statistikası"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planlayıcı istatistikleri"
+          }
+        }
+      }
+    },
+    "Statistics look fresh": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistika təzə görünür"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistikler güncel görünüyor"
+          }
+        }
+      }
+    },
+    "Looks at tables of 10,000 rows or more: never analyzed, or changed by 20 % or more since the last analyze with no analyze for a day (autovacuum normally catches up within minutes). ANALYZE is safe and online; it is shown to copy, and Maintenance can run it where it is switched on.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 000 və daha çox sətri olan cədvələrə baxır: heç vaxt analiz olunmayıb və ya son analizdən bəri 20 % və ya daha çox dəyişib və bir gündür analiz yoxdur (autovacuum adətən dəqiqələr içində çatır). ANALYZE təhlükəsiz və onlayndır; kopyalamaq üçün göstərilir, açıq olduğu yerdə Maintenance onu işlədə bilər."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10.000 satır veya daha fazla olan tablolara bakar: hiç analiz edilmemiş veya son analizden beri %20 veya daha fazla değişmiş ve bir gündür analiz yok (autovacuum normalde dakikalar içinde yetişir). ANALYZE güvenli ve çevrimiçidir; kopyalamak için gösterilir, açık olduğu yerde Maintenance onu çalıştırabilir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

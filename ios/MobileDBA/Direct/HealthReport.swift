@@ -39,6 +39,7 @@ enum HealthReport {
             ReportCheck(title: "Bloat") { lines(BloatRules.findings(try await b.bloatEstimate())) },
             ReportCheck(title: "Indexes") { IndexHints.all(try await b.indexReport()).filter { $0.severity >= .warning }.map { ReportLine(severity: $0.severity, text: $0.title) } },
             ReportCheck(title: "Sequences") { SequenceRules.findings(try await b.sequenceDetails(), limits: limits).map { ReportLine(severity: $0.severity, text: $0.text) } },
+            ReportCheck(title: "Planner statistics") { lines(PlannerStatsRules.findings(try await b.staleStatistics())) },
             ReportCheck(title: "Partitions") { lines(PartitionRules.findings(try await b.partitionedTables())) },
             ReportCheck(title: "Databases") { lines(DatabaseStatRules.findings(try await b.databaseStats(), limits: limits)) },
             ReportCheck(title: "WAL and checkpoints") { WalHealth.findings(try await b.walReport()).map { ReportLine(severity: $0.severity, text: $0.text) } },

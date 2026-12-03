@@ -1542,6 +1542,26 @@ final class DirectAccessTests: DirectUITestCase {
         shot("resources-0-list")
     }
 
+    /// F66 (HOLD_PSTATSUI, PSTATS_PORT; the harness made public.ui_ps, 50,000 rows with autovacuum off and never analyzed).
+    func testPlannerStatisticsListsATableThatWasNeverAnalyzed() throws {
+        guard env["HOLD_PSTATSUI"] != nil, let port = env["PSTATS_PORT"] else { throw XCTSkip("HOLD_PSTATSUI / PSTATS_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Stats PG2", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Stats PG2"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Stats PG2"].tap()
+        tapTool("statisticsButton")
+        require(any("statsFinding"), 30, "no finding for the table that was never analyzed")
+        require(any("statsCopy-public.ui_ps"), 10, "no statement to copy")
+        XCTAssertTrue(any("statsCopy-public.ui_ps").label.contains("ANALYZE \"public\".\"ui_ps\";"), any("statsCopy-public.ui_ps").label)
+        shot("pstats-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

@@ -69,7 +69,7 @@ final class HealthReportTests: XCTestCase {
 
         let backend = DirectBackend(db: d, password: "x")
         let checks = HealthReport.checks(backend: backend, limits: d.limits)
-        XCTAssertEqual(checks.map(\.title), ["Risks", "Autovacuum and wraparound", "What holds vacuum back", "Bloat", "Indexes", "Sequences", "Partitions", "Databases", "WAL and checkpoints",
+        XCTAssertEqual(checks.map(\.title), ["Risks", "Autovacuum and wraparound", "What holds vacuum back", "Bloat", "Indexes", "Sequences", "Planner statistics", "Partitions", "Databases", "WAL and checkpoints",
                                              "Logical replication", "Extensions", "Security", "Configuration advice", "I/O"])
         let sections = await HealthReport.run(checks)
         XCTAssertEqual(sections.count, checks.count)
