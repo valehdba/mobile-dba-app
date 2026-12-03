@@ -1218,6 +1218,26 @@ final class DirectAccessTests: DirectUITestCase {
         shot("xmin-0-holders")
     }
 
+    /// F50 (HOLD_BLOATUI, BLOAT_PORT; the harness made public.bl_ui, 200,000 rows with half of them deleted, vacuumed and analyzed).
+    func testBloatEstimateListsAHalfEmptyTable() throws {
+        guard env["HOLD_BLOATUI"] != nil, let port = env["BLOAT_PORT"] else { throw XCTSkip("HOLD_BLOATUI / BLOAT_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Bloat PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Bloat PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Bloat PG"].tap()
+        tapTool("bloatButton")
+        require(any("bloatFinding"), 30, "no finding for the half-empty table")
+        XCTAssertTrue(any("bloatFinding").label.contains("public.bl_ui is about"), any("bloatFinding").label)
+        require(any("bloatRow-public.bl_ui"), 10, "the table is not listed")
+        shot("bloat-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

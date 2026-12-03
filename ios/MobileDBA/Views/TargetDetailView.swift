@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, connections, risks, autovacuum, xmin, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, connections, risks, autovacuum, xmin, bloat, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -10,6 +10,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .connections: return "Connections"
         case .autovacuum: return "Autovacuum"
         case .xmin: return "What holds vacuum back"
+        case .bloat: return "Bloat estimate"
         case .indexes: return "Indexes"
         case .wal: return "WAL & checkpoints"
         case .extensions: return "Extensions"
@@ -38,6 +39,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .connections: return "person.3.sequence"
         case .autovacuum: return "leaf.arrow.triangle.circlepath"
         case .xmin: return "hourglass"
+        case .bloat: return "arrow.down.right.and.arrow.up.left"
         case .indexes: return "list.bullet.indent"
         case .wal: return "waveform.path.ecg"
         case .extensions: return "puzzlepiece.extension"
@@ -66,6 +68,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .connections: return "connectionsButton"
         case .autovacuum: return "autovacuumButton"
         case .xmin: return "xminButton"
+        case .bloat: return "bloatButton"
         case .indexes: return "indexesButton"
         case .wal: return "walButton"
         case .extensions: return "extensionsButton"
@@ -90,7 +93,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -148,6 +151,7 @@ struct TargetDetailView: View {
         case .connections: ConnectionsView(target: target)
         case .autovacuum: AutovacuumView(target: target)
         case .xmin: XminHoldersView(target: target)
+        case .bloat: BloatView(target: target)
         case .indexes: IndexHintsView(target: target)
         case .wal: WalView(target: target)
         case .extensions: ExtensionsView(target: target)

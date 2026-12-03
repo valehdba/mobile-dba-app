@@ -36,6 +36,7 @@ protocol Backend: Sendable {
     func extensionReport() async throws -> ExtensionReport
     func tableDetail(schema: String, table: String) async throws -> PGTableDetail
     func xminReport() async throws -> XminReport
+    func bloatEstimate() async throws -> [BloatRow]
     /// F44: a snapshot of pg_stat_statements for comparing the workload over time (PostgreSQL only). Throws the reason when it cannot be read.
     func querySnapshot() async throws -> QuerySnapshot
     /// F42: a light read for the fleet overview. Never throws: what could not be read is left empty.
@@ -289,6 +290,11 @@ struct DirectBackend: Backend {
     func xminReport() async throws -> XminReport {
         guard db.kind == .postgres else { throw BackendError.unsupported("This is only available for PostgreSQL.") }
         return try await guarded { try await PostgresDirect.xminReport(self.db, password: self.password) }
+    }
+
+    func bloatEstimate() async throws -> [BloatRow] {
+        guard db.kind == .postgres else { throw BackendError.unsupported("This is only available for PostgreSQL.") }
+        return try await guarded { try await PostgresDirect.bloatEstimate(self.db, password: self.password) }
     }
 
     func walReport() async throws -> WalReport {

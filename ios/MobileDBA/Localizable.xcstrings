@@ -11024,6 +11024,86 @@
           }
         }
       }
+    },
+    "Bloat estimate": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şişkinlik təxmini"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şişkinlik tahmini"
+          }
+        }
+      }
+    },
+    "No table has a lot of empty space": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir cədvəldə çox boş yer yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir tabloda çok boş alan yok"
+          }
+        }
+      }
+    },
+    "Largest estimated waste": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən böyük təxmini itki"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük tahmini kayıp"
+          }
+        }
+      }
+    },
+    "No analyzed table of 1 MiB or more.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 MiB və ya daha böyük analiz olunmuş cədvəl yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 MiB veya daha büyük analiz edilmiş tablo yok."
+          }
+        }
+      }
+    },
+    "An estimate from the table statistics (ANALYZE), for the table's own pages only: not its indexes or TOAST. It is wrong for tables whose rows differ a lot in size, and \"?\" marks tables that cannot be estimated. Nothing is scanned.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəl statistikasından (ANALYZE) təxmin, yalnız cədvəlin öz səhifələri üçün: indeksləri və ya TOAST üçün deyil. Sətirlərin ölçüsü çox fərqlənən cədvəllər üçün yanlışdır, \"?\" təxmin oluna bilməyən cədvəlləri göstərir. Heç nə skan edilmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo istatistiklerinden (ANALYZE) bir tahmin, yalnızca tablonun kendi sayfaları için: indeksleri veya TOAST için değil. Satır boyutları çok değişen tablolar için yanlıştır; \"?\" tahmin edilemeyen tabloları gösterir. Hiçbir şey taranmaz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
