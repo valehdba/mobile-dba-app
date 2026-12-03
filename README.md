@@ -300,6 +300,7 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/127-config-advice.png" width="230"><br><sub><b>Configuration advice</b></sub></td>
 <td align="center"><img src="docs/screenshots/128-database-report.png" width="230"><br><sub><b>Database report</b></sub></td>
 <td align="center"><img src="docs/screenshots/129-config-history.png" width="230"><br><sub><b>Configuration history</b></sub></td>
+<td align="center"><img src="docs/screenshots/130-server-resources.png" width="230"><br><sub><b>Server resources over SSH</b></sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)

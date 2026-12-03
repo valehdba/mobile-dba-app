@@ -12144,6 +12144,182 @@
           }
         }
       }
+    },
+    "Server resources": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server resursları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu kaynakları"
+          }
+        }
+      }
+    },
+    "Check the server": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveri yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuyu kontrol et"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenidən yoxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden kontrol et"
+          }
+        }
+      }
+    },
+    "Disks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disklər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskler"
+          }
+        }
+      }
+    },
+    "Machine": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maşın"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makine"
+          }
+        }
+      }
+    },
+    "Load (1 / 5 / 15 min)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük (1 / 5 / 15 dəq)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük (1 / 5 / 15 dk)"
+          }
+        }
+      }
+    },
+    "Memory available": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mövcud yaddaş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılabilir bellek"
+          }
+        }
+      }
+    },
+    "Swap used": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə olunan swap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılan swap"
+          }
+        }
+      }
+    },
+    "No filesystem was reported.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir fayl sistemi bildirilmədi."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir dosya sistemi bildirilmedi."
+          }
+        }
+      }
+    },
+    "Load and memory are only read on Linux.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük və yaddaş yalnız Linux-da oxunur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük ve bellek yalnızca Linux'ta okunur."
+          }
+        }
+      }
+    },
+    "Reads disk space, load, memory and uptime through this database's SSH login (Face ID first) with one fixed command: nothing you type is run. Load and memory need a Linux server.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk sahəsini, yükü, yaddaşı və işləmə vaxtını bu verilənlər bazasının SSH girişi ilə (əvvəlcə Face ID) bir sabit əmrlə oxuyur: yazdığınız heç nə icra olunmur. Yük və yaddaş Linux server tələb edir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk alanını, yükü, belleği ve çalışma süresini bu veritabanının SSH girişiyle (önce Face ID) tek bir sabit komutla okur: yazdığınız hiçbir şey çalıştırılmaz. Yük ve bellek için Linux sunucu gerekir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1497,6 +1497,51 @@ final class DirectAccessTests: DirectUITestCase {
         shot("cfghist-1-changed")
     }
 
+    /// F64 (HOLD_RESUI, DIRECT_PG_*, SSH_PORT, SSH_USER, AUTHORIZED_KEYS): the key is made and authorized as in the Backups test, trusted once in the SSH tab, then
+    /// Tools > Server resources reads the disks of the machine (a Mac here: no load or memory) and marks the one that holds the data directory.
+    func testServerResourcesReadsTheDisksOverSSH() throws {
+        guard env["HOLD_RESUI"] != nil, let pgHost = env["DIRECT_PG_HOST"], let pgPort = env["DIRECT_PG_PORT"], let sshPort = env["SSH_PORT"], let sshUser = env["SSH_USER"],
+              let authorized = env["AUTHORIZED_KEYS"] else { throw XCTSkip("HOLD_RESUI, DIRECT_PG_*, SSH_*, AUTHORIZED_KEYS not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Res PG", host: pgHost, port: pgPort, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["sshEnabledToggle"]
+        for _ in 0 ..< 8 where !toggle.isHittable { app.swipeUp() }
+        app.swipeUp()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        require(app.textFields["sshUserField"], 5, "SSH fields did not appear")
+        setText(app.textFields["sshPortField"], sshPort); dismissKeyboard()
+        setText(app.textFields["sshUserField"], sshUser); dismissKeyboard()
+        app.buttons["Private key"].tap()
+        app.buttons["sshKeyGenerate"].tap()
+        let pub = app.staticTexts["sshKeyPublic"]
+        require(pub, 5, "the public key was not shown")
+        if let h = FileHandle(forWritingAtPath: authorized) { h.seekToEndOfFile(); h.write(Data((pub.label + "\n").utf8)); try? h.close() } else { XCTFail("cannot write \(authorized)") }
+        for _ in 0 ..< 12 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Res PG"), 10, "database was not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Res PG"].tap()
+        require(app.segmentedControls.buttons["SSH"], 15, "the SSH tab is missing")
+        app.segmentedControls.buttons["SSH"].tap()
+        app.buttons["sshConnect"].tap()
+        require(app.alerts["Trust this server?"], 20, "the host-key question did not appear")
+        app.alerts["Trust this server?"].buttons["Trust and connect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "the terminal did not open")
+        app.buttons["sshDisconnect"].tap()
+        app.segmentedControls.buttons["All"].tap()
+
+        tapTool("resourcesButton")
+        require(any("resourcesCheck"), 10, "the screen did not open")
+        any("resourcesCheck").tap()
+        let disk = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' free of '")).firstMatch
+        XCTAssertTrue(disk.waitForExistence(timeout: 60), "no disk was listed")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'cryptexd' OR label CONTAINS 'CoreSimulator'")).firstMatch.exists, "read-only images are not disks to watch")
+        shot("resources-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {
