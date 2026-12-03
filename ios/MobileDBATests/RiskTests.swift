@@ -17,6 +17,16 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(PostgresRisks.assess(r).isEmpty)
     }
 
+    // MARK: standby state (F69)
+
+    func testAPausedReplayAndAStandbyThatIsNotStreamingAreWarnings() {
+        let paused = PostgresRisks.assess(PGRisks(isStandby: true, replayPaused: true))
+        XCTAssertEqual(paused.first?.severity, .warning); XCTAssertTrue(paused[0].text.contains("pg_wal_replay_resume()"), paused[0].text)
+        let off = PostgresRisks.assess(PGRisks(isStandby: true, notStreaming: true))
+        XCTAssertEqual(off.first?.severity, .warning); XCTAssertTrue(off[0].text.contains("not streaming"), off[0].text)
+        XCTAssertTrue(texts(PGRisks(isStandby: true, replayPaused: false, notStreaming: false)).isEmpty); XCTAssertTrue(texts(PGRisks(isStandby: true)).isEmpty, "not checked: nothing")
+    }
+
     // MARK: passwords about to expire (F67)
 
     func testAPasswordThatExpiresSoonIsAWarningAndCriticalWithinThreeDays() {

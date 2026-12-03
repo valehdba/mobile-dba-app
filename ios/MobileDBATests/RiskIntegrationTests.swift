@@ -158,7 +158,8 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(onPrimary.first?.severity, .warning)
         XCTAssertTrue(onPrimary[0].text.hasPrefix("A standby is "), onPrimary[0].text)
         let onStandby = PostgresRisks.assess(standbyRisks, limits)
-        XCTAssertTrue(onStandby.first?.text.hasPrefix("This standby is ") == true, onStandby.first?.text ?? "none")
+        XCTAssertTrue(onStandby.contains { $0.text.hasPrefix("This standby is ") }, onStandby.map(\.text).joined(separator: "\n"))
+        XCTAssertTrue(onStandby.contains { $0.text.contains("WAL replay is paused") }, "and it says why: the replay was paused")
         let again = try await read(p)
         if (again.replicaLagSeconds ?? 0) < 60 { XCTAssertTrue(PostgresRisks.assess(again).isEmpty, "at the standard 60 s limit a few seconds is not a finding") }
 
@@ -171,6 +172,20 @@ final class RiskIntegrationTests: XCTestCase {
         }
         XCTAssertLessThan(back, 1, "after replay resumes the standby is not behind")
         try await exec(p, "DROP TABLE r_lag")
+    }
+
+    func testAPausedReplayIsFoundOnTheStandbyAndAStreamingStandbyIsNotFlagged() async throws {
+        let p = try primary(), s = try standby()
+        let normal = try await read(s)
+        XCTAssertEqual(normal.replayPaused, false); XCTAssertEqual(normal.notStreaming, false, "a streaming standby: connected to its primary")
+        let onPrimary = try await read(p); XCTAssertNil(onPrimary.replayPaused, "a primary is not a standby: nothing")
+        try await exec(s, "SELECT pg_wal_replay_pause()")
+        let paused = try await read(s)
+        try await exec(s, "SELECT pg_wal_replay_resume()")
+        XCTAssertEqual(paused.replayPaused, true)
+        XCTAssertTrue(PostgresRisks.assess(paused).contains { $0.text.contains("WAL replay is paused") })
+        let back = try await read(s)
+        XCTAssertEqual(back.replayPaused, false); XCTAssertFalse(PostgresRisks.assess(back).contains { $0.text.contains("paused") })
     }
 
     // MARK: all of it, as the status dot sees it

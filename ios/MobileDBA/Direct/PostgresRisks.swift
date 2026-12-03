@@ -38,6 +38,8 @@ struct PGRisks: Equatable, Sendable {
     var oldestPreparedSeconds: Double?        // F62: the oldest prepared transaction (nil: none, or not checked)
     var preparedCount = 0
     var autovacuumOff: [String]?              // F65: tables with autovacuum switched off for them (nil: not checked)
+    var replayPaused: Bool?                   // F69: a standby whose WAL replay is paused (nil: not a standby, or not checked)
+    var notStreaming: Bool?                   // F69: a standby that has a primary configured but is not connected to it (nil: not known)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -89,6 +91,12 @@ enum PostgresRisks {
             }
         }
 
+        if r.replayPaused == true {
+            out.append(HealthIssue(severity: .warning, text: "WAL replay is paused on this standby: it applies no changes and falls further behind every second, and its primary has to keep the WAL for it. Resume with SELECT pg_wal_replay_resume(); unless the pause is on purpose."))
+        }
+        if r.notStreaming == true {
+            out.append(HealthIssue(severity: .warning, text: "This standby has a primary configured but is not streaming from it: it only replays what it can restore from the archive and is falling behind. Check the connection to the primary (network, primary_conninfo, the replication user and pg_hba.conf there)."))
+        }
         if let roles = r.expiringRoles, !roles.isEmpty {
             let gone = roles.filter { $0.secondsLeft < 0 }.sorted { $0.secondsLeft > $1.secondsLeft }
             let soon = roles.filter { $0.secondsLeft >= 0 }.sorted { $0.secondsLeft < $1.secondsLeft }
@@ -214,6 +222,14 @@ enum PostgresRisks {
         if let row = (try? await PostgresDirect.rows(conn, lagSQL))?.first {
             r.replicaLagSeconds = (try? row["lag"].decode(Double?.self)) ?? nil
             r.isStandby = (try? row["standby"].decode(Bool.self)) ?? false
+        }
+        if r.isStandby {
+            r.replayPaused = (try? await PostgresDirect.rows(conn, "SELECT pg_is_wal_replay_paused() AS p WHERE pg_is_in_recovery()").first?["p"].decode(Bool.self)) ?? nil
+            // a standby is expected to stream when it has a primary_conninfo (a user without the right to read that setting just does not get this check)
+            if let conninfo = (try? await PostgresDirect.rows(conn, "SELECT current_setting('primary_conninfo') AS c").first?["c"].decode(String.self)) ?? nil, !conninfo.isEmpty,
+               let streaming = (try? await PostgresDirect.rows(conn, "SELECT EXISTS (SELECT 1 FROM pg_stat_wal_receiver WHERE status = 'streaming') AS s").first?["s"].decode(Bool.self)) ?? nil {
+                r.notStreaming = !streaming
+            }
         }
         return r
     }
