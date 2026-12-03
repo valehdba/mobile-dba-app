@@ -12320,6 +12320,22 @@
           }
         }
       }
+    },
+    "Autovacuum switched off for tables": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəllər üçün söndürülmüş autovacuum"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablolar için kapatılmış autovacuum"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

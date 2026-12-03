@@ -17,6 +17,16 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(PostgresRisks.assess(r).isEmpty)
     }
 
+    // MARK: autovacuum switched off for tables (F65)
+
+    func testTablesWithAutovacuumOffAreNamed() {
+        XCTAssertTrue(texts(PGRisks(autovacuumOff: [])).isEmpty); XCTAssertTrue(texts(PGRisks(autovacuumOff: nil)).isEmpty, "not checked is not a finding")
+        let one = PostgresRisks.assess(PGRisks(autovacuumOff: ["public.events"]))
+        XCTAssertEqual(one.first?.severity, .warning); XCTAssertTrue(one[0].text.contains("switched off for table public.events:"), one[0].text)
+        let many = texts(PGRisks(autovacuumOff: ["a.t1", "a.t2", "a.t3", "a.t4", "a.t5"]))
+        XCTAssertTrue(many[0].contains("5 tables a.t1, a.t2, a.t3 and 2 more"), many[0])
+    }
+
     // MARK: prepared transactions (F62)
 
     func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {

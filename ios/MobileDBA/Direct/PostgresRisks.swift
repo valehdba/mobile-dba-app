@@ -37,6 +37,7 @@ struct PGRisks: Equatable, Sendable {
     var isStandby = false
     var oldestPreparedSeconds: Double?        // F62: the oldest prepared transaction (nil: none, or not checked)
     var preparedCount = 0
+    var autovacuumOff: [String]?              // F65: tables with autovacuum switched off for them (nil: not checked)
 }
 
 struct RiskReport: Equatable, Sendable {
@@ -81,6 +82,10 @@ enum PostgresRisks {
             }
         }
 
+        if let off = r.autovacuumOff, !off.isEmpty {
+            let shown = off.prefix(3).joined(separator: ", "), more = off.count > 3 ? " and \(off.count - 3) more" : ""
+            out.append(HealthIssue(severity: .warning, text: "Autovacuum is switched off for \(off.count == 1 ? "table" : "\(off.count) tables") \(shown)\(more): dead rows and old transaction IDs there are only cleaned if someone vacuums by hand. Switch it on again (ALTER TABLE ... SET (autovacuum_enabled = true)) unless it is on purpose and scheduled."))
+        }
         if let age = r.oldestPreparedSeconds, age >= 3600 {
             let more = r.preparedCount > 1 ? " (\(r.preparedCount) prepared transactions in all)" : ""
             out.append(HealthIssue(severity: age >= 86_400 ? .critical : .warning,
@@ -115,6 +120,16 @@ enum PostgresRisks {
      WHERE last_value IS NOT NULL AND NOT cycle
      ORDER BY used DESC NULLS LAST
      LIMIT 5
+    """
+
+    /// Tables that have autovacuum switched off in their own storage options, or in their TOAST table's (`toast.autovacuum_enabled` is stored on the TOAST relation).
+    static let autovacuumOffSQL = """
+    SELECT (n.nspname || '.' || c.relname)::text AS t
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relkind IN ('r', 'm') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+       AND (EXISTS (SELECT 1 FROM unnest(c.reloptions) o WHERE o ~* '^autovacuum_enabled=(false|off|0|f|no|n)$')
+            OR EXISTS (SELECT 1 FROM pg_class tt, unnest(tt.reloptions) o WHERE tt.oid = c.reltoastrelid AND tt.oid <> 0 AND o ~* '^autovacuum_enabled=(false|off|0|f|no|n)$'))
+     ORDER BY 1 LIMIT 50
     """
 
     static let slotSQL = """
@@ -154,6 +169,9 @@ enum PostgresRisks {
                 return PGSlotUse(name: n, active: a, retainedBytes: (try? row["retained"].decode(Int64?.self)) ?? nil,
                                  walStatus: (try? row["wal_status"].decode(String?.self)) ?? nil)
             }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, autovacuumOffSQL) {
+            r.autovacuumOff = rows.compactMap { try? $0["t"].decode(String.self) }
         }
         if let row = (try? await PostgresDirect.rows(conn, "SELECT count(*)::int AS n, max(EXTRACT(EPOCH FROM now() - prepared))::float8 AS oldest FROM pg_prepared_xacts"))?.first {
             r.preparedCount = (try? row["n"].decode(Int.self)) ?? 0
