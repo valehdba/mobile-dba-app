@@ -298,6 +298,7 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/125-sequences.png" width="230"><br><sub><b>Sequences vs their columns</b></sub></td>
 <td align="center"><img src="docs/screenshots/126-io.png" width="230"><br><sub><b>I/O by kind of process</b></sub></td>
 <td align="center"><img src="docs/screenshots/127-config-advice.png" width="230"><br><sub><b>Configuration advice</b></sub></td>
+<td align="center"><img src="docs/screenshots/128-database-report.png" width="230"><br><sub><b>Database report</b></sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)

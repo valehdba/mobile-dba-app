@@ -1442,6 +1442,29 @@ final class DirectAccessTests: DirectUITestCase {
         shot("advice-0-list")
     }
 
+    /// F60 (HOLD_REPORTUI, REPORT_PORT): the database report runs every check, shows each section and offers to share the Markdown.
+    func testDatabaseReportRunsEveryCheck() throws {
+        guard env["HOLD_REPORTUI"] != nil, let port = env["REPORT_PORT"] else { throw XCTSkip("HOLD_REPORTUI / REPORT_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Report PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Report PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Report PG"].tap()
+        tapTool("reportButton")
+        require(any("reportRun"), 15, "no Run button")
+        any("reportRun").tap()
+        require(any("reportShare"), 90, "the report did not finish")
+        require(any("reportSection-Risks"), 10, "the Risks section is missing")
+        shot("report-0-top")
+        for _ in 0 ..< 10 where !any("reportSection-I/O").exists { app.swipeUp() }
+        XCTAssertTrue(any("reportSection-I/O").exists, "every check has its section, the last one included")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

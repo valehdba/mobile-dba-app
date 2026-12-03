@@ -11904,6 +11904,118 @@
           }
         }
       }
+    },
+    "Database report": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazası hesabatı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı raporu"
+          }
+        }
+      }
+    },
+    "Run the report": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabatı işlət"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raporu çalıştır"
+          }
+        }
+      }
+    },
+    "Run the report again": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabatı yenidən işlət"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raporu yeniden çalıştır"
+          }
+        }
+      }
+    },
+    "Runs the read-only checks of the other screens, a few at a time, and lists what needs attention. Nothing is changed. Share it as Markdown for a handover or a ticket.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digər ekranların yalnız oxuma yoxlamalarını bir neçə-bir neçə işlədir və diqqət tələb edənləri sadalayır. Heç nə dəyişdirilmir. Təhvil və ya bilet üçün Markdown kimi paylaşın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer ekranların salt okunur kontrollerini birkaçar birkaçar çalıştırır ve dikkat gerektirenleri listeler. Hiçbir şey değiştirilmez. Devir veya bilet için Markdown olarak paylaşın."
+          }
+        }
+      }
+    },
+    "Autovacuum and wraparound": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autovacuum və wraparound"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autovacuum ve wraparound"
+          }
+        }
+      }
+    },
+    "WAL and checkpoints": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL və checkpoint-lər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WAL ve checkpoint'ler"
+          }
+        }
+      }
+    },
+    "Bloat": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şişkinlik"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şişkinlik"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

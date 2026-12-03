@@ -2,11 +2,12 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, io, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, report, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, io, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
         case .health: return "Health"
+        case .report: return "Database report"
         case .connections: return "Connections"
         case .autovacuum: return "Autovacuum"
         case .xmin: return "What holds vacuum back"
@@ -42,6 +43,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     var symbol: String {
         switch self {
         case .health: return "heart.text.square"
+        case .report: return "doc.text.magnifyingglass"
         case .connections: return "person.3.sequence"
         case .autovacuum: return "leaf.arrow.triangle.circlepath"
         case .xmin: return "hourglass"
@@ -77,6 +79,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     var identifier: String {
         switch self {
         case .health: return "healthButton"
+        case .report: return "reportButton"
         case .connections: return "connectionsButton"
         case .autovacuum: return "autovacuumButton"
         case .xmin: return "xminButton"
@@ -111,7 +114,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .sequences || kind == .postgres) && ($0 != .io || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .report || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .sequences || kind == .postgres) && ($0 != .io || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -183,6 +186,7 @@ struct TargetDetailView: View {
         case .queryChanges: QueryChangesView(target: target)
         case .backups: PgBackrestView(target: target)
         case .risks: RisksView(target: target)
+        case .report: HealthReportView(target: target)
         case .config: ConfigView(target: target)
         case .access: HBAView(target: target)
         case .maintenance: MaintenanceView(target: target)
