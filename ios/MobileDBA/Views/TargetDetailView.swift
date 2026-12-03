@@ -153,6 +153,7 @@ struct TargetDetailView: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tool: DatabaseTool?
+    @State private var showTools = false
     @EnvironmentObject private var themes: ThemeStore
 
     private var tools: [DatabaseTool] { DatabaseTool.available(for: target.kind).filter { ($0 != .bulk || target.allowKill) && ($0 != .query || target.allowQuery) && ($0 != .users || target.allowAdmin) && ($0 != .backups || database?.ssh.enabled == true) && ($0 != .maintenance || target.allowMaintenance) } }
@@ -292,21 +293,13 @@ struct TargetDetailView: View {
         .searchableIf(mode != .lockTree, text: $query, prompt: "Search user, SQL, database, wait…")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if sizeClass == .compact {
-                    // F13: on a phone five icons squeeze the title away: one Tools menu instead (same identifiers on the items)
-                    Menu {
-                        ForEach(tools) { t in
-                            Button { tool = t } label: { Label(LocalizedStringKey(t.title), systemImage: t.symbol) }.accessibilityIdentifier(t.identifier)
-                        }
-                    } label: { Image(systemName: "ellipsis.circle") }
-                        .accessibilityLabel("Tools").accessibilityIdentifier("toolsMenu")
-                } else {
-                    ForEach(tools) { t in
-                        Button { tool = t } label: { Image(systemName: t.symbol) }
-                            .accessibilityLabel(LocalizedStringKey(t.title)).accessibilityIdentifier(t.identifier)
-                    }
-                }
+                // F55: one Tools button (a sheet with the tools by purpose, the recent ones on top and a search) on every screen size
+                Button { showTools = true } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel("Tools").accessibilityIdentifier("toolsMenu")
             }
+        }
+        .sheet(isPresented: $showTools) {
+            ToolsSheet(tools: tools, open: { t in showTools = false; tool = t }, close: { showTools = false })
         }
         .navigationDestination(item: $tool) { t in destination(t) }
         .refreshable { await load() }

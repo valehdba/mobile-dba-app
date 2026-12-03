@@ -80,6 +80,8 @@ class DirectUITestCase: XCTestCase {
             require(app.buttons["toolsMenu"], 15, "the tools menu is missing")
             app.buttons["toolsMenu"].tap()
         }
+        // the tools sheet is a list grouped by purpose: scroll to the tool if it is below the fold
+        for _ in 0 ..< 8 where !app.buttons[id].exists || !app.buttons[id].isHittable { app.swipeUp() }
         require(app.buttons[id], 10, "tool \(id) is missing")
         app.buttons[id].tap()
     }

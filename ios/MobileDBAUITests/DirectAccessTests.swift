@@ -1318,6 +1318,45 @@ final class DirectAccessTests: DirectUITestCase {
         shot("parts-0-list")
     }
 
+    /// F55 (HOLD_TOOLSUI, DBSTATS_PORT): the Tools sheet groups the tools, searches them and remembers the last one used.
+    func testToolsSheetGroupsSearchesAndRemembers() throws {
+        guard env["HOLD_TOOLSUI"] != nil, let port = env["DBSTATS_PORT"] else { throw XCTSkip("HOLD_TOOLSUI / DBSTATS_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Tools PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Tools PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Tools PG"].tap()
+        require(app.buttons["toolsMenu"], 15, "no Tools button")
+        app.buttons["toolsMenu"].tap()
+        require(app.staticTexts["Monitor"], 10, "the groups are not shown")
+        XCTAssertTrue(app.staticTexts["Performance"].exists || app.staticTexts["Storage and vacuum"].exists || app.buttons["healthButton"].exists)
+        XCTAssertFalse(app.staticTexts["Recent"].exists, "nothing used yet")
+        shot("tools-0-groups")
+        // search
+        let search = app.searchFields.firstMatch
+        require(search, 5, "no search field")
+        search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { search.tap() }
+        Thread.sleep(forTimeInterval: 1.5)
+        app.typeText("vacuum")
+        require(app.buttons["autovacuumButton"], 5, "the search did not find Autovacuum")
+        XCTAssertFalse(app.buttons["healthButton"].exists, "the search hides what does not match")
+        shot("tools-1-search")
+        app.buttons["autovacuumButton"].tap()
+        require(app.navigationBars["Autovacuum"], 15, "the tool did not open")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // it is remembered
+        app.buttons["toolsMenu"].tap()
+        require(app.staticTexts["Recent"], 10, "the used tool is not remembered")
+        XCTAssertTrue(app.buttons["autovacuumButton"].exists)
+        shot("tools-2-recent")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {
