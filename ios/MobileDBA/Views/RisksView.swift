@@ -42,6 +42,7 @@ struct RisksView: View {
                         let kept = s.compactMap(\.retainedBytes).max()
                         return "\(s.count)" + (kept.map { " · most WAL kept back: \(formatBytes($0))" } ?? "")
                     }, id: "riskSlots")
+                    line("Prepared transactions", report.risks.preparedCount == 0 ? "none" : "\(report.risks.preparedCount) · oldest \(OracleHealth.duration(report.risks.oldestPreparedSeconds ?? 0))", id: "riskPrepared")
                     line(report.risks.isStandby ? "Lag behind the primary" : "Standby lag", report.risks.replicaLagSeconds.map { OracleHealth.duration($0) }
                          ?? (report.risks.isStandby ? nil : "no standby streaming"), id: "riskLag")
                 } header: { Text("What was checked") } footer: {

@@ -17,6 +17,16 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(PostgresRisks.assess(r).isEmpty)
     }
 
+    // MARK: prepared transactions (F62)
+
+    func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {
+        XCTAssertTrue(texts(PGRisks(oldestPreparedSeconds: 1800, preparedCount: 1)).isEmpty, "half an hour is a normal two-phase commit")
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(oldestPreparedSeconds: 7200, preparedCount: 1)).first?.severity, .warning)
+        let c = PostgresRisks.assess(PGRisks(oldestPreparedSeconds: 90_000, preparedCount: 3))
+        XCTAssertEqual(c.first?.severity, .critical); XCTAssertTrue(c[0].text.contains("3 prepared transactions in all") && c[0].text.contains("nothing finishes it by itself"), c[0].text)
+        XCTAssertTrue(texts(PGRisks(oldestPreparedSeconds: nil, preparedCount: 0)).isEmpty, "none, or not checked: nothing to say")
+    }
+
     // MARK: invalid indexes
 
     func testInvalidIndexIsAWarningThatNamesIt() {

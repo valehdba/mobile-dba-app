@@ -35,6 +35,8 @@ struct PGRisks: Equatable, Sendable {
     var slots: [PGSlotUse]?
     var replicaLagSeconds: Double?            // the largest replay lag of any standby (or this standby's own lag)
     var isStandby = false
+    var oldestPreparedSeconds: Double?        // F62: the oldest prepared transaction (nil: none, or not checked)
+    var preparedCount = 0
 }
 
 struct RiskReport: Equatable, Sendable {
@@ -79,6 +81,11 @@ enum PostgresRisks {
             }
         }
 
+        if let age = r.oldestPreparedSeconds, age >= 3600 {
+            let more = r.preparedCount > 1 ? " (\(r.preparedCount) prepared transactions in all)" : ""
+            out.append(HealthIssue(severity: age >= 86_400 ? .critical : .warning,
+                                   text: "A prepared transaction has been waiting \(OracleHealth.duration(age))\(more): nothing finishes it by itself, and until it is committed or rolled back it keeps dead rows alive, holds its locks and blocks freezing. See What holds vacuum back."))
+        }
         if let lag = r.replicaLagSeconds, lag >= Double(l.lagWarnSeconds) {
             out.append(HealthIssue(severity: lag >= Double(l.lagCriticalSeconds) ? .critical : .warning,
                                    text: (r.isStandby ? "This standby is " : "A standby is ") + "\(OracleHealth.duration(lag)) behind the primary."))
@@ -147,6 +154,10 @@ enum PostgresRisks {
                 return PGSlotUse(name: n, active: a, retainedBytes: (try? row["retained"].decode(Int64?.self)) ?? nil,
                                  walStatus: (try? row["wal_status"].decode(String?.self)) ?? nil)
             }
+        }
+        if let row = (try? await PostgresDirect.rows(conn, "SELECT count(*)::int AS n, max(EXTRACT(EPOCH FROM now() - prepared))::float8 AS oldest FROM pg_prepared_xacts"))?.first {
+            r.preparedCount = (try? row["n"].decode(Int.self)) ?? 0
+            r.oldestPreparedSeconds = (try? row["oldest"].decode(Double?.self)) ?? nil
         }
         if let row = (try? await PostgresDirect.rows(conn, lagSQL))?.first {
             r.replicaLagSeconds = (try? row["lag"].decode(Double?.self)) ?? nil
