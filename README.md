@@ -217,10 +217,10 @@ The interface follows the iPhone's language (iOS Settings > MobileDBA > Language
 Database terms that are normally left in English (SQL, WAL, ASM, RMAN, TLS, tablespace, vacuum ...) stay as they are. **Not translated:** sentences built from values (some error messages and health findings, counts and durations),
 the database's own messages, and the Face ID prompt text. **The translations were written by an AI and have not been reviewed by a native speaker**: corrections are welcome, edit the catalog (Xcode's String Catalog editor) and the tests still apply.
 
-### iPad, rotation and the Tools menu
+### iPad, rotation and the Tools sheet
 
-The app now runs on iPad and in landscape. On a phone the database screen's tools (Health, Replication or Tablespaces, Wait events, Log, Top SQL) are one **Tools** menu, so the database name is no longer squeezed out of the title bar;
-on a wide screen (iPad, or a large phone in landscape) they stay as icons. The screens are standard lists and forms, which iOS lays out for the width; there is no separate two-column iPad layout.
+The app runs on iPad and in landscape. The database screen has one **Tools** button on every screen size (a phone's title bar and a tablet's toolbar cannot hold about thirty icons): it opens a sheet with the tools grouped by purpose, the last four used on top and a search field.
+The screens are standard lists and forms, which iOS lays out for the width; there is no separate two-column iPad layout.
 Checked on an iPad Pro 11" and an iPhone simulator, portrait and landscape. Not checked: Split View / Slide Over multitasking sizes, and the layout on a real iPad.
 
 ### Session state filter
@@ -710,6 +710,41 @@ Only user sessions are ever listed; background processes are never touched. On O
 Verified on PostgreSQL 18; Oracle is unit-tested only.
 
 ![Bulk preview](docs/screenshots/56-bulk-preview.png) ![Bulk confirm](docs/screenshots/57-bulk-confirm.png) ![Bulk result](docs/screenshots/58-bulk-result.png)
+
+### Tools added later (F44–F70)
+
+Everything below is read-only unless it says otherwise; where a fix is suggested, the statement is **shown to copy and never run** from the phone. Each line has its full notes in [FEATURES.md](FEATURES.md).
+The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and vacuum, Replication and backups, Users and security, Run), which has a search field and remembers the last four used.
+
+- **F44**: Query changes (PostgreSQL): a few snapshots of pg_stat_statements are kept on the phone; compare the workload with 3 h / 12 h / 24 h / 7 d ago: statements that got slower, new expensive ones, where the time went
+- **F45**: Table detail (PostgreSQL): tap a table in Storage for its columns, indexes, constraints, size split, use (scans, writes, dead rows, vacuum, analyze) and what to look at
+- **F46**: Users (PostgreSQL): default privileges for tables made later, and a safe drop-user (only a user that owns nothing and holds nothing, typed words plus Face ID)
+- **F47**: Backups (PostgreSQL, needs SSH): reads pgBackRest over SSH and flags an old or failed backup, no full backup, no WAL archive, archive behind, stanza in error
+- **F48**: Saved SSH commands: a list of one-line commands for the terminal, put in without Enter or run after a confirmation, starters for a database server
+- **F49**: What holds vacuum back (PostgreSQL): old open transactions, prepared transactions, replication slots and standby feedback that keep dead rows alive and block freezing
+- **F50**: Bloat estimate (PostgreSQL): the tables with the most empty space, estimated from the statistics (nothing scanned), with the way to give it back
+- **F51**: Logical replication (PostgreSQL): publications, subscriptions (worker, tables ready, errors, silence) and logical slots, with what needs attention
+- **F52**: Databases (PostgreSQL): every database of the server side by side (size, connections, cache hit, rollbacks, temp files, deadlocks, checksum failures, transaction ID age) with what stands out
+- **F53**: Security check (PostgreSQL): login superusers, MD5 and missing passwords, SSL, who may create in schema public, SECURITY DEFINER functions without a search_path, untrusted languages, roles that reach the server files
+- **F54**: Partitions (PostgreSQL): partitioned tables, and a warning when a date-range table is about to run out of partitions or has rows in its DEFAULT partition
+- **F55**: Tools by purpose: one Tools sheet grouped (Monitor, Performance, Storage and vacuum, Replication and backups, Users and security, Run) with the last four used on top and a search
+- **F56**: Foreign keys without an index (PostgreSQL, in Tools > Indexes): the referencing columns no index leads with, with the CREATE INDEX CONCURRENTLY statement to copy
+- **F57**: Sequences (PostgreSQL): every sequence measured against the column it feeds (a bigint sequence on an integer column fails at 2,147,483,647), with the widening statements to copy
+- **F58**: I/O (PostgreSQL 16+): who does the reads and writes (pg_stat_io), and whether client backends write dirty buffers or fsync themselves
+- **F59**: Configuration advice (PostgreSQL, in Tools > Configuration): settings that put data at risk, blind you to problems or were never tuned, each with the statement to copy
+- **F60**: Database report (PostgreSQL): every read-only check in one run, shown as each finishes, shared as Markdown for a handover or a ticket
+- **F61**: Partitions in the status dot and the alerts (PostgreSQL): a date-range table about to run out of partitions is a finding like any other, from one cheap query
+- **F62**: Orphaned prepared transactions in Risks, the status dot and the alerts (PostgreSQL): a prepared transaction waiting over an hour is a warning, over a day critical
+- **F63**: Configuration history (PostgreSQL, in Tools > Configuration): what changed in the settings between two looks, remembered on the phone
+- **F64**: Server resources over SSH (PostgreSQL, needs SSH): disk space per filesystem with the data directory marked, load against cores, memory and swap, uptime, and what needs attention
+- **F65**: Tables with autovacuum switched off in Risks, the status dot and the alerts (PostgreSQL), including toast.autovacuum_enabled
+- **F66**: Planner statistics (PostgreSQL): big tables never analyzed or changed a lot since the last analyze, with the ANALYZE statement to copy; also in the database report
+- **F67**: Passwords about to expire (or just expired) in Risks, the status dot and the alerts (PostgreSQL): login roles with VALID UNTIL within 14 days or in the last 30
+- **F68**: Deadlocks in the status dot (PostgreSQL): the deadlock counter is sampled with the history, and deadlocks in the last 24 hours become a finding
+- **F69**: Standby state in Risks, the status dot and the alerts (PostgreSQL): WAL replay paused, or a standby with a primary configured that is not streaming
+- **F70**: WAL archive backlog in Risks, the status dot and the alerts (PostgreSQL): how many WAL segments are written but not yet archived
+
+The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
 
 ### Themes (Settings > Appearance)
 
