@@ -21,6 +21,7 @@ struct IndexHintsView: View {
                 group("Covered by another index", .covered, findings)
                 group("Never used", .unused, findings)
                 group("Tables read by sequential scans", .sequentialScans, findings)
+                group("Foreign keys without an index", .foreignKey, findings)
                 Section {} footer: {
                     Text("\(r.indexes.count) indexes on \(Set(r.indexes.map(\.tableId)).count) tables were looked at." + (r.statsSince.map { " Usage counters since \($0.formatted(date: .abbreviated, time: .omitted))." } ?? "")
                          + " Every line is a question to check, not an order: nothing is created or dropped here. Sizes are from the catalog's page counts.")
@@ -67,6 +68,13 @@ struct IndexFindingView: View {
     var body: some View {
         List {
             Section { Text(finding.detail).font(.subheadline).accessibilityIdentifier("indexDetail") }
+            if let st = finding.statement {
+                Section {
+                    Text(st).font(.callout.monospaced()).textSelection(.enabled).accessibilityIdentifier("indexStatement")
+                    Button { UIPasteboard.general.string = st; copied = true } label: { Label(copied ? "Copied" : "Copy the statement", systemImage: copied ? "checkmark" : "doc.on.doc") }
+                        .accessibilityIdentifier("indexStatementCopy")
+                } footer: { Text("Shown to copy: it is never run from the phone. CONCURRENTLY builds the index without blocking writes (it cannot run inside a transaction).") }
+            }
             if !finding.indexes.isEmpty {
                 Section("The indexes") {
                     ForEach(finding.indexes) { i in
@@ -86,7 +94,7 @@ struct IndexFindingView: View {
                 } footer: { Text("Keep the definitions before dropping anything, so an index can be built again.") }
             }
         }
-        .navigationTitle(finding.kind == .sequentialScans ? "Sequential scans" : "Index")
+        .navigationTitle(finding.kind == .sequentialScans ? "Sequential scans" : (finding.kind == .foreignKey ? "Foreign key" : "Index"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

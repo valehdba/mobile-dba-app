@@ -11648,6 +11648,70 @@
           }
         }
       }
+    },
+    "Foreign keys without an index": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeksi olmayan xarici açarlar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndeksi olmayan yabancı anahtarlar"
+          }
+        }
+      }
+    },
+    "Foreign key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xarici açar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yabancı anahtar"
+          }
+        }
+      }
+    },
+    "Copy the statement": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İfadəni kopyala"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İfadeyi kopyala"
+          }
+        }
+      }
+    },
+    "Shown to copy: it is never run from the phone. CONCURRENTLY builds the index without blocking writes (it cannot run inside a transaction).": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalamaq üçün göstərilir: telefondan heç vaxt icra olunmur. CONCURRENTLY indeksi yazmaları bloklamadan qurur (tranzaksiya daxilində işləyə bilməz)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalamak için gösterilir: telefondan asla çalıştırılmaz. CONCURRENTLY indeksi yazmaları engellemeden kurar (işlem içinde çalışamaz)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

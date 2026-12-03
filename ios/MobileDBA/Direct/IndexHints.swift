@@ -9,6 +9,8 @@ import PostgresNIO
 //  * UNUSED: never scanned since the statistics were reset, not unique, not behind a constraint, and big enough to matter. Said with HOW LONG the statistics
 //    cover, because "never used in 2 hours" is not "never used".
 //  * READ BY SEQUENTIAL SCANS: a big table that is scanned in full far more often than an index is used on it.
+//  * FOREIGN KEY WITHOUT AN INDEX (F56): deleting or changing a row of the referenced table makes PostgreSQL look for referencing rows in the other table; without
+//    an index on the foreign key columns that is a scan of the whole table for each such row, and it holds locks while it does.
 // Every finding is a question for a person ("is this index needed?"), not an order: the sentences say what to check. Sizes come from the catalog's page
 // counts (the size functions take a lock on every table, see F36), so they are as fresh as the last vacuum or analyze.
 
@@ -51,14 +53,27 @@ struct PGTableScans: Identifiable, Equatable, Sendable {
 }
 
 struct IndexFinding: Identifiable, Equatable {
-    enum Kind: String, Equatable { case duplicate, covered, unused, sequentialScans }
+    enum Kind: String, Equatable { case duplicate, covered, unused, sequentialScans, foreignKey }
     let kind: Kind
     let severity: Severity
     let title: String
     let detail: String
     let indexes: [PGIndexInfo]
     let table: String?
+    var statement: String? = nil          // SQL to copy (never run)
     var id: String { kind.rawValue + "|" + (indexes.map(\.id).joined(separator: ",")) + "|" + (table ?? "") }
+}
+
+struct PGForeignKey: Identifiable, Equatable, Sendable {
+    let name: String
+    let schema: String
+    let table: String                // the referencing table
+    let columns: [Int]               // attribute numbers, in the key's order
+    let columnNames: [String]
+    let referenced: String           // schema.table
+    let rows: Int64                  // the planner's estimate for the referencing table
+    var id: String { "\(schema).\(table).\(name)" }
+    var tableId: String { "\(schema).\(table)" }
 }
 
 struct IndexReport: Equatable, Sendable {
@@ -66,6 +81,7 @@ struct IndexReport: Equatable, Sendable {
     let tables: [PGTableScans]
     let statsSince: Date?
     let now: Date
+    var foreignKeys: [PGForeignKey] = []
 }
 
 enum IndexHints {
@@ -141,9 +157,27 @@ enum IndexHints {
             }
     }
 
+    static let minForeignKeyRows: Int64 = 10_000
+
+    /// An index serves a foreign key when it is valid, covers the whole table (not partial), is not an expression index, and its LEADING columns are exactly the key's
+    /// columns (in any order). Anything else leaves a scan of the table for every change in the referenced one. Small tables are not worth a line.
+    static func foreignKeysWithoutIndex(_ fks: [PGForeignKey], indexes: [PGIndexInfo], minRows: Int64 = minForeignKeyRows) -> [IndexFinding] {
+        let byTable = Dictionary(grouping: indexes.filter { $0.valid && $0.predicate.isEmpty && $0.expressions.isEmpty && !$0.columns.contains(0) && ["btree", "hash"].contains($0.accessMethod) }, by: \.tableId)
+        return fks.filter { $0.rows >= minRows && !$0.columns.isEmpty }.compactMap { fk in
+            let k = fk.columns.count
+            let served = (byTable[fk.tableId] ?? []).contains { i in i.columns.count >= k && Set(i.columns.prefix(k)) == Set(fk.columns) && (i.accessMethod == "btree" || k == 1) }
+            if served { return nil }
+            let cols = fk.columnNames.joined(separator: ", ")
+            return IndexFinding(kind: .foreignKey, severity: .warning, title: "\(fk.tableId) (\(cols)) has no index for its foreign key to \(fk.referenced)",
+                                detail: "About \(fk.rows.formatted()) rows. Every delete or key change in \(fk.referenced) has to find the matching rows here: without an index that is a scan of the whole table for each one, holding locks meanwhile. Joins on these columns are slow for the same reason. Check that the columns are not already served by an index in another order, then build one without blocking writes (the statement is below, to copy).",
+                                indexes: [], table: fk.tableId, statement: "CREATE INDEX CONCURRENTLY ON \(fk.tableId) (\(cols));")
+        }.sorted { ($0.table ?? "") < ($1.table ?? "") }.prefix(30).map { $0 }
+    }
+
     static func all(_ r: IndexReport, minUnusedBytes: Int64 = IndexHints.minUnusedBytes) -> [IndexFinding] {
         let days = r.statsSince.map { r.now.timeIntervalSince($0) / 86_400 }
         return duplicates(r.indexes) + covered(r.indexes) + unused(r.indexes, daysOfStatistics: days, minBytes: minUnusedBytes) + sequentialScans(r.tables)
+            + foreignKeysWithoutIndex(r.foreignKeys, indexes: r.indexes)
     }
 }
 
@@ -168,6 +202,17 @@ extension PostgresDirect {
      ORDER BY seq_tup_read DESC NULLS LAST LIMIT 200
     """
 
+    static let foreignKeysSQL = """
+    SELECT con.conname::text AS name, n.nspname::text AS schema, c.relname::text AS tbl, array_to_string(con.conkey, ' ') AS cols,
+           (SELECT string_agg(quote_ident(a.attname), ', ' ORDER BY k.ord) FROM unnest(con.conkey) WITH ORDINALITY k(attnum, ord)
+              JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum) AS colnames,
+           (fn.nspname || '.' || fc.relname) AS refd, GREATEST(c.reltuples, 0)::int8 AS rows
+      FROM pg_constraint con JOIN pg_class c ON c.oid = con.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+      JOIN pg_class fc ON fc.oid = con.confrelid JOIN pg_namespace fn ON fn.oid = fc.relnamespace
+     WHERE con.contype = 'f' AND c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+     ORDER BY c.reltuples DESC LIMIT 500
+    """
+
     static func indexReport(_ db: DirectDatabase, password: String) async throws -> IndexReport {
         try await withConnection(db, password: password) { conn in
             func words(_ s: String?) -> [String] { (s ?? "").split(separator: " ").map(String.init) }
@@ -186,7 +231,14 @@ extension PostgresDirect {
                                     indexScans: (try? r["idx"].decode(Int64.self)) ?? 0, seqRowsRead: (try? r["seq_rows"].decode(Int64.self)) ?? 0)
             }
             let since = (try? await rows(conn, "SELECT stats_reset AS r FROM pg_stat_database WHERE datname = current_database()").first?["r"].decode(Date?.self)) ?? nil
-            return IndexReport(indexes: indexes, tables: tables, statsSince: since, now: Date())
+            let fks: [PGForeignKey] = ((try? await rows(conn, foreignKeysSQL)) ?? []).compactMap { r in
+                guard let n = try? r["name"].decode(String.self), let s = try? r["schema"].decode(String.self), let t = try? r["tbl"].decode(String.self),
+                      let refd = try? r["refd"].decode(String.self) else { return nil }
+                return PGForeignKey(name: n, schema: s, table: t, columns: words(try? r["cols"].decode(String.self)).compactMap(Int.init),
+                                    columnNames: ((try? r["colnames"].decode(String.self)) ?? "").components(separatedBy: ", ").filter { !$0.isEmpty },
+                                    referenced: refd, rows: (try? r["rows"].decode(Int64.self)) ?? 0)
+            }
+            return IndexReport(indexes: indexes, tables: tables, statsSince: since, now: Date(), foreignKeys: fks)
         }
     }
 }

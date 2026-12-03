@@ -1357,6 +1357,29 @@ final class DirectAccessTests: DirectUITestCase {
         shot("tools-2-recent")
     }
 
+    /// F56 (HOLD_FKUI, FK_PORT; the harness made public.ui_fk_child, 20,000 rows with a foreign key to public.ui_fk_parent and no index on it).
+    func testIndexesToolFindsAForeignKeyWithoutAnIndex() throws {
+        guard env["HOLD_FKUI"] != nil, let port = env["FK_PORT"] else { throw XCTSkip("HOLD_FKUI / FK_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "FK PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-FK PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["FK PG"].tap()
+        tapTool("indexesButton")
+        for _ in 0 ..< 6 where !any("indexFinding-foreignKey").exists { app.swipeUp() }
+        require(any("indexFinding-foreignKey"), 30, "no foreign key finding")
+        XCTAssertTrue(any("indexFinding-foreignKey").label.contains("ui_fk_child"), any("indexFinding-foreignKey").label)
+        any("indexFinding-foreignKey").tap()
+        require(any("indexStatement"), 10, "no statement")
+        XCTAssertTrue(any("indexStatement").label.contains("CREATE INDEX CONCURRENTLY ON public.ui_fk_child (parent_id);"), any("indexStatement").label)
+        shot("fk-0-finding")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {
