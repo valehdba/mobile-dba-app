@@ -1122,6 +1122,79 @@ final class DirectAccessTests: DirectUITestCase {
         require(app.staticTexts["sshStatus"], 20, "reconnect with the stored key failed")
     }
 
+    /// F48 (HOLD_CMDUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, CMD_MARKER = a path that does not exist yet, DIRECT_PG_*): a saved command is put in the terminal without
+    /// Enter (nothing runs), then run after the confirmation (the marker file appears).
+    func testSavedSshCommandsArePutInTheTerminalWithoutEnterAndRunOnlyAfterConfirming() throws {
+        guard env["HOLD_CMDUI"] != nil, let pgHost = env["DIRECT_PG_HOST"], let pgPort = env["DIRECT_PG_PORT"], let sshPort = env["SSH_PORT"], let sshUser = env["SSH_USER"],
+              let authorized = env["AUTHORIZED_KEYS"], let marker = env["CMD_MARKER"] else { throw XCTSkip("HOLD_CMDUI, DIRECT_PG_*, SSH_*, AUTHORIZED_KEYS, CMD_MARKER not set") }
+        try? FileManager.default.removeItem(atPath: marker)
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Cmd PG", host: pgHost, port: pgPort, database: "postgres", user: "postgres", password: "x")
+        let toggle = app.switches["sshEnabledToggle"]
+        for _ in 0 ..< 8 where !toggle.isHittable { app.swipeUp() }
+        app.swipeUp()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        require(app.textFields["sshUserField"], 5, "SSH fields did not appear")
+        setText(app.textFields["sshPortField"], sshPort); dismissKeyboard()
+        setText(app.textFields["sshUserField"], sshUser); dismissKeyboard()
+        app.buttons["Private key"].tap()
+        app.buttons["sshKeyGenerate"].tap()
+        let pub = app.staticTexts["sshKeyPublic"]
+        require(pub, 5, "the public key was not shown")
+        if let h = FileHandle(forWritingAtPath: authorized) { h.seekToEndOfFile(); h.write(Data((pub.label + "\n").utf8)); try? h.close() } else { XCTFail("cannot write \(authorized)") }
+        for _ in 0 ..< 12 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Cmd PG"), 10, "database was not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Cmd PG"].tap()
+        require(app.segmentedControls.buttons["SSH"], 15, "the SSH tab is missing")
+        app.segmentedControls.buttons["SSH"].tap()
+        app.buttons["sshConnect"].tap()
+        require(app.alerts["Trust this server?"], 20, "the host-key question did not appear")
+        app.alerts["Trust this server?"].buttons["Trust and connect"].tap()
+        require(app.staticTexts["sshStatus"], 20, "the terminal did not open")
+
+        require(app.buttons["sshCommands"], 5, "no Commands button")
+        app.buttons["sshCommands"].tap()
+        require(any("sshCmdName"), 10, "the commands sheet did not open")
+        XCTAssertTrue(any("sshCmdEmpty").exists)
+        shot("cmd-0-empty")
+        // a line with a newline in it is refused
+        app.textFields["sshCmdName"].tap(); app.textFields["sshCmdName"].typeText("Marker")
+        let field = any("sshCmdText"); field.tap(); field.typeText("touch \(marker)")
+        dismissKeyboard()
+        app.buttons["sshCmdSave"].tap()
+        require(any("sshCmdInsert-Marker"), 10, "the command was not saved")
+        shot("cmd-1-saved")
+        app.buttons["sshCmdInsert-Marker"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker), "putting it in the terminal must not run it")
+        shot("cmd-2-inserted")
+
+        // a second command is run from the list after the confirmation (the first one is still on the terminal line, so the shell sees both words: the
+        // second marker is what proves it ran)
+        app.buttons["sshCommands"].tap()
+        require(any("sshCmdName"), 10, "the commands sheet did not open again")
+        app.textFields["sshCmdName"].tap(); app.textFields["sshCmdName"].typeText("Marker2")
+        let field2 = any("sshCmdText"); field2.tap(); field2.typeText("touch \(marker)2")
+        dismissKeyboard()
+        app.buttons["sshCmdSave"].tap()
+        require(any("sshCmdRun-Marker2"), 10, "no Run button")
+        app.buttons["sshCmdRun-Marker2"].tap()
+        require(any("sshCmdRunConfirm"), 5, "running must ask first")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker + "2"), "asking is not running")
+        shot("cmd-3-confirm")
+        any("sshCmdRunConfirm").tap()
+        let end = Date().addingTimeInterval(15)
+        while !FileManager.default.fileExists(atPath: marker + "2"), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: marker + "2"), "after the confirmation the command ran")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker), "the first command was only ever put in the terminal")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

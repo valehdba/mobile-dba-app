@@ -10608,6 +10608,326 @@
           }
         }
       }
+    },
+    "Commands": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əmrlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komutlar"
+          }
+        }
+      }
+    },
+    "Saved commands": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saxlanmış əmrlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı komutlar"
+          }
+        }
+      }
+    },
+    "No saved commands yet.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ saxlanmış əmr yoxdur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kayıtlı komut yok."
+          }
+        }
+      }
+    },
+    "Put in terminal": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminala yaz"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminale yaz"
+          }
+        }
+      }
+    },
+    "Run…": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlət…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıştır…"
+          }
+        }
+      }
+    },
+    "Run on the server now?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server üzərində indi işlədilsin?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuda şimdi çalıştırılsın mı?"
+          }
+        }
+      }
+    },
+    "New command": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni əmr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni komut"
+          }
+        }
+      }
+    },
+    "Command (one line)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əmr (bir sətir)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komut (tek satır)"
+          }
+        }
+      }
+    },
+    "Save command": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Əmri saxla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komutu kaydet"
+          }
+        }
+      }
+    },
+    "Starter commands (read-only)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlanğıc əmrləri (yalnız oxuma)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç komutları (salt okunur)"
+          }
+        }
+      }
+    },
+    "Disk space": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk sahəsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk alanı"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaddaş"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bellek"
+          }
+        }
+      }
+    },
+    "Load and uptime": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük və işləmə vaxtı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük ve çalışma süresi"
+          }
+        }
+      }
+    },
+    "Biggest processes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən böyük proseslər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük işlemler"
+          }
+        }
+      }
+    },
+    "PostgreSQL service log": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL xidmət jurnalı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL servis günlüğü"
+          }
+        }
+      }
+    },
+    "PostgreSQL clusters (Debian)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL klasterləri (Debian)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PostgreSQL kümeleri (Debian)"
+          }
+        }
+      }
+    },
+    "Disk activity": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk fəaliyyəti"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk etkinliği"
+          }
+        }
+      }
+    },
+    "Biggest files in the data directory": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data qovluğunda ən böyük faylar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veri dizinindeki en büyük dosyalar"
+          }
+        }
+      }
+    },
+    "\"Put in terminal\" types the command without pressing Enter, so you can read it and press Enter yourself. \"Run\" shows the exact line and asks first.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Terminala yaz\" əmri Enter basmadan yazır, siz oxuyub özünüz Enter basırsınız. \"İşlət\" dəqiq sətri göstərir və əvvəlcə soruşur."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Terminale yaz\" komutu Enter'a basmadan yazar; okuyup Enter'a kendiniz basarsınız. \"Çalıştır\" tam satırı gösterir ve önce sorar."
+          }
+        }
+      }
+    },
+    "Kept on this iPhone, outside backups, for every server. Do not put passwords in a command.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone-da, ehtiyat nüsxələrdən kənarda, bütün serverlər üçün saxlanır. Əmrə parol yazmayın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'da, yedeklerin dışında, tüm sunucular için saklanır. Komuta parola yazmayın."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

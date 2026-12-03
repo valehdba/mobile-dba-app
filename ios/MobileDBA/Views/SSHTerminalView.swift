@@ -7,6 +7,8 @@ struct SSHTerminalView: View {
     @ObservedObject var session: SSHSession
     let database: DirectDatabase
 
+    @State private var showCommands = false
+
     private var target: SSHTarget {
         SSHTarget(host: database.ssh.effectiveHost(dbHost: database.host), port: database.ssh.port,
                   username: database.ssh.username, password: settings.sshPassword(for: database),
@@ -21,6 +23,9 @@ struct SSHTerminalView: View {
             default:
                 terminalArea
             }
+        }
+        .sheet(isPresented: $showCommands) {
+            SSHCommandsView(send: { session.sendText($0) }, close: { showCommands = false })
         }
         .alert("Trust this server?", isPresented: Binding(
             get: { if case .needsTrust = session.state { return true } else { return false } },
@@ -41,6 +46,7 @@ struct SSHTerminalView: View {
                 Text("\(target.username)@\(target.host)" + (session.title.isEmpty ? "" : " · \(session.title)"))
                     .font(.caption).lineLimit(1).accessibilityIdentifier("sshStatus")
                 Spacer()
+                Button { showCommands = true } label: { Label("Commands", systemImage: "text.badge.plus") }.font(.caption).accessibilityIdentifier("sshCommands")
                 Button("Disconnect", role: .destructive) { session.disconnect() }.font(.caption).accessibilityIdentifier("sshDisconnect")
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
