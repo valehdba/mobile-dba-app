@@ -11216,6 +11216,38 @@
           }
         }
       }
+    },
+    "Nothing stands out": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diqqəti çəkən heç nə yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikkat çeken bir şey yok"
+          }
+        }
+      }
+    },
+    "Counters count since the statistics were last reset. Size and connections are as of now.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayğaclar statistikanın axırıncı sıfırlanmasından bəri sayır. Ölçü və qoşulmalar indiki vəziyyətdir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayaçlar istatistiklerin son sıfırlanmasından beri sayar. Boyut ve bağlantılar şu anki durumdur."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

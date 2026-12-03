@@ -1259,6 +1259,26 @@ final class DirectAccessTests: DirectUITestCase {
         shot("logical-0-subscription")
     }
 
+    /// F52 (HOLD_DBSTATSUI, DBSTATS_PORT): every database of the server is listed with its figures.
+    func testDatabasesListsEveryDatabaseWithItsFigures() throws {
+        guard env["HOLD_DBSTATSUI"] != nil, let port = env["DBSTATS_PORT"] else { throw XCTSkip("HOLD_DBSTATSUI / DBSTATS_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Stats PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Stats PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Stats PG"].tap()
+        tapTool("databasesButton")
+        require(any("dbStats-postgres"), 30, "the postgres database is not listed")
+        XCTAssertTrue(any("dbStats-postgres").label.contains("connection"), any("dbStats-postgres").label)
+        XCTAssertFalse(any("dbStats-template0").exists, "templates are not listed")
+        shot("dbstats-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {
