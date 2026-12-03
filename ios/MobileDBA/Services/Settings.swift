@@ -76,6 +76,7 @@ final class Settings: ObservableObject {
         Keychain.delete(db.sshKeyKeychainAccount)
         HistoryStore.shared.remove(db.id)          // F21: its history goes with it
         QuerySnapshotStore.shared.remove(db.id)    // F44: so do its query snapshots
+        ConfigHistoryStore.shared.remove(db.id)    // F63: and its configuration history
         databases.removeAll { $0.id == db.id }
         persist()
     }

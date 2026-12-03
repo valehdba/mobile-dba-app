@@ -1465,6 +1465,38 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertTrue(any("reportSection-I/O").exists, "every check has its section, the last one included")
     }
 
+    /// F63 (HOLD_CFGUI, CFG_PORT, CFG_READY / CFG_DONE = flag files): the Configuration screen is opened, the harness then changes a setting on the server, the
+    /// screen is opened again and the history shows what changed between the two looks.
+    func testConfigurationHistoryShowsWhatChangedBetweenTwoLooks() throws {
+        guard env["HOLD_CFGUI"] != nil, let port = env["CFG_PORT"], let ready = env["CFG_READY"], let done = env["CFG_DONE"] else { throw XCTSkip("HOLD_CFGUI / CFG_* not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Cfg PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Cfg PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Cfg PG"].tap()
+        tapTool("configButton")
+        require(any("configHistoryLink"), 30, "the first look did not load")
+        any("configHistoryLink").tap()
+        require(any("configHistoryEmpty"), 10, "nothing to compare yet")
+        shot("cfghist-0-first")
+        app.navigationBars.buttons.element(boundBy: 0).tap(); app.navigationBars.buttons.element(boundBy: 0).tap()
+        FileManager.default.createFile(atPath: ready, contents: Data())
+        let end = Date().addingTimeInterval(60)
+        while !FileManager.default.fileExists(atPath: done), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: done), "the harness changed the setting")
+        tapTool("configButton")
+        require(any("configHistoryLink"), 30, "the second look did not load")
+        any("configHistoryLink").tap()
+        require(any("configChange-work_mem"), 15, "the change is not shown")
+        XCTAssertTrue(any("configChange-work_mem").label.contains("9MB"), any("configChange-work_mem").label)
+        shot("cfghist-1-changed")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

@@ -34,6 +34,12 @@ struct ConfigView: View {
                 }
             }
             if loaded {
+                Section {
+                    NavigationLink { ConfigHistoryView(databaseID: settings.database(for: target)?.id) } label: { Label("Configuration history", systemImage: "clock.arrow.2.circlepath") }
+                        .accessibilityIdentifier("configHistoryLink")
+                }
+            }
+            if loaded {
                 let advice = ConfigAdvisor.advise(all)
                 Section {
                     NavigationLink { ConfigAdviceView(advice: advice) } label: {
@@ -88,7 +94,10 @@ struct ConfigView: View {
     }
 
     @MainActor private func load() async {
-        do { all = try await backend.settings(); error = nil }
+        do {
+            all = try await backend.settings(); error = nil
+            if let id = settings.database(for: target)?.id { ConfigHistoryStore.shared.record(all, for: id) }          // F63: remembered for the next look
+        }
         catch { if !(error is CancellationError) { all = []; self.error = error.localizedDescription } }
         loaded = true
     }

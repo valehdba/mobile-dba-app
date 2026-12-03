@@ -12016,6 +12016,134 @@
           }
         }
       }
+    },
+    "Configuration history": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiqurasiya tarixçəsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırma geçmişi"
+          }
+        }
+      }
+    },
+    "Nothing recorded yet. Every time this screen is opened the changed settings are remembered; open it again later to see what changed in between.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ heç nə qeyd olunmayıb. Bu ekran hər açılanda dəyişdirilmiş parametrlər yadda saxlanır; arada nəyin dəyişdiyini görmək üçün sonra yenidən açın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz bir şey kaydedilmedi. Bu ekran her açıldığında değiştirilmiş ayarlar hatırlanır; arada neyin değiştiğini görmek için daha sonra yeniden açın."
+          }
+        }
+      }
+    },
+    "No change seen yet: the settings were the same every time they were looked at.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ dəyişiklik görünməyib: parametrlər hər baxışda eyni idi."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz değişiklik görülmedi: ayarlar her bakışta aynıydı."
+          }
+        }
+      }
+    },
+    "No setting changed": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir parametr dəyişməyib"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir ayar değişmedi"
+          }
+        }
+      }
+    },
+    "Forget this history": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tarixçəni unut"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu geçmişi unut"
+          }
+        }
+      }
+    },
+    "Forget the configuration history of this database?": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu verilənlər bazasının konfiqurasiya tarixçəsi unudulsun?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu veritabanının yapılandırma geçmişi unutulsun mu?"
+          }
+        }
+      }
+    },
+    "Forget": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unut"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unut"
+          }
+        }
+      }
+    },
+    "Only settings that differ from the default are kept, on this iPhone only, outside backups. The server does not say who changed a setting: this shows between which two looks it happened.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız defoltdan fərqlənən parametrlər, yalnız bu iPhone-da, ehtiyat nüsxələrdən kənarda saxlanır. Server parametri kimin dəyişdiyini demir: bu, hansı iki baxış arasında baş verdiyini göstərir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca varsayılandan farklı ayarlar, yalnızca bu iPhone'da, yedeklerin dışında saklanır. Sunucu bir ayarı kimin değiştirdiğini söylemez: bu, hangi iki bakış arasında olduğunu gösterir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

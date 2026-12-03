@@ -45,10 +45,12 @@ struct HealthReportView: View {
     @MainActor private func run() async {
         running = true; done = false; sections = []
         defer { running = false }
-        version = (try? await backend.settings())?.first { $0.name == "server_version" }?.value
-        let all = HealthReport.checks(backend: backend, limits: database?.limits ?? .standard)
-        let order = all.map(\.title)
-        let result = await HealthReport.run(all) { s in await MainActor.run { sections.append(s) } }
+        let all = try? await backend.settings()
+        version = all?.first { $0.name == "server_version" }?.value
+        if let all, let id = database?.id { ConfigHistoryStore.shared.record(all, for: id) }          // F63
+        let checks = HealthReport.checks(backend: backend, limits: database?.limits ?? .standard)
+        let order = checks.map(\.title)
+        let result = await HealthReport.run(checks) { s in await MainActor.run { sections.append(s) } }
         sections = result.sorted { (order.firstIndex(of: $0.title) ?? 0) < (order.firstIndex(of: $1.title) ?? 0) }
         finishedAt = Date(); done = true
     }
