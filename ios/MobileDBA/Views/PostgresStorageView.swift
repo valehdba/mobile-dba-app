@@ -24,10 +24,12 @@ struct PostgresStorageView: View {
                 }
                 Section {
                     ForEach(s.tables) { t in
+                        NavigationLink { TableDetailView(target: target, schema: t.schema, table: t.table) } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack { Text(t.name).font(.headline).lineLimit(1); Spacer(); Text(formatBytes(t.totalBytes)).font(.subheadline.monospacedDigit()) }
                             Text("table \(formatBytes(t.tableBytes)) · indexes \(formatBytes(t.indexBytes))"
                                  + (t.live.map { " · \(compactCount($0)) rows" } ?? "")).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
                         }
                         .accessibilityElement(children: .combine).accessibilityIdentifier("storageTable-\(t.name)")
                     }

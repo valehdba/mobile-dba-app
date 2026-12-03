@@ -2404,6 +2404,27 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertTrue(any("extCopy-pg_trgm").label.contains("Copied"), any("extCopy-pg_trgm").label)
     }
 
+    /// F45: Storage > a table > its detail page (HOLD_TBLUI, TBL_PORT; the harness creates public.td_ui with a primary key, an index and a check).
+    func testTableDetailFromStorage() throws {
+        guard env["HOLD_TBLUI"] != nil, let port = env["TBL_PORT"] else { throw XCTSkip("HOLD_TBLUI / TBL_PORT not set") }
+        addPostgres("Tbl PG", host: "127.0.0.1", port: port, db: "postgres", user: "postgres", password: "x")
+        require(any("healthAllClear").exists ? any("healthAllClear") : any("healthIssue"), 40, "the health overview did not load")
+        let link = any("link-storage")
+        for _ in 0 ..< 8 where !link.exists || !link.isHittable { app.swipeUp() }
+        require(link, 10, "the Storage link is missing")
+        link.tap()
+        require(any("storageTable-public.td_ui"), 30, "the table is not listed")
+        any("storageTable-public.td_ui").tap()
+        require(any("tdRows"), 30, "the table page did not open")
+        shot("td-0-top")
+        for id in ["tdColumn-title", "tdIndex-td_ui_title_idx", "tdConstraint-td_ui_pkey"] {
+            for _ in 0 ..< 8 where !any(id).exists { app.swipeUp() }
+            require(any(id), 5, "\(id) is missing")
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        shot("td-1-columns")
+    }
+
     /// F44 against a real PostgreSQL with pg_stat_statements loaded (HOLD_QCHUI, QCH_PORT, QCH_READY / QCH_DONE = flag files): the first snapshot is kept as if it were a
     /// day old; the harness then makes the same statement 15 times slower and adds a new heavy one; a second snapshot shows both.
     func testQueryChangesShowsAStatementThatGotSlowerAndANewHeavyOne() throws {
