@@ -1421,6 +1421,27 @@ final class DirectAccessTests: DirectUITestCase {
         shot("io-0-list")
     }
 
+    /// F59 (HOLD_ADVICEUI, ADVICE_PORT; a stock server): Configuration > Configuration advice lists the usual notes with a statement to copy.
+    func testConfigurationAdviceListsNotesWithAStatementToCopy() throws {
+        guard env["HOLD_ADVICEUI"] != nil, let port = env["ADVICE_PORT"] else { throw XCTSkip("HOLD_ADVICEUI / ADVICE_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Advice PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Advice PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Advice PG"].tap()
+        tapTool("configButton")
+        require(any("configAdviceLink"), 30, "no advice link")
+        any("configAdviceLink").tap()
+        require(any("adviceCopy-log_min_duration_statement"), 10, "no statement to copy for the slow statement log advice")
+        XCTAssertTrue(any("adviceCopy-log_min_duration_statement").label.contains("ALTER SYSTEM SET log_min_duration_statement = '1s';"), any("adviceCopy-log_min_duration_statement").label)
+        shot("advice-0-list")
+    }
+
     /// F47 (HOLD_BKPUI, SSH_PORT, SSH_USER, AUTHORIZED_KEYS, BKP_FAKE_STALE = a script printing pgBackRest JSON of a backup 11 days old, DIRECT_PG_*): the SSH key is made
     /// and authorized as in testSSHKeyLogin, trusted once in the SSH tab, then Tools > Backups reads the stand-in over SSH and flags the old backup.
     func testBackupsToolReadsPgbackrestOverSSH() throws {

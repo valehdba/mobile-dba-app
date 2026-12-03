@@ -72,6 +72,13 @@ enum PGSettingFormat {
         return nil
     }
 
+    /// The value in bytes (memory settings) or milliseconds (time settings); the plain number for the rest. nil when it is not a number.
+    static func numeric(_ value: String, unit: String?) -> Double? {
+        guard let v = Double(value.trimmingCharacters(in: .whitespaces)) else { return nil }
+        if let unit, !unit.isEmpty, let s = scale(unit) { return v * s.factor }
+        return v
+    }
+
     /// The value as postgresql.conf would write it: 131072 in 8kB units is "1GB", 300000 ms is "5min".
     static func display(_ value: String, unit: String?) -> String {
         if let v = Double(value), v < 0 { return value }                    // -1 means "off" or "no limit": a unit would only mislead

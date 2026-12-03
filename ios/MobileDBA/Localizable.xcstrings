@@ -11840,6 +11840,70 @@
           }
         }
       }
+    },
+    "Configuration advice": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiqurasiya tövsiyələri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırma önerileri"
+          }
+        }
+      }
+    },
+    "Configuration advice: nothing to suggest": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfiqurasiya tövsiyələri: təklif ediləcək heç nə yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılandırma önerileri: önerilecek bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing to suggest": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Təklif ediləcək heç nə yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önerilecek bir şey yok"
+          }
+        }
+      }
+    },
+    "Advice from the settings alone: it cannot see the machine (memory, disks, load), so notes are only true for most servers. The statements are shown to copy, never run from the phone. ALTER SYSTEM writes postgresql.auto.conf; test a change on a copy first.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız parametrlərə əsaslanan tövsiyə: maşını (yaddaş, disklər, yük) görə bilmir, ona görə qeydlər yalnız əksər serverlər üçün doğrudur. İfadələr kopyalamaq üçün göstərilir, telefondan heç vaxt icra olunmur. ALTER SYSTEM postgresql.auto.conf faylına yazır; dəyişikliyi əvvəlcə kopyada yoxlayın."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ayarlara dayalı öneri: makineyi (bellek, diskler, yük) göremez; bu yüzden notlar çoğu sunucu için doğrudur. İfadeler kopyalamak için gösterilir, telefondan asla çalıştırılmaz. ALTER SYSTEM postgresql.auto.conf dosyasına yazar; bir değişikliği önce bir kopyada deneyin."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

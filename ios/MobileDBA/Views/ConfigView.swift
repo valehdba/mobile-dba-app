@@ -33,6 +33,14 @@ struct ConfigView: View {
                         .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("configSummary")
                 }
             }
+            if loaded {
+                let advice = ConfigAdvisor.advise(all)
+                Section {
+                    NavigationLink { ConfigAdviceView(advice: advice) } label: {
+                        Label(advice.isEmpty ? "Configuration advice: nothing to suggest" : "Configuration advice (\(advice.count))", systemImage: "lightbulb")
+                    }.accessibilityIdentifier("configAdviceLink")
+                }
+            }
             if !others.isEmpty {
                 Section {
                     NavigationLink { CompareChooser(target: target, others: others) } label: { Label("Compare with another database…", systemImage: "arrow.left.arrow.right") }
