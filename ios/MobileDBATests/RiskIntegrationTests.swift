@@ -38,6 +38,34 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: dead rows far behind (F79)
+
+    func testATableWithHugeDeadRowsAndNoVacuumIsFoundAndGoneAfterVacuum() async throws {
+        let db = try primary()
+        try await exec(db, "DROP TABLE IF EXISTS r_dead")
+        try await exec(db, "CREATE TABLE r_dead (a int) WITH (autovacuum_enabled = false, autovacuum_vacuum_scale_factor = 0.01)")
+        try await exec(db, "INSERT INTO r_dead SELECT g FROM generate_series(1, 300000) g")
+        try await exec(db, "ANALYZE r_dead")
+        try await exec(db, "DELETE FROM r_dead")
+        var found: [AutovacuumBehind] = []
+        for _ in 0..<20 {   // the counters reach the statistics a moment after the transaction ends
+            found = (try await read(db).deadRowsBehind ?? []).filter { $0.table == "r_dead" }
+            if !found.isEmpty { break }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        XCTAssertEqual(found.count, 1, "found: \(found)"); XCTAssertGreaterThanOrEqual(found.first?.deadTuples ?? 0, 100_000)
+        XCTAssertTrue(PostgresRisks.assess(PGRisks(deadRowsBehind: found)).first?.text.hasPrefix("public.r_dead has") ?? false)
+        try await exec(db, "VACUUM r_dead")
+        var after: [AutovacuumBehind] = found
+        for _ in 0..<20 {
+            after = (try await read(db).deadRowsBehind ?? []).filter { $0.table == "r_dead" }
+            if after.isEmpty { break }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        XCTAssertEqual(after, [], "vacuumed: gone")
+        try await exec(db, "DROP TABLE r_dead")
+    }
+
     // MARK: open transactions (F78)
 
     func testAnOpenTransactionIsMeasuredAndTheCheckersOwnIsNotCounted() async throws {

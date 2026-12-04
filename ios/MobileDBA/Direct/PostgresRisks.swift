@@ -49,6 +49,7 @@ struct PGRisks: Equatable, Sendable {
     var connectionLimits: [PGConnectionLimit]?  // F76: roles and databases using 90 % or more of their own CONNECTION LIMIT (nil: not checked)
     var oldestMultixactAge: Int64?            // F77: max(mxid_age(datminmxid)) over the databases (nil: not checked)
     var oldestTransactionSeconds: Double?     // F78: the oldest open transaction of a client session, whatever it is doing (nil: none, or not checked)
+    var deadRowsBehind: [AutovacuumBehind]?   // F79: tables with 100,000+ dead rows, at least 5 times the point where autovacuum starts (nil: not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -143,6 +144,11 @@ enum PostgresRisks {
             let total = bad.reduce(Int64(0)) { $0 + $1.count }
             let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
             out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
+        }
+        if let dead = r.deadRowsBehind, let worst = dead.max(by: { $0.deadTuples < $1.deadTuples }) {
+            let more = dead.count > 1 ? " and \(dead.count - 1) more table\(dead.count == 2 ? "" : "s")" : ""
+            let last = worst.lastAutovacuum.map { "last autovacuumed \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "never autovacuumed"
+            out.append(HealthIssue(severity: .warning, text: "\(worst.id) has \(worst.deadTuples.formatted()) dead rows, \(Int(worst.ratio.rounded())) times the point where autovacuum starts (\(last))\(more): autovacuum is not keeping up (a blocked vacuum, a long transaction holding the rows, too few workers or a throttle that is too slow). See Autovacuum."))
         }
         if let age = r.oldestTransactionSeconds, age >= 3600 {
             out.append(HealthIssue(severity: age >= 6 * 3600 ? .critical : .warning,
@@ -344,6 +350,15 @@ enum PostgresRisks {
             r.checksumFailures = rows.compactMap { row in
                 guard let d = try? row["d"].decode(String.self), let n = try? row["n"].decode(Int64.self) else { return nil }
                 return PGChecksumFailure(database: d, count: n)
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, PostgresDirect.behindSQL) {
+            r.deadRowsBehind = rows.compactMap { row in
+                guard let s = try? row["schema"].decode(String.self), let t = try? row["tbl"].decode(String.self), let dead = (try? row["dead"].decode(Int64?.self)) ?? nil,
+                      let threshold = (try? row["threshold"].decode(Double?.self)) ?? nil, dead >= 100_000, Double(dead) >= 5 * threshold else { return nil }
+                return AutovacuumBehind(schema: s, table: t, deadTuples: dead, liveEstimate: (try? row["live"].decode(Double.self)) ?? 0, threshold: threshold,
+                                        lastAutovacuum: (try? row["last_av"].decode(Date?.self)) ?? nil, lastVacuum: (try? row["last_v"].decode(Date?.self)) ?? nil,
+                                        autovacuumDisabled: ((try? row["disabled"].decode(Bool?.self)) ?? nil) ?? false)
             }
         }
         if let row = (try? await PostgresDirect.rows(conn, "SELECT max(EXTRACT(EPOCH FROM now() - xact_start))::float8 AS age FROM pg_stat_activity WHERE backend_type = 'client backend' AND xact_start IS NOT NULL AND pid <> pg_backend_pid()"))?.first {

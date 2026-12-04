@@ -113,6 +113,19 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
     }
 
+    // MARK: dead rows far behind (F79)
+
+    func testTablesFarBehindOnVacuumAreNamedWithTheWorstFirst() {
+        func b(_ n: String, dead: Int64, threshold: Double = 10_000, last: Date? = nil) -> AutovacuumBehind {
+            AutovacuumBehind(schema: "public", table: n, deadTuples: dead, liveEstimate: 0, threshold: threshold, lastAutovacuum: last, lastVacuum: nil, autovacuumDisabled: false)
+        }
+        XCTAssertTrue(texts(PGRisks(deadRowsBehind: [])).isEmpty); XCTAssertTrue(texts(PGRisks(deadRowsBehind: nil)).isEmpty, "not checked is not a finding")
+        let one = PostgresRisks.assess(PGRisks(deadRowsBehind: [b("events", dead: 800_000)]))
+        XCTAssertEqual(one.first?.severity, .warning); XCTAssertTrue(one[0].text.hasPrefix("public.events has") && one[0].text.contains("80 times") && one[0].text.contains("never autovacuumed"), one[0].text)
+        let two = texts(PGRisks(deadRowsBehind: [b("a", dead: 200_000), b("b", dead: 900_000)]))
+        XCTAssertTrue(two[0].hasPrefix("public.b has") && two[0].contains("and 1 more table:"), two[0])
+    }
+
     // MARK: open transactions (F78)
 
     func testALongOpenTransactionIsAWarningAfterAnHourAndCriticalAfterSix() {

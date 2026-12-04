@@ -12481,6 +12481,22 @@
         }
       }
     },
+    "Tables far behind on vacuum": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum-da çox geri qalmış cədvəllər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacuum'da çok geride kalmış tablolar"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {
