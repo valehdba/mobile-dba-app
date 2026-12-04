@@ -12337,6 +12337,38 @@
         }
       }
     },
+    "Triggers switched off": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Söndürülmüş triggerlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapatılmış tetikleyiciler"
+          }
+        }
+      }
+    },
+    "Constraints never validated": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç vaxt yoxlanmamış məhdudiyyətlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiç doğrulanmamış kısıtlar"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

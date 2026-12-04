@@ -42,6 +42,8 @@ struct PGRisks: Equatable, Sendable {
     var walSegmentBytes: Int64 = 16_777_216
     var replayPaused: Bool?                   // F69: a standby whose WAL replay is paused (nil: not a standby, or not checked)
     var notStreaming: Bool?                   // F69: a standby that has a primary configured but is not connected to it (nil: not known)
+    var disabledTriggers: [String]?           // F72: triggers switched off, as "schema.table (what)" (nil: not checked)
+    var notValid: [String]?                   // F72: constraints added NOT VALID and never validated, as "schema.table.constraint" (nil: not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -116,6 +118,15 @@ enum PostgresRisks {
                                        text: "The password of \(soon.count == 1 ? "user" : "\(soon.count) users") \(list(soon)) expires in \(OracleHealth.duration(first.secondsLeft)) (the soonest): after that anything that logs in as \(soon.count == 1 ? "it" : "them") is refused. Set a new date or password in time."))
             }
         }
+        if let off = r.disabledTriggers, !off.isEmpty {
+            let shown = off.prefix(3).joined(separator: "; "), more = off.count > 3 ? " and \(off.count - 3) more" : ""
+            let fk = off.contains { $0.hasSuffix("(foreign key checks)") }
+            out.append(HealthIssue(severity: .warning, text: "\(off.count == 1 ? "A trigger is" : "\(off.count) triggers are") switched off: \(shown)\(more). " + (fk ? "With the foreign key checks off, rows that break the key can get in unnoticed. " : "Whatever it maintains (audit rows, derived values, replication of changes) silently stops. ") + "Switch it on again (ALTER TABLE ... ENABLE TRIGGER ...) unless it is on purpose, for example during a bulk load."))
+        }
+        if let nv = r.notValid, !nv.isEmpty {
+            let shown = nv.prefix(3).joined(separator: ", "), more = nv.count > 3 ? " and \(nv.count - 3) more" : ""
+            out.append(HealthIssue(severity: .warning, text: "\(nv.count == 1 ? "Constraint" : "\(nv.count) constraints") \(shown)\(more) \(nv.count == 1 ? "was" : "were") added NOT VALID and never validated: new rows are checked, the old ones are not, and the planner cannot rely on it. Validate with ALTER TABLE ... VALIDATE CONSTRAINT ... (it does not block writes)."))
+        }
         if let off = r.autovacuumOff, !off.isEmpty {
             let shown = off.prefix(3).joined(separator: ", "), more = off.count > 3 ? " and \(off.count - 3) more" : ""
             out.append(HealthIssue(severity: .warning, text: "Autovacuum is switched off for \(off.count == 1 ? "table" : "\(off.count) tables") \(shown)\(more): dead rows and old transaction IDs there are only cleaned if someone vacuums by hand. Switch it on again (ALTER TABLE ... SET (autovacuum_enabled = true)) unless it is on purpose and scheduled."))
@@ -186,6 +197,23 @@ enum PostgresRisks {
      ORDER BY 1 LIMIT 50
     """
 
+    /// Triggers whose state is 'D' (disabled). An internal one is the check behind a foreign key (`ALTER TABLE ... DISABLE TRIGGER ALL` switches those off too).
+    static let disabledTriggersSQL = """
+    SELECT DISTINCT (n.nspname || '.' || c.relname)::text AS t,
+           CASE WHEN g.tgisinternal THEN 'foreign key checks' ELSE 'trigger ' || g.tgname END::text AS what
+      FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE g.tgenabled = 'D' AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+     ORDER BY 1, 2 LIMIT 50
+    """
+
+    /// Foreign key and check constraints with `convalidated = false`.
+    static let notValidSQL = """
+    SELECT (n.nspname || '.' || c.relname || '.' || k.conname)::text AS t
+      FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE NOT k.convalidated AND k.contype IN ('f', 'c') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+     ORDER BY 1 LIMIT 50
+    """
+
     static let slotSQL = """
     SELECT slot_name::text AS name, active, wal_status::text AS wal_status,
            pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, restart_lsn)::int8 AS retained
@@ -232,6 +260,15 @@ enum PostgresRisks {
         }
         if let rows = try? await PostgresDirect.rows(conn, autovacuumOffSQL) {
             r.autovacuumOff = rows.compactMap { try? $0["t"].decode(String.self) }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, disabledTriggersSQL) {
+            r.disabledTriggers = rows.compactMap { row in
+                guard let t = try? row["t"].decode(String.self), let w = try? row["what"].decode(String.self) else { return nil }
+                return "\(t) (\(w))"
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, notValidSQL) {
+            r.notValid = rows.compactMap { try? $0["t"].decode(String.self) }
         }
         if let row = (try? await PostgresDirect.rows(conn, "SELECT count(*)::int AS n, max(EXTRACT(EPOCH FROM now() - prepared))::float8 AS oldest FROM pg_prepared_xacts"))?.first {
             r.preparedCount = (try? row["n"].decode(Int.self)) ?? 0

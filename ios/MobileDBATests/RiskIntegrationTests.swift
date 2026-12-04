@@ -23,6 +23,36 @@ final class RiskIntegrationTests: XCTestCase {
         try await PostgresDirect.withConnection(db, password: "x") { conn in await PostgresRisks.read(on: conn) }
     }
 
+    // MARK: integrity switched off (F72)
+
+    func testDisabledTriggersAndNotValidConstraintsAreFoundAndGoneWhenFixed() async throws {
+        let db = try primary()
+        for t in ["r_child", "r_parent"] { try await exec(db, "DROP TABLE IF EXISTS \(t) CASCADE") }
+        try await exec(db, "CREATE TABLE r_parent (id int PRIMARY KEY)")
+        try await exec(db, "CREATE TABLE r_child (id int, pid int, CONSTRAINT r_child_fk FOREIGN KEY (pid) REFERENCES r_parent (id))")
+        try await exec(db, "CREATE FUNCTION r_noop() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$")
+        try await exec(db, "CREATE TRIGGER r_audit BEFORE INSERT ON r_child FOR EACH ROW EXECUTE FUNCTION r_noop()")
+        let clean = try await read(db)
+        XCTAssertFalse((clean.disabledTriggers ?? []).contains { $0.hasPrefix("public.r_") }, "enabled triggers are not reported")
+        XCTAssertFalse((clean.notValid ?? []).contains { $0.hasPrefix("public.r_") })
+        try await exec(db, "ALTER TABLE r_child DISABLE TRIGGER r_audit")
+        try await exec(db, "ALTER TABLE r_parent DISABLE TRIGGER ALL")   // the foreign key's own checks
+        try await exec(db, "ALTER TABLE r_child ADD CONSTRAINT r_child_chk CHECK (id > 0) NOT VALID")
+        let r = try await read(db)
+        let off = (r.disabledTriggers ?? []).filter { $0.hasPrefix("public.r_") }
+        XCTAssertEqual(off, ["public.r_child (trigger r_audit)", "public.r_parent (foreign key checks)"], "found: \(off)")
+        XCTAssertEqual((r.notValid ?? []).filter { $0.hasPrefix("public.r_") }, ["public.r_child.r_child_chk"])
+        let texts = PostgresRisks.assess(r).map(\.text)
+        XCTAssertTrue(texts.contains { $0.contains("switched off") && $0.contains("r_audit") }, texts.joined(separator: "\n"))
+        XCTAssertTrue(texts.contains { $0.contains("NOT VALID") })
+        try await exec(db, "ALTER TABLE r_child ENABLE TRIGGER r_audit"); try await exec(db, "ALTER TABLE r_parent ENABLE TRIGGER ALL")
+        try await exec(db, "ALTER TABLE r_child VALIDATE CONSTRAINT r_child_chk")
+        let after = try await read(db)
+        XCTAssertFalse((after.disabledTriggers ?? []).contains { $0.hasPrefix("public.r_") }); XCTAssertFalse((after.notValid ?? []).contains { $0.hasPrefix("public.r_") })
+        for t in ["r_child", "r_parent"] { try await exec(db, "DROP TABLE \(t) CASCADE") }
+        try await exec(db, "DROP FUNCTION r_noop()")
+    }
+
     // MARK: invalid indexes
 
     func testAnIndexLeftInvalidIsFoundAndAValidOneIsNot() async throws {

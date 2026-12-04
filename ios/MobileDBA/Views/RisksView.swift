@@ -45,6 +45,8 @@ struct RisksView: View {
                     line("WAL archive backlog", report.risks.archiveBacklogSegments.map { $0 == 0 ? "none" : "\($0) segments" } ?? "not archiving here", id: "riskArchiveBacklog")
                     line("Passwords expiring or just expired", report.risks.expiringRoles.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskExpiring")
                     line("Autovacuum switched off for tables", report.risks.autovacuumOff.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskAutovacuumOff")
+                    line("Triggers switched off", report.risks.disabledTriggers.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskDisabledTriggers")
+                    line("Constraints never validated", report.risks.notValid.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskNotValid")
                     line("Prepared transactions", report.risks.preparedCount == 0 ? "none" : "\(report.risks.preparedCount) · oldest \(OracleHealth.duration(report.risks.oldestPreparedSeconds ?? 0))", id: "riskPrepared")
                     line(report.risks.isStandby ? "Lag behind the primary" : "Standby lag", report.risks.replicaLagSeconds.map { OracleHealth.duration($0) }
                          ?? (report.risks.isStandby ? nil : "no standby streaming"), id: "riskLag")

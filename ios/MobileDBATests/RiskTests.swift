@@ -64,6 +64,23 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(many[0].contains("5 tables a.t1, a.t2, a.t3 and 2 more"), many[0])
     }
 
+    // MARK: integrity switched off (F72)
+
+    func testDisabledTriggersAndUnvalidatedConstraintsAreNamed() {
+        XCTAssertTrue(texts(PGRisks(disabledTriggers: [], notValid: [])).isEmpty); XCTAssertTrue(texts(PGRisks(disabledTriggers: nil, notValid: nil)).isEmpty, "not checked is not a finding")
+        let t = PostgresRisks.assess(PGRisks(disabledTriggers: ["public.orders (trigger audit_t)"]))
+        XCTAssertEqual(t.first?.severity, .warning); XCTAssertTrue(t[0].text.contains("A trigger is switched off: public.orders (trigger audit_t)"), t[0].text)
+        XCTAssertFalse(t[0].text.contains("foreign key"), t[0].text)
+        let fk = texts(PGRisks(disabledTriggers: ["public.orders (foreign key checks)"]))
+        XCTAssertTrue(fk[0].contains("rows that break the key"), fk[0])
+        let many = texts(PGRisks(disabledTriggers: ["a.t1 (trigger x)", "a.t2 (trigger x)", "a.t3 (trigger x)", "a.t4 (trigger x)"]))
+        XCTAssertTrue(many[0].contains("4 triggers are switched off") && many[0].contains("and 1 more"), many[0])
+        let nv = PostgresRisks.assess(PGRisks(notValid: ["public.orders.orders_cust_fk"]))
+        XCTAssertEqual(nv.first?.severity, .warning); XCTAssertTrue(nv[0].text.contains("Constraint public.orders.orders_cust_fk was added NOT VALID"), nv[0].text)
+        let nvMany = texts(PGRisks(notValid: ["a.t.c1", "a.t.c2", "a.t.c3", "a.t.c4", "a.t.c5"]))
+        XCTAssertTrue(nvMany[0].contains("5 constraints a.t.c1, a.t.c2, a.t.c3 and 2 more were"), nvMany[0])
+    }
+
     // MARK: prepared transactions (F62)
 
     func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {
