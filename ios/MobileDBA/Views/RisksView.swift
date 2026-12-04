@@ -46,6 +46,7 @@ struct RisksView: View {
                     line("Passwords expiring or just expired", report.risks.expiringRoles.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskExpiring")
                     line("Autovacuum switched off for tables", report.risks.autovacuumOff.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskAutovacuumOff")
                     line("Pages that failed their checksum", report.risks.checksumFailures.map { $0.isEmpty ? "none" : "\($0.reduce(Int64(0)) { $0 + $1.count })" }, id: "riskChecksum")
+                    line("Oldest multixact ID", report.risks.oldestMultixactAge.map { "\($0 / 1_000_000) million" }, id: "riskMultixact")
                     line("Roles and databases at their connection limit", report.risks.connectionLimits.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskConnLimits")
                     line("Unlogged tables with data", report.risks.unlogged.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskUnlogged")
                     line("Triggers switched off", report.risks.disabledTriggers.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskDisabledTriggers")

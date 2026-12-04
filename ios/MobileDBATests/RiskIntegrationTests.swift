@@ -38,6 +38,16 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: multixact age (F77)
+
+    func testTheMultixactAgeIsReadAndAFreshServerIsQuiet() async throws {
+        let db = try primary()
+        let r = try await read(db)
+        let age = try XCTUnwrap(r.oldestMultixactAge, "mxid_age(datminmxid) is readable")
+        XCTAssertGreaterThanOrEqual(age, 0); XCTAssertLessThan(age, 1_000_000_000)
+        XCTAssertFalse(PostgresRisks.assess(r).contains { $0.text.hasPrefix("Multixact") })
+    }
+
     // MARK: connection limits (F76)
 
     func testARoleAtItsConnectionLimitIsFoundAndOneWithRoomIsNot() async throws {

@@ -113,6 +113,17 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
     }
 
+    // MARK: multixact age (F77)
+
+    func testMultixactAgeUsesTheTransactionIDLimits() {
+        XCTAssertTrue(texts(PGRisks(oldestMultixactAge: nil)).isEmpty); XCTAssertTrue(texts(PGRisks(oldestMultixactAge: 999_999_999)).isEmpty, "just under the warning limit")
+        let w = PostgresRisks.assess(PGRisks(oldestMultixactAge: 1_000_000_000))
+        XCTAssertEqual(w.first?.severity, .warning); XCTAssertTrue(w[0].text.hasPrefix("Multixact IDs are 1000 million old"), w[0].text)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(oldestMultixactAge: 1_500_000_000)).first?.severity, .critical)
+        var l = AlertLimits.standard; l.xidWarnMillions = 200; l.xidCriticalMillions = 300
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(oldestMultixactAge: 250_000_000), l).first?.severity, .warning, "the database's own limits")
+    }
+
     // MARK: prepared transactions (F62)
 
     func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {

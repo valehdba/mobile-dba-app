@@ -47,6 +47,7 @@ struct PGRisks: Equatable, Sendable {
     var checksumFailures: [PGChecksumFailure]?  // F74: databases that have read a page whose checksum did not match (nil: not checked; empty: none, or checksums are off)
     var unlogged: [String]?                   // F75: tables that are UNLOGGED and hold a fair number of rows, as "schema.table" (nil: not checked)
     var connectionLimits: [PGConnectionLimit]?  // F76: roles and databases using 90 % or more of their own CONNECTION LIMIT (nil: not checked)
+    var oldestMultixactAge: Int64?            // F77: max(mxid_age(datminmxid)) over the databases (nil: not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -141,6 +142,10 @@ enum PostgresRisks {
             let total = bad.reduce(Int64(0)) { $0 + $1.count }
             let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
             out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
+        }
+        if let age = r.oldestMultixactAge, age >= Int64(l.xidWarnMillions) * 1_000_000 {
+            out.append(HealthIssue(severity: age >= Int64(l.xidCriticalMillions) * 1_000_000 ? .critical : .warning,
+                                   text: "Multixact IDs are \(age / 1_000_000) million old: they are what row locks shared by several transactions (foreign keys, SELECT ... FOR SHARE) use, and vacuum must freeze them before about 2,100 million or the database stops accepting writes. Look for long transactions and for tables autovacuum cannot finish (What holds vacuum back, Autovacuum)."))
         }
         if let lim = r.connectionLimits, !lim.isEmpty {
             let full = lim.filter { $0.used >= $0.limit }
@@ -335,6 +340,9 @@ enum PostgresRisks {
                 guard let d = try? row["d"].decode(String.self), let n = try? row["n"].decode(Int64.self) else { return nil }
                 return PGChecksumFailure(database: d, count: n)
             }
+        }
+        if let row = (try? await PostgresDirect.rows(conn, "SELECT max(mxid_age(datminmxid))::int8 AS age FROM pg_database"))?.first {
+            r.oldestMultixactAge = (try? row["age"].decode(Int64?.self)) ?? nil
         }
         if let rows = try? await PostgresDirect.rows(conn, connectionLimitsSQL) {
             r.connectionLimits = rows.compactMap { row in

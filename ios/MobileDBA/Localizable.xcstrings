@@ -12449,6 +12449,22 @@
         }
       }
     },
+    "Oldest multixact ID": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən köhnə multixact ID"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En eski multixact ID"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {
