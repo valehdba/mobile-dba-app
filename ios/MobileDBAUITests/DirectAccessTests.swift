@@ -2206,6 +2206,31 @@ final class DirectAccessTests: DirectUITestCase {
         XCTAssertTrue(any("riskSequence").label.contains("97 %"), any("riskSequence").label)
         XCTAssertTrue(any("riskInvalid").label.contains("1"), any("riskInvalid").label)
         shot("risks-1-screen")
+        // F72 to F80 (RISKUI_EXTRA: the harness also left a disabled trigger, a NOT VALID constraint, an unlogged table, a role at its connection limit and a table with
+        // 300,000 dead rows and autovacuum off)
+        if env["RISKUI_EXTRA"] != nil {
+            func all() -> String { app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n") }
+            for _ in 0 ..< 6 where !any("riskVersion").exists { app.swipeUp() }
+            let found = all()
+            XCTAssertTrue(found.contains("is switched off: public.risk_t (trigger risk_audit)") || any("riskDisabledTriggers").label.contains("1"), found)
+            XCTAssertTrue(any("riskVersion").exists, "the server version row is missing")
+            for id in ["riskChecksum", "riskDeadBehind", "riskOldestTx", "riskMultixact", "riskConnLimits", "riskUnlogged", "riskDisabledTriggers", "riskNotValid"] {
+                for _ in 0 ..< 8 where !any(id).isHittable { app.swipeUp() }
+                require(any(id), 5, "the \(id) row is missing")
+            }
+            XCTAssertTrue(any("riskUnlogged").label.contains("1"), any("riskUnlogged").label)
+            XCTAssertTrue(any("riskDisabledTriggers").label.contains("1"), any("riskDisabledTriggers").label)
+            XCTAssertTrue(any("riskNotValid").label.contains("1"), any("riskNotValid").label)
+            XCTAssertTrue(any("riskConnLimits").label.contains("none") == false, any("riskConnLimits").label)
+            XCTAssertTrue(any("riskDeadBehind").label.contains("1"), any("riskDeadBehind").label)
+            shot("risks-4-more-checks")
+            for _ in 0 ..< 12 { app.swipeDown() }
+            for text in ["is UNLOGGED", "added NOT VALID and never validated", "dead rows", "connection limit"] {
+                XCTAssertTrue(all().contains(text) || { for _ in 0 ..< 4 { app.swipeUp() }; return all().contains(text) }(), "no finding with \"\(text)\"")
+                for _ in 0 ..< 12 { app.swipeDown() }
+            }
+            shot("risks-5-findings")
+        }
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
