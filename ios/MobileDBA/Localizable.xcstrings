@@ -12433,6 +12433,22 @@
         }
       }
     },
+    "Roles and databases at their connection limit": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qoşulma limitinə çatmış rollar və verilənlər bazaları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı sınırına dayanmış roller ve veritabanları"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

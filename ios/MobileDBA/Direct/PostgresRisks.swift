@@ -46,7 +46,18 @@ struct PGRisks: Equatable, Sendable {
     var notValid: [String]?                   // F72: constraints added NOT VALID and never validated, as "schema.table.constraint" (nil: not checked)
     var checksumFailures: [PGChecksumFailure]?  // F74: databases that have read a page whose checksum did not match (nil: not checked; empty: none, or checksums are off)
     var unlogged: [String]?                   // F75: tables that are UNLOGGED and hold a fair number of rows, as "schema.table" (nil: not checked)
+    var connectionLimits: [PGConnectionLimit]?  // F76: roles and databases using 90 % or more of their own CONNECTION LIMIT (nil: not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
+}
+
+/// F76: a role or database with its own `CONNECTION LIMIT` that is nearly (or fully) used. The server-wide `max_connections` is watched elsewhere; this limit refuses
+/// connections of just that role or database while the server still has room, which looks like an application outage with a healthy server.
+struct PGConnectionLimit: Equatable, Sendable {
+    let isRole: Bool
+    let name: String
+    let limit: Int
+    let used: Int
+    var kind: String { isRole ? "role" : "database" }
 }
 
 /// F74: a database whose reads have hit pages that fail their checksum: the disk (or memory, or a copy) damaged data.
@@ -130,6 +141,17 @@ enum PostgresRisks {
             let total = bad.reduce(Int64(0)) { $0 + $1.count }
             let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
             out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
+        }
+        if let lim = r.connectionLimits, !lim.isEmpty {
+            let full = lim.filter { $0.used >= $0.limit }
+            func list(_ l: [PGConnectionLimit]) -> String { l.prefix(3).map { "\($0.kind) \($0.name) (\($0.used) of \($0.limit))" }.joined(separator: ", ") + (l.count > 3 ? " and \(l.count - 3) more" : "") }
+            if !full.isEmpty {
+                out.append(HealthIssue(severity: .critical, text: "Connection limit reached for \(list(full)): new connections of \(full.count == 1 ? "it are" : "them are") refused with \"too many connections\" while the server itself has room. Find what holds them (Connections), or raise it with ALTER ROLE / ALTER DATABASE ... CONNECTION LIMIT."))
+            }
+            let near = lim.filter { $0.used < $0.limit }
+            if !near.isEmpty {
+                out.append(HealthIssue(severity: .warning, text: "Close to its own connection limit: \(list(near)). At the limit new connections are refused even though the server has room."))
+            }
         }
         if let un = r.unlogged, !un.isEmpty {
             let shown = un.prefix(3).joined(separator: ", "), more = un.count > 3 ? " and \(un.count - 3) more" : ""
@@ -244,6 +266,17 @@ enum PostgresRisks {
      ORDER BY c.reltuples DESC LIMIT 50
     """
 
+    /// Client connections against each role's and database's own limit (a negative or zero limit means none). Only what the user may see is counted, so this can undercount, never overcount.
+    static let connectionLimitsSQL = """
+    SELECT 'role'::text AS kind, r.rolname::text AS name, r.rolconnlimit::int AS lim,
+           (SELECT count(*) FROM pg_stat_activity a WHERE a.usename = r.rolname AND a.backend_type = 'client backend')::int AS used
+      FROM pg_roles r WHERE r.rolconnlimit > 0
+    UNION ALL
+    SELECT 'database', d.datname::text, d.datconnlimit::int,
+           (SELECT count(*) FROM pg_stat_activity a WHERE a.datname = d.datname AND a.backend_type = 'client backend')::int
+      FROM pg_database d WHERE d.datconnlimit > 0
+    """
+
     static let slotSQL = """
     SELECT slot_name::text AS name, active, wal_status::text AS wal_status,
            pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, restart_lsn)::int8 AS retained
@@ -301,6 +334,13 @@ enum PostgresRisks {
             r.checksumFailures = rows.compactMap { row in
                 guard let d = try? row["d"].decode(String.self), let n = try? row["n"].decode(Int64.self) else { return nil }
                 return PGChecksumFailure(database: d, count: n)
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, connectionLimitsSQL) {
+            r.connectionLimits = rows.compactMap { row in
+                guard let k = try? row["kind"].decode(String.self), let n = try? row["name"].decode(String.self),
+                      let l = try? row["lim"].decode(Int.self), let u = try? row["used"].decode(Int.self), l > 0, u * 10 >= l * 9 else { return nil }
+                return PGConnectionLimit(isRole: k == "role", name: n, limit: l, used: u)
             }
         }
         if let rows = try? await PostgresDirect.rows(conn, unloggedSQL) {

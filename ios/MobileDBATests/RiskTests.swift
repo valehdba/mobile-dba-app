@@ -101,6 +101,18 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(many[0].contains("4 tables a.t1, a.t2, a.t3 and 1 more are UNLOGGED") && many[0].contains("they come back empty"), many[0])
     }
 
+    // MARK: connection limits of roles and databases (F76)
+
+    func testAFullConnectionLimitIsCriticalAndANearOneAWarning() {
+        XCTAssertTrue(texts(PGRisks(connectionLimits: [])).isEmpty); XCTAssertTrue(texts(PGRisks(connectionLimits: nil)).isEmpty, "not checked is not a finding")
+        let full = PostgresRisks.assess(PGRisks(connectionLimits: [PGConnectionLimit(isRole: true, name: "app", limit: 20, used: 20)]))
+        XCTAssertEqual(full.first?.severity, .critical); XCTAssertTrue(full[0].text.contains("reached for role app (20 of 20)"), full[0].text)
+        let near = PostgresRisks.assess(PGRisks(connectionLimits: [PGConnectionLimit(isRole: false, name: "shop", limit: 10, used: 9)]))
+        XCTAssertEqual(near.first?.severity, .warning); XCTAssertTrue(near[0].text.contains("database shop (9 of 10)"), near[0].text)
+        let both = PostgresRisks.assess(PGRisks(connectionLimits: [PGConnectionLimit(isRole: true, name: "a", limit: 5, used: 9), PGConnectionLimit(isRole: true, name: "b", limit: 10, used: 9)]))
+        XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
+    }
+
     // MARK: prepared transactions (F62)
 
     func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {

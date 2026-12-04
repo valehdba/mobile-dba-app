@@ -38,6 +38,31 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: connection limits (F76)
+
+    func testARoleAtItsConnectionLimitIsFoundAndOneWithRoomIsNot() async throws {
+        let db = try primary()
+        try await exec(db, "DROP ROLE IF EXISTS r_lim_full"); try await exec(db, "DROP ROLE IF EXISTS r_lim_room")
+        try await exec(db, "CREATE ROLE r_lim_full LOGIN CONNECTION LIMIT 2"); try await exec(db, "CREATE ROLE r_lim_room LOGIN CONNECTION LIMIT 50")
+        var full = db; full.username = "r_lim_full"
+        var room = db; room.username = "r_lim_room"
+        // three live connections: two of the limited role, one of the roomy one
+        let (r, found) = try await PostgresDirect.withConnection(full, password: "x") { _ in
+            try await PostgresDirect.withConnection(full, password: "x") { _ in
+                try await PostgresDirect.withConnection(room, password: "x") { _ in
+                    let r = try await self.read(db)
+                    return (r, (r.connectionLimits ?? []).filter { $0.name.hasPrefix("r_lim_") })
+                }
+            }
+        }
+        XCTAssertEqual(found, [PGConnectionLimit(isRole: true, name: "r_lim_full", limit: 2, used: 2)], "found: \(found)")
+        XCTAssertEqual(PostgresRisks.assess(r).first?.severity, .critical)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let after = (try await read(db).connectionLimits ?? []).filter { $0.name.hasPrefix("r_lim_") }
+        XCTAssertEqual(after, [], "connections closed: gone")
+        try await exec(db, "DROP ROLE r_lim_full"); try await exec(db, "DROP ROLE r_lim_room")
+    }
+
     // MARK: unlogged tables (F75)
 
     func testOnlyUnloggedTablesWithDataAreFound() async throws {
