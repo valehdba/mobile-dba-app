@@ -51,6 +51,7 @@ struct PGRisks: Equatable, Sendable {
     var oldestTransactionSeconds: Double?     // F78: the oldest open transaction of a client session, whatever it is doing (nil: none, or not checked)
     var deadRowsBehind: [AutovacuumBehind]?   // F79: tables with 100,000+ dead rows, at least 5 times the point where autovacuum starts (nil: not checked)
     var serverVersionNum: Int?                // F80: server_version_num, for the support end date of the major version (nil: not checked)
+    var syncStandbyMissing: PGSyncStandby?    // F81: synchronous replication is configured but no standby is in sync (nil: not configured, a standby, or not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -62,6 +63,12 @@ struct PGConnectionLimit: Equatable, Sendable {
     let limit: Int
     let used: Int
     var kind: String { isRole ? "role" : "database" }
+}
+
+/// F81: `synchronous_standby_names` is set, commits wait for it, and no standby is currently synchronous or quorum: every commit on this server waits for a standby that is not there.
+struct PGSyncStandby: Equatable, Sendable {
+    let names: String
+    let synchronousCommit: String
 }
 
 /// F74: a database whose reads have hit pages that fail their checksum: the disk (or memory, or a copy) damaged data.
@@ -162,6 +169,9 @@ enum PostgresRisks {
             let months = max(1, Int((now.timeIntervalSince(end) / (30.44 * 86_400)).rounded()))
             out.append(HealthIssue(severity: months >= 12 ? .critical : .warning,
                                    text: "PostgreSQL \(major) is out of support (the last fixes came \(months) month\(months == 1 ? "" : "s") ago): security and data-loss bugs found since are not fixed in it. Plan the upgrade to a supported major version (pg_upgrade or logical replication)."))
+        }
+        if let sync = r.syncStandbyMissing {
+            out.append(HealthIssue(severity: .critical, text: "Synchronous replication is set (synchronous_standby_names = '\(sync.names)', synchronous_commit = \(sync.synchronousCommit)) but no standby is in sync: every commit on this server waits for a standby that is not there, so writes hang. Bring the standby back, or remove it from synchronous_standby_names (ALTER SYSTEM, then pg_reload_conf()) to let commits through."))
         }
         if let dead = r.deadRowsBehind, let worst = dead.max(by: { $0.deadTuples < $1.deadTuples }) {
             let more = dead.count > 1 ? " and \(dead.count - 1) more table\(dead.count == 2 ? "" : "s")" : ""
@@ -311,6 +321,12 @@ enum PostgresRisks {
       FROM pg_database d WHERE d.datconnlimit > 0
     """
 
+    /// What commits wait for (`synchronous_commit` below `remote_write` does not wait for a standby) and how many standbys are synchronous or quorum right now.
+    static let syncStandbySQL = """
+    SELECT current_setting('synchronous_standby_names') AS names, current_setting('synchronous_commit') AS sc,
+           (SELECT count(*) FROM pg_stat_replication WHERE sync_state IN ('sync', 'quorum'))::int AS n
+    """
+
     static let slotSQL = """
     SELECT slot_name::text AS name, active, wal_status::text AS wal_status,
            pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, restart_lsn)::int8 AS retained
@@ -382,6 +398,11 @@ enum PostgresRisks {
         r.serverVersionNum = (try? await PostgresDirect.rows(conn, "SELECT current_setting('server_version_num')::int AS v").first?["v"].decode(Int.self)) ?? nil
         if let row = (try? await PostgresDirect.rows(conn, "SELECT max(EXTRACT(EPOCH FROM now() - xact_start))::float8 AS age FROM pg_stat_activity WHERE backend_type = 'client backend' AND xact_start IS NOT NULL AND pid <> pg_backend_pid()"))?.first {
             r.oldestTransactionSeconds = (try? row["age"].decode(Double?.self)) ?? nil
+        }
+        if !r.isStandby, let row = (try? await PostgresDirect.rows(conn, syncStandbySQL))?.first,
+           let names = try? row["names"].decode(String.self), let sc = try? row["sc"].decode(String.self),
+           let n = try? row["n"].decode(Int.self), !names.trimmingCharacters(in: .whitespaces).isEmpty, ["on", "remote_write", "remote_apply"].contains(sc), n == 0 {
+            r.syncStandbyMissing = PGSyncStandby(names: names, synchronousCommit: sc)
         }
         if let row = (try? await PostgresDirect.rows(conn, "SELECT max(mxid_age(datminmxid))::int8 AS age FROM pg_database"))?.first {
             r.oldestMultixactAge = (try? row["age"].decode(Int64?.self)) ?? nil

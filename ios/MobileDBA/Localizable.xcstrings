@@ -12513,6 +12513,22 @@
         }
       }
     },
+    "Synchronous standby": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinxron standby"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşzamanlı standby"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

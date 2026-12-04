@@ -113,6 +113,15 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
     }
 
+    // MARK: synchronous standby missing (F81)
+
+    func testAMissingSynchronousStandbyIsCriticalAndNamesTheSettings() {
+        XCTAssertTrue(texts(PGRisks(syncStandbyMissing: nil)).isEmpty)
+        let c = PostgresRisks.assess(PGRisks(syncStandbyMissing: PGSyncStandby(names: "ANY 1 (a, b)", synchronousCommit: "on")))
+        XCTAssertEqual(c.first?.severity, .critical)
+        XCTAssertTrue(c[0].text.contains("synchronous_standby_names = 'ANY 1 (a, b)', synchronous_commit = on") && c[0].text.contains("writes hang"), c[0].text)
+    }
+
     // MARK: out-of-support versions (F80)
 
     func testAMajorVersionPastItsSupportDateIsReportedAndOnlyThen() {

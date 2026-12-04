@@ -725,7 +725,7 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 - **F49**: What holds vacuum back (PostgreSQL): old open transactions, prepared transactions, replication slots and standby feedback that keep dead rows alive and block freezing
 - **F50**: Bloat estimate (PostgreSQL): the tables with the most empty space, estimated from the statistics (nothing scanned), with the way to give it back
 - **F51**: Logical replication (PostgreSQL): publications, subscriptions (worker, tables ready, errors, silence) and logical slots, with what needs attention
-- **F52**: Databases (PostgreSQL): every database of the server side by side (size, connections, cache hit, rollbacks, temp files, deadlocks, checksum failures, unlogged tables, connection limits, multixact age, long open transactions, dead rows far behind, an out-of-support version, transaction ID age) with what stands out
+- **F52**: Databases (PostgreSQL): every database of the server side by side (size, connections, cache hit, rollbacks, temp files, deadlocks, checksum failures, unlogged tables, connection limits, multixact age, long open transactions, dead rows far behind, an out-of-support version, a missing synchronous standby, transaction ID age) with what stands out
 - **F53**: Security check (PostgreSQL): login superusers, MD5 and missing passwords, SSL, who may create in schema public, SECURITY DEFINER functions without a search_path, untrusted languages, roles that reach the server files
 - **F54**: Partitions (PostgreSQL): partitioned tables, and a warning when a date-range table is about to run out of partitions or has rows in its DEFAULT partition
 - **F55**: Tools by purpose: one Tools sheet grouped (Monitor, Performance, Storage and vacuum, Replication and backups, Users and security, Run) with the last four used on top and a search
@@ -753,6 +753,7 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 - **F78**: Long open transactions in Risks, the status dot and the alerts (PostgreSQL): the oldest client transaction in any state (1 hour a warning, 6 hours critical); verified on PostgreSQL 15 and 17
 - **F79**: Tables far behind on vacuum in Risks, the status dot and the alerts (PostgreSQL): 100,000+ dead rows and 5 times the autovacuum point; verified on PostgreSQL 15 and 17
 - **F80**: Out-of-support PostgreSQL version in Risks, the status dot and the alerts (a major version past its last-release date: warning, critical after a year); the date table is built in and must be extended with each new major version; verified on PostgreSQL 15 and 17
+- **F81**: Missing synchronous standby in Risks, the status dot and the alerts (PostgreSQL): synchronous replication is set but no standby is in sync, so every commit waits (critical); verified on PostgreSQL 15 and 17
 
 The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, switched-off triggers, unvalidated constraints, checksum failures, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
 

@@ -47,6 +47,7 @@ struct RisksView: View {
                     line("Autovacuum switched off for tables", report.risks.autovacuumOff.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskAutovacuumOff")
                     line("Pages that failed their checksum", report.risks.checksumFailures.map { $0.isEmpty ? "none" : "\($0.reduce(Int64(0)) { $0 + $1.count })" }, id: "riskChecksum")
                     line("Server version", report.risks.serverVersionNum.map { v in v >= 100_000 ? "\(v / 10_000).\(v % 100)" : "\(v / 10_000).\(v / 100 % 100).\(v % 100)" }, id: "riskVersion")
+                    line("Synchronous standby", report.risks.isStandby ? "not a primary" : (report.risks.syncStandbyMissing == nil ? "fine, or not used" : "missing"), id: "riskSyncStandby")
                     line("Tables far behind on vacuum", report.risks.deadRowsBehind.map { $0.isEmpty ? "none" : "\($0.count)" }, id: "riskDeadBehind")
                     line("Oldest open transaction", report.risks.oldestTransactionSeconds.map { OracleHealth.duration($0) } ?? "none", id: "riskOldestTx")
                     line("Oldest multixact ID", report.risks.oldestMultixactAge.map { "\($0 / 1_000_000) million" }, id: "riskMultixact")

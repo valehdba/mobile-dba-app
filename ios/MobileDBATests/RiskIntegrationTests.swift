@@ -38,6 +38,28 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: synchronous standby missing (F81): SYNC_PORT is a throwaway primary the test may reconfigure (it makes no writes while commits are held)
+
+    func testASynchronousStandbyThatIsNotThereIsFoundAndGoneWhenRemoved() async throws {
+        guard let port = env["SYNC_PORT"].flatMap(Int.init) else { throw XCTSkip("SYNC_PORT not set") }
+        var db = DirectDatabase(); db.kind = .postgres; db.host = "127.0.0.1"; db.port = port; db.database = "postgres"; db.username = "postgres"; db.name = "sync"
+        let before = try await read(db)
+        XCTAssertNil(before.syncStandbyMissing, "nothing configured: nothing found")
+        try await exec(db, "ALTER SYSTEM SET synchronous_standby_names = 'ghost'"); try await exec(db, "SELECT pg_reload_conf()")
+        try await Task.sleep(nanoseconds: 700_000_000)
+        let during = try await read(db)
+        XCTAssertEqual(during.syncStandbyMissing, PGSyncStandby(names: "ghost", synchronousCommit: "on"))
+        XCTAssertEqual(PostgresRisks.assess(during).first?.severity, .critical)
+        try await exec(db, "ALTER SYSTEM SET synchronous_commit = 'local'"); try await exec(db, "SELECT pg_reload_conf()")
+        try await Task.sleep(nanoseconds: 700_000_000)
+        let local = try await read(db)
+        XCTAssertNil(local.syncStandbyMissing, "commits do not wait for a standby at synchronous_commit = local")
+        try await exec(db, "ALTER SYSTEM RESET synchronous_commit"); try await exec(db, "ALTER SYSTEM RESET synchronous_standby_names"); try await exec(db, "SELECT pg_reload_conf()")
+        try await Task.sleep(nanoseconds: 700_000_000)
+        let after = try await read(db)
+        XCTAssertNil(after.syncStandbyMissing, "removed: gone")
+    }
+
     // MARK: out-of-support versions (F80)
 
     func testTheServerVersionIsReadAndJudgedByItsOwnMajor() async throws {
