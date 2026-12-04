@@ -12545,6 +12545,102 @@
         }
       }
     },
+    "Show Oracle's own accounts": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oracle-ın öz hesablarını göstər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oracle'ın kendi hesaplarını göster"
+          }
+        }
+      }
+    },
+    "Lock the account": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabı blokla"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabı kilitle"
+          }
+        }
+      }
+    },
+    "Unlock the account": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabın blokunu aç"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabın kilidini aç"
+          }
+        }
+      }
+    },
+    "System privileges": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem imtiyazları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem ayrıcalıkları"
+          }
+        }
+      }
+    },
+    "Roles": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roller"
+          }
+        }
+      }
+    },
+    "Table privileges": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cədvəl imtiyazları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo ayrıcalıkları"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

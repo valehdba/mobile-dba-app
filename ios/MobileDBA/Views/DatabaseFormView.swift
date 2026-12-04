@@ -175,6 +175,8 @@ struct DatabaseFormView: View {
                 if draft.kind == .oracle {
                     Toggle("Allow storage changes (resize / add datafile)", isOn: $draft.allowStorageChanges)
                         .accessibilityIdentifier("dbAllowStorageToggle")
+                    Toggle("Allow managing users and permissions (Tools > Users)", isOn: $draft.allowAdmin)
+                        .accessibilityIdentifier("dbAllowAdminToggle")
                 }
             } header: {
                 Text("Security")

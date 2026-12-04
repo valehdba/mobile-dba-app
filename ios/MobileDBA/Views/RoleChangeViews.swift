@@ -28,7 +28,11 @@ struct ApplyChangeView: View {
             }
             Section("SQL that will run") {
                 Text(script).font(.callout.monospaced()).textSelection(.enabled).accessibilityIdentifier("changeScript")
-                Text("All of it runs in one transaction: everything, or nothing. Names are quoted; nothing you typed is sent as SQL.").font(.caption).foregroundStyle(.secondary)
+                if target.kind == .oracle {
+                    Text("Oracle commits each statement as it runs, so there is no rollback: if one fails, the ones before it stay applied and the message says which. Names are checked and quoted; nothing you typed is sent as SQL.").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("changeOracleNote")
+                } else {
+                    Text("All of it runs in one transaction: everything, or nothing. Names are quoted; nothing you typed is sent as SQL.").font(.caption).foregroundStyle(.secondary)
+                }
             }
             if !applied {
                 Section("Confirm") {
@@ -36,8 +40,10 @@ struct ApplyChangeView: View {
                     TextField(plan.confirmWord, text: $typed)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .accessibilityIdentifier("changeConfirmField")
-                    Button("Dry run (changes nothing)") { Task { await run(dry: true) } }
-                        .disabled(busy).accessibilityIdentifier("changeDryRun")
+                    if target.kind != .oracle {   // Oracle's DDL cannot be rolled back, so there is nothing a dry run could undo
+                        Button("Dry run (changes nothing)") { Task { await run(dry: true) } }
+                            .disabled(busy).accessibilityIdentifier("changeDryRun")
+                    }
                     Button("Apply…", role: .destructive) { Task { await run(dry: false) } }
                         .disabled(!armed).accessibilityIdentifier("changeApply")
                 }
@@ -62,7 +68,8 @@ struct ApplyChangeView: View {
                         Label(copied ? "Copied for 2 minutes" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                 } header: { Text("Password") } footer: {
-                    Text("Shown once. This app does not keep it and the server never saw it: only a SCRAM-SHA-256 verifier was sent. Give it to the user over a safe channel.")
+                    if target.kind == .oracle { Text("Shown once. This app does not keep it. It was sent inside the statement (which does not stay in V$SQL, but an audit policy on CREATE USER / ALTER USER may record its text). Give it to the user over a safe channel.") }
+                    else { Text("Shown once. This app does not keep it and the server never saw it: only a SCRAM-SHA-256 verifier was sent. Give it to the user over a safe channel.") }
                 }
             }
         }

@@ -2256,8 +2256,111 @@ final class DirectAccessTests: DirectUITestCase {
         for _ in 0 ..< 10 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
         app.buttons["dbSaveButton"].tap()
         app.buttons["settingsDoneButton"].tap()
-        waitLevel("Risk PG", "warning", seconds: 60)
+        // with RISKUI_EXTRA the harness also holds a role at its connection limit, which is critical by itself: the dot stays red, but no longer because of the sequence
+        waitLevel("Risk PG", env["RISKUI_EXTRA"] != nil ? "critical" : "warning", seconds: 60)
         shot("risks-3-home-warning")
+    }
+
+    /// F83 against a real Oracle (HOLD_ORAUSERSUI, DIRECT_ORA_*: a DBA such as SYSTEM; the harness made F83_UI_BOSS with the DBA role).
+    /// Off until switched on; a user with DBA and the user the phone connects as are shown but not changeable; create a user (the preview hides the password, no dry run,
+    /// the note that Oracle commits each statement); lock it.
+    func testOracleUsersCanBeCreatedAndLocked() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["HOLD_ORAUSERSUI"] != nil, let port = env["DIRECT_ORA_PORT"] else { throw XCTSkip("DIRECT_ORA_* / HOLD_ORAUSERSUI not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Admin ORA", host: host, port: port, database: env["DIRECT_ORA_SERVICE"] ?? "FREEPDB1", user: env["DIRECT_ORA_USER"] ?? "SYSTEM", password: env["DIRECT_ORA_PASSWORD"] ?? "")
+        let toggle = app.switches["dbAllowAdminToggle"]
+        for _ in 0 ..< 6 where !toggle.isHittable { app.swipeUp() }
+        require(toggle, 5, "the users switch is missing for Oracle")
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(app.switches["dbAllowAdminToggle"].value as? String, "1")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Admin ORA"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Admin ORA"].tap()
+        tapTool("usersButton")
+        require(any("roleRow-F83_UI_BOSS"), 40, "the user list did not load")
+        shot("ora-users-0-list")
+
+        func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        func scrollTo(_ id: String) { for _ in 0 ..< 10 where !any(id).exists || !any(id).isHittable { app.swipeUp() } }  // lazy rows do not exist until scrolled to
+        func confirmAndApply(_ word: String) {
+            scrollTo("changeConfirmField")
+            let field = app.textFields["changeConfirmField"]
+            require(field, 5, "no confirmation field")
+            Thread.sleep(forTimeInterval: 0.7)
+            field.tap()
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+            field.typeText(word)
+            dismissKeyboard()
+            scrollTo("changeApply")
+            XCTAssertTrue(app.buttons["changeApply"].isEnabled, "typing the name arms the button")
+            app.buttons["changeApply"].tap()
+            require(any("changeMessage"), 60, "no result")
+        }
+
+        // a user with DBA is shown, never offered for change
+        any("roleRow-F83_UI_BOSS").tap()
+        require(app.navigationBars["F83_UI_BOSS"], 20, "the user did not open")
+        require(any("userRefusal"), 20, "a user with DBA must not be changeable")
+        XCTAssertFalse(any("userPassword").exists, "and no change buttons are offered for it")
+        shot("ora-users-1-refused")
+        back()
+
+        // create a user
+        app.buttons["newUserButton"].tap()
+        let name = app.textFields["newUserName"]
+        require(name, 10, "the new user form did not open")
+        name.tap(); name.typeText("ui_alice"); dismissKeyboard()
+        scrollTo("newUserGenerate")
+        app.buttons["newUserGenerate"].tap()
+        scrollTo("newUserPreview")
+        shot("ora-users-2-new")
+        any("newUserPreview").tap()
+        require(any("changeScript"), 10, "no preview")
+        let script = any("changeScript").label
+        XCTAssertTrue(script.contains("CREATE USER \"UI_ALICE\" IDENTIFIED BY ********"), script)
+        XCTAssertTrue(script.contains("GRANT CREATE SESSION TO \"UI_ALICE\""), script)
+        XCTAssertFalse(any("changeDryRun").exists, "Oracle cannot roll back: no dry run is offered")
+        XCTAssertTrue(any("changeOracleNote").exists, "the screen says that Oracle commits each statement")
+        shot("ora-users-3-preview")
+        // the password field of the form can raise the system "Save Password?" sheet, which swallows swipes
+        // (it is not in the app's or SpringBoard's tree here, so a failed lookup falls back to the position of "Not Now")
+        let sheet = app.buttons["Not Now"]
+        if sheet.waitForExistence(timeout: 3) { sheet.tap() }
+        else if XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Not Now"].exists { XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Not Now"].tap() }
+        else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.316, dy: 0.626)).tap() }
+        Thread.sleep(forTimeInterval: 1)
+        scrollTo("changeApply")
+        shot("ora-users-3b-bottom")
+        XCTAssertFalse(app.buttons["changeApply"].isEnabled, "nothing can be applied before the confirmation")
+        confirmAndApply("UI_ALICE")
+        XCTAssertTrue(any("changeMessage").label.hasPrefix("Done"), any("changeMessage").label)
+        scrollTo("newPassword")
+        require(any("newPassword"), 5, "the password is shown once")
+        XCTAssertEqual(any("newPassword").label.count, 24)
+        scrollTo("changeCheckOK")
+        XCTAssertFalse(any("changeCheckWarn").exists, "everything asked for is true afterwards")
+        shot("ora-users-4-created")
+        back()
+        require(app.buttons["newUserClose"], 5, "no way out of the new user sheet")
+        app.buttons["newUserClose"].tap()
+        require(any("roleRow-UI_ALICE"), 30, "the new user is not in the list")
+
+        // lock it
+        any("roleRow-UI_ALICE").tap()
+        require(app.navigationBars["UI_ALICE"], 20, "the user did not open")
+        require(any("userLock"), 20, "no change buttons")
+        any("userLock").tap()
+        require(any("changeScript"), 10, "no preview")
+        XCTAssertTrue(any("changeScript").label.contains("ALTER USER \"UI_ALICE\" ACCOUNT LOCK"), any("changeScript").label)
+        confirmAndApply("UI_ALICE")
+        XCTAssertTrue(any("changeMessage").label.hasPrefix("Done"), any("changeMessage").label)
+        shot("ora-users-5-locked")
     }
 
     /// F30 against a real PostgreSQL with SCRAM logins (HOLD_ADMINUI, ADMIN_PORT; postgres / adminpw; the harness made public.ui_t1 and ui_t2).

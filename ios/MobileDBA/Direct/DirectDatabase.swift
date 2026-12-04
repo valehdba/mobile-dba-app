@@ -66,7 +66,7 @@ struct DirectDatabase: Codable, Identifiable, Hashable {
 
     /// How the rest of the app sees it: just another target.
     var asTarget: Target {
-        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, allowQuery: allowQuery && kind == .postgres, allowAdmin: allowAdmin && kind == .postgres, allowMaintenance: allowMaintenance && kind == .postgres)
+        Target(id: targetId, name: name.isEmpty ? host : name, kind: kind, allowKill: allowKill, allowQuery: allowQuery && kind == .postgres, allowAdmin: allowAdmin, allowMaintenance: allowMaintenance && kind == .postgres)
     }
 
     var summary: String {

@@ -120,7 +120,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .report || kind == .postgres) && ($0 != .resources || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .sequences || kind == .postgres) && ($0 != .io || kind == .postgres) && ($0 != .statistics || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .users || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .report || kind == .postgres) && ($0 != .resources || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .sequences || kind == .postgres) && ($0 != .io || kind == .postgres) && ($0 != .statistics || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
     }
 }
 
@@ -198,7 +198,7 @@ struct TargetDetailView: View {
         case .config: ConfigView(target: target)
         case .access: HBAView(target: target)
         case .maintenance: MaintenanceView(target: target)
-        case .users: UsersView(target: target)
+        case .users: if target.kind == .oracle { OracleUsersView(target: target) } else { UsersView(target: target) }
         case .changes: ChangeLogView(onlyDatabase: settings.database(for: target)?.id)
         case .replication: ReplicationView(target: target)
         case .tablespaces: TablespacesView(target: target)

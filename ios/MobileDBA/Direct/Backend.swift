@@ -60,6 +60,10 @@ protocol Backend: Sendable {
     func roleAccess(_ role: String) async throws -> PGRoleAccess
     func roleDependencies(_ role: String) async throws -> PGRoleDependencies
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome
+    /// F83: users and permissions for Oracle.
+    func oracleUserCatalog() async throws -> OraUserCatalog
+    func oracleUserAccess(_ user: String) async throws -> OraUserAccess
+    func oracleSchemaObjects(owner: String) async throws -> [OraObject]
     /// F27: the quiet failures (PostgreSQL only).
     func risks() async throws -> RiskReport
     /// F33: the server's configuration (PostgreSQL only, read-only).
@@ -197,27 +201,59 @@ struct DirectBackend: Backend {
 
 
     private func adminGate() throws {
-        guard db.kind == .postgres else { throw BackendError.unsupported("Managing users is only available for PostgreSQL.") }
         guard db.allowAdmin else { throw BackendError.invalid("Managing users is switched off for this database (edit it in Settings).") }
     }
 
-    func roleCatalog() async throws -> PGRoleCatalog {
+    private func postgresAdminGate() throws {
         try adminGate()
+        guard db.kind == .postgres else { throw BackendError.unsupported("This is the PostgreSQL user screen.") }
+    }
+
+    private func oracleAdminGate() throws {
+        try adminGate()
+        guard db.kind == .oracle else { throw BackendError.unsupported("This is the Oracle user screen.") }
+    }
+
+    func oracleUserCatalog() async throws -> OraUserCatalog {
+        try oracleAdminGate()
+        return try await guarded(seconds: 40) { try await OracleDirect.userCatalog(self.db, password: self.password) }
+    }
+
+    func oracleUserAccess(_ user: String) async throws -> OraUserAccess {
+        try oracleAdminGate()
+        return try await guarded(seconds: 40) { try await OracleDirect.userAccess(self.db, password: self.password, user: user) }
+    }
+
+    func oracleSchemaObjects(owner: String) async throws -> [OraObject] {
+        try oracleAdminGate()
+        return try await guarded(seconds: 40) { try await OracleDirect.schemaObjects(self.db, password: self.password, owner: owner) }
+    }
+
+    func roleCatalog() async throws -> PGRoleCatalog {
+        try postgresAdminGate()
         return try await guarded { try await PostgresDirect.roleCatalog(self.db, password: self.password) }
     }
 
     func roleAccess(_ role: String) async throws -> PGRoleAccess {
-        try adminGate()
+        try postgresAdminGate()
         return try await guarded(seconds: 40) { try await PostgresDirect.roleAccess(self.db, password: self.password, role: role) }
     }
 
     func roleDependencies(_ role: String) async throws -> PGRoleDependencies {
-        try adminGate()
+        try postgresAdminGate()
         return try await guarded(seconds: 40) { try await PostgresDirect.roleDependencies(self.db, password: self.password, role: role) }
     }
 
     func applyRoleChange(_ plan: RolePlan, dryRun: Bool) async throws -> RoleOutcome {
         try adminGate()
+        if db.kind == .oracle {
+            // Oracle DDL commits by itself: there is no dry run that could be rolled back, and no single transaction (see OracleUserAdmin)
+            guard !dryRun else { throw BackendError.invalid("Oracle cannot roll a change back, so there is no dry run: the statements are exactly the ones shown.") }
+            return try await recorded(.users, title: plan.title, sql: plan.statements.map { $0.display + ";" }, detail: { (o: RoleOutcome) -> String? in
+                let unmet = o.checks.filter { !$0.met }
+                return unmet.isEmpty ? "Done. Everything asked for is true afterwards." : "Done, but not as asked: " + unmet.map { RoleAdmin.describe($0) }.joined(separator: "; ")
+            }, { try await self.guarded(seconds: 60) { try await OracleDirect.applyUserChange(self.db, password: self.password, statements: plan.statements, checks: plan.checks) } })
+        }
         let run = { try await self.guarded(seconds: 40) {
             try await PostgresDirect.applyRoleChange(self.db, password: self.password, statements: plan.statements, checks: plan.checks, dryRun: dryRun)
         } }
