@@ -91,6 +91,16 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(many[0].contains("154 data pages") && many[0].contains("b (150), a (2), c (1) and 1 more"), many[0])
     }
 
+    // MARK: unlogged tables (F75)
+
+    func testUnloggedTablesAreAWarningThatSaysWhatIsAtStake() {
+        XCTAssertTrue(texts(PGRisks(unlogged: [])).isEmpty); XCTAssertTrue(texts(PGRisks(unlogged: nil)).isEmpty, "not checked is not a finding")
+        let one = PostgresRisks.assess(PGRisks(unlogged: ["public.cache"]))
+        XCTAssertEqual(one.first?.severity, .warning); XCTAssertTrue(one[0].text.hasPrefix("Table public.cache is UNLOGGED") && one[0].text.contains("it comes back empty"), one[0].text)
+        let many = texts(PGRisks(unlogged: ["a.t1", "a.t2", "a.t3", "a.t4"]))
+        XCTAssertTrue(many[0].contains("4 tables a.t1, a.t2, a.t3 and 1 more are UNLOGGED") && many[0].contains("they come back empty"), many[0])
+    }
+
     // MARK: prepared transactions (F62)
 
     func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {

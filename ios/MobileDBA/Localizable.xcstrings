@@ -12417,6 +12417,22 @@
         }
       }
     },
+    "Unlogged tables with data": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məlumatı olan unlogged cədvəllər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verisi olan unlogged tablolar"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

@@ -725,7 +725,7 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 - **F49**: What holds vacuum back (PostgreSQL): old open transactions, prepared transactions, replication slots and standby feedback that keep dead rows alive and block freezing
 - **F50**: Bloat estimate (PostgreSQL): the tables with the most empty space, estimated from the statistics (nothing scanned), with the way to give it back
 - **F51**: Logical replication (PostgreSQL): publications, subscriptions (worker, tables ready, errors, silence) and logical slots, with what needs attention
-- **F52**: Databases (PostgreSQL): every database of the server side by side (size, connections, cache hit, rollbacks, temp files, deadlocks, checksum failures, transaction ID age) with what stands out
+- **F52**: Databases (PostgreSQL): every database of the server side by side (size, connections, cache hit, rollbacks, temp files, deadlocks, checksum failures, unlogged tables, transaction ID age) with what stands out
 - **F53**: Security check (PostgreSQL): login superusers, MD5 and missing passwords, SSL, who may create in schema public, SECURITY DEFINER functions without a search_path, untrusted languages, roles that reach the server files
 - **F54**: Partitions (PostgreSQL): partitioned tables, and a warning when a date-range table is about to run out of partitions or has rows in its DEFAULT partition
 - **F55**: Tools by purpose: one Tools sheet grouped (Monitor, Performance, Storage and vacuum, Replication and backups, Users and security, Run) with the last four used on top and a search
@@ -747,6 +747,7 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 - **F72**: Triggers switched off (foreign key checks included) and constraints added `NOT VALID` and never validated, in Risks, the status dot and the alerts (PostgreSQL); verified on PostgreSQL 15 and 17
 - **F73**: Tables without a primary key in Tools > Indexes (PostgreSQL): big tables with no key and no replica identity, and whether a publication makes UPDATE and DELETE fail; verified on PostgreSQL 15 and 17
 - **F74**: Data checksum failures in Risks, the status dot and the alerts (PostgreSQL): pages that failed their checksum, per database, critical; verified on PostgreSQL 15 and 17 with a deliberately damaged page
+- **F75**: Unlogged tables with data in Risks, the status dot and the alerts (PostgreSQL): they come back empty after a crash and are not on standbys; verified on PostgreSQL 15 and 17
 
 The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, switched-off triggers, unvalidated constraints, checksum failures, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
 

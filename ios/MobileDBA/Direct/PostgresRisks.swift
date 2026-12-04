@@ -45,6 +45,7 @@ struct PGRisks: Equatable, Sendable {
     var disabledTriggers: [String]?           // F72: triggers switched off, as "schema.table (what)" (nil: not checked)
     var notValid: [String]?                   // F72: constraints added NOT VALID and never validated, as "schema.table.constraint" (nil: not checked)
     var checksumFailures: [PGChecksumFailure]?  // F74: databases that have read a page whose checksum did not match (nil: not checked; empty: none, or checksums are off)
+    var unlogged: [String]?                   // F75: tables that are UNLOGGED and hold a fair number of rows, as "schema.table" (nil: not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -129,6 +130,10 @@ enum PostgresRisks {
             let total = bad.reduce(Int64(0)) { $0 + $1.count }
             let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
             out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
+        }
+        if let un = r.unlogged, !un.isEmpty {
+            let shown = un.prefix(3).joined(separator: ", "), more = un.count > 3 ? " and \(un.count - 3) more" : ""
+            out.append(HealthIssue(severity: .warning, text: "\(un.count == 1 ? "Table" : "\(un.count) tables") \(shown)\(more) \(un.count == 1 ? "is" : "are") UNLOGGED: after a crash or an immediate shutdown \(un.count == 1 ? "it comes back" : "they come back") empty, and \(un.count == 1 ? "it is" : "they are") not on any standby or in any backup of the WAL. Fine for a cache or a staging table; if the data matters, ALTER TABLE ... SET LOGGED (it rewrites the table)."))
         }
         if let off = r.disabledTriggers, !off.isEmpty {
             let shown = off.prefix(3).joined(separator: "; "), more = off.count > 3 ? " and \(off.count - 3) more" : ""
@@ -231,6 +236,14 @@ enum PostgresRisks {
     SELECT datname::text AS d, checksum_failures::int8 AS n FROM pg_stat_database WHERE datname IS NOT NULL AND checksum_failures > 0 ORDER BY 2 DESC LIMIT 20
     """
 
+    /// UNLOGGED tables (relpersistence 'u') with at least 1,000 rows by the planner's estimate; sequences and indexes follow their table and are not listed.
+    static let unloggedSQL = """
+    SELECT (n.nspname || '.' || c.relname)::text AS t
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relpersistence = 'u' AND c.relkind IN ('r', 'p') AND c.reltuples >= 1000 AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+     ORDER BY c.reltuples DESC LIMIT 50
+    """
+
     static let slotSQL = """
     SELECT slot_name::text AS name, active, wal_status::text AS wal_status,
            pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, restart_lsn)::int8 AS retained
@@ -289,6 +302,9 @@ enum PostgresRisks {
                 guard let d = try? row["d"].decode(String.self), let n = try? row["n"].decode(Int64.self) else { return nil }
                 return PGChecksumFailure(database: d, count: n)
             }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, unloggedSQL) {
+            r.unlogged = rows.compactMap { try? $0["t"].decode(String.self) }
         }
         if let rows = try? await PostgresDirect.rows(conn, notValidSQL) {
             r.notValid = rows.compactMap { try? $0["t"].decode(String.self) }

@@ -38,6 +38,23 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: unlogged tables (F75)
+
+    func testOnlyUnloggedTablesWithDataAreFound() async throws {
+        let db = try primary()
+        for t in ["r_ul_big", "r_ul_small", "r_ul_logged"] { try await exec(db, "DROP TABLE IF EXISTS \(t)") }
+        try await exec(db, "CREATE UNLOGGED TABLE r_ul_big AS SELECT g FROM generate_series(1, 5000) g")
+        try await exec(db, "CREATE UNLOGGED TABLE r_ul_small AS SELECT g FROM generate_series(1, 20) g")
+        try await exec(db, "CREATE TABLE r_ul_logged AS SELECT g FROM generate_series(1, 5000) g")
+        for t in ["r_ul_big", "r_ul_small", "r_ul_logged"] { try await exec(db, "ANALYZE \(t)") }
+        let found = (try await read(db).unlogged ?? []).filter { $0.hasPrefix("public.r_ul_") }
+        XCTAssertEqual(found, ["public.r_ul_big"], "found: \(found)")
+        try await exec(db, "ALTER TABLE r_ul_big SET LOGGED")
+        let after = (try await read(db).unlogged ?? []).filter { $0.hasPrefix("public.r_ul_") }
+        XCTAssertEqual(after, [], "set logged again: gone")
+        for t in ["r_ul_big", "r_ul_small", "r_ul_logged"] { try await exec(db, "DROP TABLE \(t)") }
+    }
+
     // MARK: integrity switched off (F72)
 
     func testDisabledTriggersAndNotValidConstraintsAreFoundAndGoneWhenFixed() async throws {
