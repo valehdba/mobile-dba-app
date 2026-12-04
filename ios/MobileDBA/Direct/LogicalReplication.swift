@@ -108,7 +108,13 @@ enum LogicalRules {
 
 extension PostgresDirect {
     static func logicalReport(_ db: DirectDatabase, password: String) async throws -> LogicalReport {
-        try await withConnection(db, password: password) { conn in
+        try await withConnection(db, password: password) { conn in await logicalReport(on: conn) }
+    }
+
+    /// Everything the logical replication screen shows, on an open connection (every query stands on its own: what cannot be read is left out).
+    static func logicalReport(on conn: PostgresConnection) async -> LogicalReport {
+        let conn = conn
+        return await {
             let standby = (try? await rows(conn, "SELECT pg_is_in_recovery() AS r").first?["r"].decode(Bool.self)) ?? false
             let pubs: [PGPublication] = ((try? await rows(conn, """
             SELECT p.pubname::text AS name, p.puballtables AS alltables, p.pubinsert AS i, p.pubupdate AS u, p.pubdelete AS d, p.pubtruncate AS t,
@@ -160,6 +166,6 @@ extension PostgresDirect {
                                      walStatus: (try? r["wal_status"].decode(String?.self)) ?? nil)
             }
             return LogicalReport(publications: pubs, subscriptions: subs, slots: slots, isStandby: standby)
-        }
+        }()
     }
 }

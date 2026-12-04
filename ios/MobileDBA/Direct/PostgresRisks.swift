@@ -52,6 +52,7 @@ struct PGRisks: Equatable, Sendable {
     var deadRowsBehind: [AutovacuumBehind]?   // F79: tables with 100,000+ dead rows, at least 5 times the point where autovacuum starts (nil: not checked)
     var serverVersionNum: Int?                // F80: server_version_num, for the support end date of the major version (nil: not checked)
     var syncStandbyMissing: PGSyncStandby?    // F81: synchronous replication is configured but no standby is in sync (nil: not configured, a standby, or not checked)
+    var subscriptionIssues: [HealthIssue]?    // F82: what is wrong with this database's logical replication subscriptions (nil: not checked; empty: none, or no subscriptions)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -170,6 +171,7 @@ enum PostgresRisks {
             out.append(HealthIssue(severity: months >= 12 ? .critical : .warning,
                                    text: "PostgreSQL \(major) is out of support (the last fixes came \(months) month\(months == 1 ? "" : "s") ago): security and data-loss bugs found since are not fixed in it. Plan the upgrade to a supported major version (pg_upgrade or logical replication)."))
         }
+        if let subs = r.subscriptionIssues { out += subs }
         if let sync = r.syncStandbyMissing {
             out.append(HealthIssue(severity: .critical, text: "Synchronous replication is set (synchronous_standby_names = '\(sync.names)', synchronous_commit = \(sync.synchronousCommit)) but no standby is in sync: every commit on this server waits for a standby that is not there, so writes hang. Bring the standby back, or remove it from synchronous_standby_names (ALTER SYSTEM, then pg_reload_conf()) to let commits through."))
         }
@@ -343,7 +345,7 @@ enum PostgresRisks {
     """
 
     /// All four checks on an open connection. Each one stands alone: a failure leaves that part `nil`.
-    static func read(on conn: PostgresConnection) async -> PGRisks {
+    static func read(on conn: PostgresConnection, limits: AlertLimits = .standard) async -> PGRisks {
         var r = PGRisks()
         if let rows = try? await PostgresDirect.rows(conn, invalidIndexSQL) {
             r.invalidIndexes = rows.compactMap { row in
@@ -399,6 +401,15 @@ enum PostgresRisks {
         if let row = (try? await PostgresDirect.rows(conn, "SELECT max(EXTRACT(EPOCH FROM now() - xact_start))::float8 AS age FROM pg_stat_activity WHERE backend_type = 'client backend' AND xact_start IS NOT NULL AND pid <> pg_backend_pid()"))?.first {
             r.oldestTransactionSeconds = (try? row["age"].decode(Double?.self)) ?? nil
         }
+        // F82: the subscriptions of this database, judged by the logical replication screen's own rules (its slots are in the Risks slot check already). One cheap
+        // count first: most databases have no subscription, and then nothing else is read.
+        if let n = (try? await PostgresDirect.rows(conn, "SELECT count(*)::int AS n FROM pg_subscription WHERE subdbid = (SELECT oid FROM pg_database WHERE datname = current_database())").first?["n"].decode(Int.self)) ?? nil {
+            if n > 0 {
+                var report = await PostgresDirect.logicalReport(on: conn)
+                report = LogicalReport(publications: [], subscriptions: report.subscriptions, slots: [], isStandby: report.isStandby)
+                r.subscriptionIssues = LogicalRules.findings(report, limits: limits)
+            } else { r.subscriptionIssues = [] }
+        }
         if !r.isStandby, let row = (try? await PostgresDirect.rows(conn, syncStandbySQL))?.first,
            let names = try? row["names"].decode(String.self), let sc = try? row["sc"].decode(String.self),
            let n = try? row["n"].decode(Int.self), !names.trimmingCharacters(in: .whitespaces).isEmpty, ["on", "remote_write", "remote_apply"].contains(sc), n == 0 {
@@ -445,7 +456,7 @@ enum PostgresRisks {
     }
 
     static func report(_ db: DirectDatabase, password: String) async throws -> RiskReport {
-        let risks = try await PostgresDirect.withConnection(db, password: password) { conn in await read(on: conn) }
+        let risks = try await PostgresDirect.withConnection(db, password: password) { conn in await read(on: conn, limits: db.limits) }
         return RiskReport(risks: risks, issues: assess(risks, db.limits))
     }
 }

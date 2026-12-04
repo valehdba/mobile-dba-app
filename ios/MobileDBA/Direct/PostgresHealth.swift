@@ -59,7 +59,7 @@ enum PostgresHealth {
     static func statusIssues(_ db: DirectDatabase, password: String, limits: AlertLimits) async throws -> [HealthIssue] {
         try await PostgresDirect.withConnection(db, password: password) { conn in
             let q = try await quick(on: conn)
-            let risks = await PostgresRisks.read(on: conn)
+            let risks = await PostgresRisks.read(on: conn, limits: limits)
             let partitions = PartitionRules.findings(await PostgresDirect.partitionStatus(on: conn))          // F61: a table about to run out of partitions is a finding like any other
             return (assess(q, limits.postgres) + PostgresRisks.assess(risks, limits) + partitions).sorted { $0.severity > $1.severity }
         }

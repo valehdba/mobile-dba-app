@@ -113,6 +113,16 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
     }
 
+    // MARK: subscriptions (F82)
+
+    func testSubscriptionProblemsJoinTheRisks() {
+        XCTAssertTrue(texts(PGRisks(subscriptionIssues: nil)).isEmpty); XCTAssertTrue(texts(PGRisks(subscriptionIssues: [])).isEmpty)
+        let bad = HealthIssue(severity: .critical, text: "Subscription s1 is enabled but no apply worker is running: the copy is not being updated.")
+        let r = PostgresRisks.assess(PGRisks(oldestTransactionSeconds: 3700, subscriptionIssues: [bad]))
+        XCTAssertEqual(r.first, bad, "critical first")
+        XCTAssertEqual(r.count, 2)
+    }
+
     // MARK: synchronous standby missing (F81)
 
     func testAMissingSynchronousStandbyIsCriticalAndNamesTheSettings() {

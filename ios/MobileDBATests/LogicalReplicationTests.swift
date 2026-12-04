@@ -96,6 +96,9 @@ final class LogicalReplicationTests: XCTestCase {
         XCTAssertNotNil(got.connection); XCTAssertFalse(got.connection!.contains("topsecret"), got.connection!); XCTAssertTrue(got.connection!.contains("host=127.0.0.1"))
         let healthy = LogicalRules.findings(LogicalReport(publications: [], subscriptions: [got], slots: [], isStandby: false))
         XCTAssertTrue(healthy.isEmpty, healthy.map(\.text).joined(separator: "\n"))
+        // F82: the same healthy subscription is nothing in Risks (a subscription exists, so it was really judged)
+        let riskHealthy = try await PostgresRisks.report(sub, password: "x")
+        XCTAssertEqual(riskHealthy.risks.subscriptionIssues, [], riskHealthy.risks.subscriptionIssues?.map(\.text).joined(separator: "\n") ?? "nil")
 
         let p = try await DirectBackend(db: pub, password: "x").logicalReport()
         let mine = try XCTUnwrap(p.publications.first { $0.name == "lg_pub" }); XCTAssertEqual(mine.tables, 2); XCTAssertEqual(mine.events, "insert, update, delete, truncate")
@@ -114,6 +117,13 @@ final class LogicalReplicationTests: XCTestCase {
         try await Task.sleep(nanoseconds: 1_500_000_000)
         let off = try await DirectBackend(db: sub, password: "x").logicalReport()
         XCTAssertTrue(LogicalRules.findings(off).first?.text.contains("is disabled") ?? false)
+        // F82: and it shows in Risks and in the status dot
+        let riskOff = try await PostgresRisks.report(sub, password: "x")
+        XCTAssertTrue(riskOff.issues.contains { $0.text.contains("Subscription lg_sub is disabled") }, riskOff.issues.map(\.text).joined(separator: "\n"))
+        let dot = try await PostgresHealth.statusIssues(sub, password: "x", limits: .standard)
+        XCTAssertTrue(dot.contains { $0.text.contains("Subscription lg_sub is disabled") })
+        let pubRisks = try await PostgresRisks.report(pub, password: "x")
+        XCTAssertEqual(pubRisks.risks.subscriptionIssues, [], "the publisher has no subscription: nothing to judge")
         let pOff = try await DirectBackend(db: pub, password: "x").logicalReport()
         XCTAssertFalse(try XCTUnwrap(pOff.slots.first { $0.name == "lg_sub" }).active)
     }

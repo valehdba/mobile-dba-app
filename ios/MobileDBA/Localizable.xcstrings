@@ -12529,6 +12529,22 @@
         }
       }
     },
+    "Logical replication subscriptions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Məntiqi replikasiya abunəlikləri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantıksal replikasyon abonelikleri"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {
