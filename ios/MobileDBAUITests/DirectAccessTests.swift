@@ -2251,6 +2251,7 @@ final class DirectAccessTests: DirectUITestCase {
         require(critical, 5, "the sequence limit is missing")
         for _ in 0 ..< 5 { critical.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch.tap() }
         shot("risks-2-limits")
+        for _ in 0 ..< 12 where !app.buttons["limitsReset"].exists || !app.buttons["limitsReset"].isHittable { app.swipeDown() }   // it is at the top of the group, built lazily
         XCTAssertTrue(app.buttons["limitsReset"].isEnabled, "a changed limit can be reset")
         for _ in 0 ..< 10 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
         app.buttons["dbSaveButton"].tap()
