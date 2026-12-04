@@ -113,6 +113,15 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
     }
 
+    // MARK: open transactions (F78)
+
+    func testALongOpenTransactionIsAWarningAfterAnHourAndCriticalAfterSix() {
+        XCTAssertTrue(texts(PGRisks(oldestTransactionSeconds: nil)).isEmpty); XCTAssertTrue(texts(PGRisks(oldestTransactionSeconds: 3599)).isEmpty)
+        let w = PostgresRisks.assess(PGRisks(oldestTransactionSeconds: 3600))
+        XCTAssertEqual(w.first?.severity, .warning); XCTAssertTrue(w[0].text.hasPrefix("A client transaction has been open for"), w[0].text)
+        XCTAssertEqual(PostgresRisks.assess(PGRisks(oldestTransactionSeconds: 6 * 3600)).first?.severity, .critical)
+    }
+
     // MARK: multixact age (F77)
 
     func testMultixactAgeUsesTheTransactionIDLimits() {

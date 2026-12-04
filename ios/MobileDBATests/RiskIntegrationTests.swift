@@ -38,6 +38,25 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: open transactions (F78)
+
+    func testAnOpenTransactionIsMeasuredAndTheCheckersOwnIsNotCounted() async throws {
+        let db = try primary()
+        let quiet = try await read(db)
+        XCTAssertNil(quiet.oldestTransactionSeconds, "no other client has a transaction open: the checker's own connection does not count")
+        let during = try await PostgresDirect.withConnection(db, password: "x") { conn -> PGRisks in
+            _ = try await PostgresDirect.rows(conn, "BEGIN"); _ = try await PostgresDirect.rows(conn, "SELECT txid_current()")
+            try await Task.sleep(nanoseconds: 1_200_000_000)
+            let r = (try await PostgresDirect.withConnection(db, password: "x") { await PostgresRisks.read(on: $0) })
+            _ = try await PostgresDirect.rows(conn, "ROLLBACK")
+            return r
+        }
+        XCTAssertGreaterThanOrEqual(during.oldestTransactionSeconds ?? 0, 1); XCTAssertLessThan(during.oldestTransactionSeconds ?? 0, 3600)
+        XCTAssertFalse(PostgresRisks.assess(during).contains { $0.text.hasPrefix("A client transaction") }, "a transaction of a second is nothing")
+        let after = try await read(db)
+        XCTAssertNil(after.oldestTransactionSeconds, "rolled back: gone")
+    }
+
     // MARK: multixact age (F77)
 
     func testTheMultixactAgeIsReadAndAFreshServerIsQuiet() async throws {

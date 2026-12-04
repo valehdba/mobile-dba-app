@@ -48,6 +48,7 @@ struct PGRisks: Equatable, Sendable {
     var unlogged: [String]?                   // F75: tables that are UNLOGGED and hold a fair number of rows, as "schema.table" (nil: not checked)
     var connectionLimits: [PGConnectionLimit]?  // F76: roles and databases using 90 % or more of their own CONNECTION LIMIT (nil: not checked)
     var oldestMultixactAge: Int64?            // F77: max(mxid_age(datminmxid)) over the databases (nil: not checked)
+    var oldestTransactionSeconds: Double?     // F78: the oldest open transaction of a client session, whatever it is doing (nil: none, or not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -142,6 +143,10 @@ enum PostgresRisks {
             let total = bad.reduce(Int64(0)) { $0 + $1.count }
             let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
             out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
+        }
+        if let age = r.oldestTransactionSeconds, age >= 3600 {
+            out.append(HealthIssue(severity: age >= 6 * 3600 ? .critical : .warning,
+                                   text: "A client transaction has been open for \(OracleHealth.duration(age)): it holds back vacuum (dead rows pile up and old transaction IDs cannot be frozen) and keeps its locks. Find it in Connections or What holds vacuum back."))
         }
         if let age = r.oldestMultixactAge, age >= Int64(l.xidWarnMillions) * 1_000_000 {
             out.append(HealthIssue(severity: age >= Int64(l.xidCriticalMillions) * 1_000_000 ? .critical : .warning,
@@ -340,6 +345,9 @@ enum PostgresRisks {
                 guard let d = try? row["d"].decode(String.self), let n = try? row["n"].decode(Int64.self) else { return nil }
                 return PGChecksumFailure(database: d, count: n)
             }
+        }
+        if let row = (try? await PostgresDirect.rows(conn, "SELECT max(EXTRACT(EPOCH FROM now() - xact_start))::float8 AS age FROM pg_stat_activity WHERE backend_type = 'client backend' AND xact_start IS NOT NULL AND pid <> pg_backend_pid()"))?.first {
+            r.oldestTransactionSeconds = (try? row["age"].decode(Double?.self)) ?? nil
         }
         if let row = (try? await PostgresDirect.rows(conn, "SELECT max(mxid_age(datminmxid))::int8 AS age FROM pg_database"))?.first {
             r.oldestMultixactAge = (try? row["age"].decode(Int64?.self)) ?? nil

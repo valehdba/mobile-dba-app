@@ -12465,6 +12465,22 @@
         }
       }
     },
+    "Oldest open transaction": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ən köhnə açıq tranzaksiya"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En eski açık işlem"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {
