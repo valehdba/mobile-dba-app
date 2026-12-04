@@ -38,6 +38,20 @@ final class RiskIntegrationTests: XCTestCase {
         XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
     }
 
+    // MARK: out-of-support versions (F80)
+
+    func testTheServerVersionIsReadAndJudgedByItsOwnMajor() async throws {
+        let db = try primary()
+        let r = try await read(db)
+        let v = try XCTUnwrap(r.serverVersionNum)
+        XCTAssertGreaterThanOrEqual(v, 140_000)
+        let now = Date(timeIntervalSince1970: 1_796_000_000)   // 2026-11-30: PostgreSQL 14 has just run out, 15 and later not yet
+        let texts = PostgresRisks.assess(r, now: now).map(\.text)
+        XCTAssertEqual(texts.contains { $0.contains("is out of support") }, v / 10_000 <= 14, "version \(v)")
+        let future = PostgresRisks.assess(r, now: Date(timeIntervalSince1970: 2_000_000_000)).map(\.text)   // 2033
+        XCTAssertTrue(future.contains { $0.hasPrefix("PostgreSQL \(v / 10_000) is out of support") } == (PostgresRisks.supportEnds[v / 10_000] != nil), "version \(v)")
+    }
+
     // MARK: dead rows far behind (F79)
 
     func testATableWithHugeDeadRowsAndNoVacuumIsFoundAndGoneAfterVacuum() async throws {

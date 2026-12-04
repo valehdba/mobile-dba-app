@@ -12497,6 +12497,22 @@
         }
       }
     },
+    "Server version": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server versiyası"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu sürümü"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

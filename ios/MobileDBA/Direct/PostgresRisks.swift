@@ -50,6 +50,7 @@ struct PGRisks: Equatable, Sendable {
     var oldestMultixactAge: Int64?            // F77: max(mxid_age(datminmxid)) over the databases (nil: not checked)
     var oldestTransactionSeconds: Double?     // F78: the oldest open transaction of a client session, whatever it is doing (nil: none, or not checked)
     var deadRowsBehind: [AutovacuumBehind]?   // F79: tables with 100,000+ dead rows, at least 5 times the point where autovacuum starts (nil: not checked)
+    var serverVersionNum: Int?                // F80: server_version_num, for the support end date of the major version (nil: not checked)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
 }
 
@@ -81,8 +82,19 @@ struct RiskReport: Equatable, Sendable {
 }
 
 enum PostgresRisks {
+    /// The last day each PostgreSQL major version gets fixes (the project's published policy: five years, the final release on the second Thursday of November).
+    /// Versions newer than the newest listed are not flagged: only a known date is ever reported.
+    static let supportEnds: [Int: (year: Int, month: Int, day: Int)] = [
+        10: (2022, 11, 10), 11: (2023, 11, 9), 12: (2024, 11, 14), 13: (2025, 11, 13), 14: (2026, 11, 12),
+        15: (2027, 11, 11), 16: (2028, 11, 9), 17: (2029, 11, 8), 18: (2030, 11, 14),
+    ]
+    static func supportEndDate(major: Int) -> Date? {
+        guard let d = supportEnds[major] else { return major < 10 ? DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"), year: 2022, month: 11, day: 10).date : nil }
+        return DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"), year: d.year, month: d.month, day: d.day).date
+    }
+
     /// What needs attention, worst first. Pure, so every rule is unit-tested.
-    static func assess(_ r: PGRisks, _ limits: AlertLimits = .standard) -> [HealthIssue] {
+    static func assess(_ r: PGRisks, _ limits: AlertLimits = .standard, now: Date = Date()) -> [HealthIssue] {
         let l = limits.clamped
         var out: [HealthIssue] = []
 
@@ -144,6 +156,12 @@ enum PostgresRisks {
             let total = bad.reduce(Int64(0)) { $0 + $1.count }
             let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
             out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
+        }
+        if let v = r.serverVersionNum, v >= 90_000, let end = supportEndDate(major: v >= 100_000 ? v / 10_000 : 9), end.addingTimeInterval(86_400) <= now {   // supported through the whole last day
+            let major = v >= 100_000 ? "\(v / 10_000)" : "9.x"
+            let months = max(1, Int((now.timeIntervalSince(end) / (30.44 * 86_400)).rounded()))
+            out.append(HealthIssue(severity: months >= 12 ? .critical : .warning,
+                                   text: "PostgreSQL \(major) is out of support (the last fixes came \(months) month\(months == 1 ? "" : "s") ago): security and data-loss bugs found since are not fixed in it. Plan the upgrade to a supported major version (pg_upgrade or logical replication)."))
         }
         if let dead = r.deadRowsBehind, let worst = dead.max(by: { $0.deadTuples < $1.deadTuples }) {
             let more = dead.count > 1 ? " and \(dead.count - 1) more table\(dead.count == 2 ? "" : "s")" : ""
@@ -361,6 +379,7 @@ enum PostgresRisks {
                                         autovacuumDisabled: ((try? row["disabled"].decode(Bool?.self)) ?? nil) ?? false)
             }
         }
+        r.serverVersionNum = (try? await PostgresDirect.rows(conn, "SELECT current_setting('server_version_num')::int AS v").first?["v"].decode(Int.self)) ?? nil
         if let row = (try? await PostgresDirect.rows(conn, "SELECT max(EXTRACT(EPOCH FROM now() - xact_start))::float8 AS age FROM pg_stat_activity WHERE backend_type = 'client backend' AND xact_start IS NOT NULL AND pid <> pg_backend_pid()"))?.first {
             r.oldestTransactionSeconds = (try? row["age"].decode(Double?.self)) ?? nil
         }

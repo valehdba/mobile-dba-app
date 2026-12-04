@@ -113,6 +113,24 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(both.map(\.severity), [.critical, .warning], "over the limit counts as reached")
     }
 
+    // MARK: out-of-support versions (F80)
+
+    func testAMajorVersionPastItsSupportDateIsReportedAndOnlyThen() {
+        func day(_ y: Int, _ m: Int, _ d: Int) -> Date { DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"), year: y, month: m, day: d, hour: 12).date! }
+        func issues(_ v: Int?, _ now: Date) -> [HealthIssue] { PostgresRisks.assess(PGRisks(serverVersionNum: v), now: now) }
+        XCTAssertTrue(issues(nil, day(2031, 1, 1)).isEmpty, "not checked is not a finding")
+        XCTAssertTrue(issues(140_012, day(2026, 11, 12)).isEmpty, "on the last day it is still supported")
+        let just = issues(140_012, day(2026, 12, 20))
+        XCTAssertEqual(just.first?.severity, .warning); XCTAssertTrue(just[0].text.hasPrefix("PostgreSQL 14 is out of support (the last fixes came 1 month ago)"), just[0].text)
+        XCTAssertEqual(issues(140_012, day(2027, 6, 1)).first?.severity, .warning, "seven months past: a warning")
+        XCTAssertEqual(issues(130_001, day(2026, 12, 4)).first?.severity, .critical, "13 ended a year ago: critical")
+        XCTAssertEqual(issues(120_005, day(2026, 12, 4)).first?.severity, .critical, "12 ended two years ago")
+        XCTAssertTrue(issues(150_003, day(2026, 12, 4)).isEmpty); XCTAssertTrue(issues(170_001, day(2026, 12, 4)).isEmpty)
+        XCTAssertTrue(issues(180_000, day(2040, 1, 1)).count == 1, "18 ends in 2030")
+        XCTAssertTrue(issues(190_000, day(2040, 1, 1)).isEmpty, "a version with no known date is never flagged")
+        XCTAssertEqual(issues(90_624, day(2026, 12, 4)).first?.severity, .critical, "9.x")
+    }
+
     // MARK: dead rows far behind (F79)
 
     func testTablesFarBehindOnVacuumAreNamedWithTheWorstFirst() {
