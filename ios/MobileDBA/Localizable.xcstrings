@@ -12401,6 +12401,22 @@
         }
       }
     },
+    "Pages that failed their checksum": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoxlama cəmini keçməyən səhifələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlama toplamını geçemeyen sayfalar"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

@@ -746,8 +746,9 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 - **F70**: WAL archive backlog in Risks, the status dot and the alerts (PostgreSQL): how many WAL segments are written but not yet archived
 - **F72**: Triggers switched off (foreign key checks included) and constraints added `NOT VALID` and never validated, in Risks, the status dot and the alerts (PostgreSQL); verified on PostgreSQL 15 and 17
 - **F73**: Tables without a primary key in Tools > Indexes (PostgreSQL): big tables with no key and no replica identity, and whether a publication makes UPDATE and DELETE fail; verified on PostgreSQL 15 and 17
+- **F74**: Data checksum failures in Risks, the status dot and the alerts (PostgreSQL): pages that failed their checksum, per database, critical; verified on PostgreSQL 15 and 17 with a deliberately damaged page
 
-The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, switched-off triggers, unvalidated constraints, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
+The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, switched-off triggers, unvalidated constraints, checksum failures, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
 
 ### Themes (Settings > Appearance)
 

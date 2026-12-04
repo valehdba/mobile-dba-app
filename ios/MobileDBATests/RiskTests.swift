@@ -81,6 +81,16 @@ final class RiskTests: XCTestCase {
         XCTAssertTrue(nvMany[0].contains("5 constraints a.t.c1, a.t.c2, a.t.c3 and 2 more were"), nvMany[0])
     }
 
+    // MARK: checksum failures (F74)
+
+    func testChecksumFailuresAreCriticalAndNamed() {
+        XCTAssertTrue(texts(PGRisks(checksumFailures: [])).isEmpty); XCTAssertTrue(texts(PGRisks(checksumFailures: nil)).isEmpty, "not checked is not a finding")
+        let one = PostgresRisks.assess(PGRisks(checksumFailures: [PGChecksumFailure(database: "shop", count: 1)]))
+        XCTAssertEqual(one.first?.severity, .critical); XCTAssertTrue(one[0].text.hasPrefix("1 data page failed the checksum check"), one[0].text)
+        let many = texts(PGRisks(checksumFailures: [PGChecksumFailure(database: "a", count: 2), PGChecksumFailure(database: "b", count: 150), PGChecksumFailure(database: "c", count: 1), PGChecksumFailure(database: "d", count: 1)]))
+        XCTAssertTrue(many[0].contains("154 data pages") && many[0].contains("b (150), a (2), c (1) and 1 more"), many[0])
+    }
+
     // MARK: prepared transactions (F62)
 
     func testAPreparedTransactionIsReportedAfterAnHourAndCriticalAfterADay() {

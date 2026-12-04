@@ -44,7 +44,14 @@ struct PGRisks: Equatable, Sendable {
     var notStreaming: Bool?                   // F69: a standby that has a primary configured but is not connected to it (nil: not known)
     var disabledTriggers: [String]?           // F72: triggers switched off, as "schema.table (what)" (nil: not checked)
     var notValid: [String]?                   // F72: constraints added NOT VALID and never validated, as "schema.table.constraint" (nil: not checked)
+    var checksumFailures: [PGChecksumFailure]?  // F74: databases that have read a page whose checksum did not match (nil: not checked; empty: none, or checksums are off)
     var expiringRoles: [PGExpiringRole]?      // F67: login roles whose password expires soon or expired recently (nil: not checked)
+}
+
+/// F74: a database whose reads have hit pages that fail their checksum: the disk (or memory, or a copy) damaged data.
+struct PGChecksumFailure: Equatable, Sendable {
+    let database: String
+    let count: Int64
 }
 
 /// A login role whose `VALID UNTIL` is near: when it passes, everything that logs in with it (an application, a job, a person) is refused.
@@ -117,6 +124,11 @@ enum PostgresRisks {
                 out.append(HealthIssue(severity: first.secondsLeft < 3 * 86_400 ? .critical : .warning,
                                        text: "The password of \(soon.count == 1 ? "user" : "\(soon.count) users") \(list(soon)) expires in \(OracleHealth.duration(first.secondsLeft)) (the soonest): after that anything that logs in as \(soon.count == 1 ? "it" : "them") is refused. Set a new date or password in time."))
             }
+        }
+        if let bad = r.checksumFailures, !bad.isEmpty {
+            let total = bad.reduce(Int64(0)) { $0 + $1.count }
+            let where_ = bad.sorted { $0.count > $1.count }.prefix(3).map { "\($0.database) (\($0.count.formatted()))" }.joined(separator: ", ") + (bad.count > 3 ? " and \(bad.count - 3) more" : "")
+            out.append(HealthIssue(severity: .critical, text: "\(total.formatted()) data page\(total == 1 ? "" : "s") failed the checksum check since the statistics were reset, in \(where_): the data on disk was damaged (storage, controller, memory or a bad copy). Find the damaged relation in the server log, restore it from a backup or a standby, and check the hardware."))
         }
         if let off = r.disabledTriggers, !off.isEmpty {
             let shown = off.prefix(3).joined(separator: "; "), more = off.count > 3 ? " and \(off.count - 3) more" : ""
@@ -214,6 +226,11 @@ enum PostgresRisks {
      ORDER BY 1 LIMIT 50
     """
 
+    /// `checksum_failures` is NULL while data checksums are off, so those databases are left out. A server older than 12 has no such column: the check is then "not checked".
+    static let checksumSQL = """
+    SELECT datname::text AS d, checksum_failures::int8 AS n FROM pg_stat_database WHERE datname IS NOT NULL AND checksum_failures > 0 ORDER BY 2 DESC LIMIT 20
+    """
+
     static let slotSQL = """
     SELECT slot_name::text AS name, active, wal_status::text AS wal_status,
            pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END, restart_lsn)::int8 AS retained
@@ -265,6 +282,12 @@ enum PostgresRisks {
             r.disabledTriggers = rows.compactMap { row in
                 guard let t = try? row["t"].decode(String.self), let w = try? row["what"].decode(String.self) else { return nil }
                 return "\(t) (\(w))"
+            }
+        }
+        if let rows = try? await PostgresDirect.rows(conn, checksumSQL) {
+            r.checksumFailures = rows.compactMap { row in
+                guard let d = try? row["d"].decode(String.self), let n = try? row["n"].decode(Int64.self) else { return nil }
+                return PGChecksumFailure(database: d, count: n)
             }
         }
         if let rows = try? await PostgresDirect.rows(conn, notValidSQL) {

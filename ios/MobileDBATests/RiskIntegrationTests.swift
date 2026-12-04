@@ -23,6 +23,21 @@ final class RiskIntegrationTests: XCTestCase {
         try await PostgresDirect.withConnection(db, password: "x") { conn in await PostgresRisks.read(on: conn) }
     }
 
+    // MARK: checksum failures (F74): CK_DAMAGED_PORT is a server whose table page was damaged on disk and read (see FEATURES.md), CK_CLEAN_PORT one with checksums on and no damage
+
+    func testADamagedPageIsSeenAndACleanServerIsQuiet() async throws {
+        guard let bad = env["CK_DAMAGED_PORT"].flatMap(Int.init), let good = env["CK_CLEAN_PORT"].flatMap(Int.init) else { throw XCTSkip("CK_DAMAGED_PORT / CK_CLEAN_PORT not set") }
+        var d = DirectDatabase(); d.kind = .postgres; d.host = "127.0.0.1"; d.port = bad; d.database = "postgres"; d.username = "postgres"; d.name = "ck"
+        let r = try await read(d)
+        XCTAssertEqual(r.checksumFailures?.first?.database, "postgres"); XCTAssertGreaterThan(r.checksumFailures?.first?.count ?? 0, 0)
+        XCTAssertEqual(PostgresRisks.assess(r).first?.severity, .critical)
+        let dot = try await PostgresHealth.statusIssues(d, password: "x", limits: .standard)
+        XCTAssertTrue(dot.contains { $0.text.contains("failed the checksum check") })
+        d.port = good
+        let clean = try await read(d)
+        XCTAssertEqual(clean.checksumFailures, [], "checksums on and nothing wrong: checked and empty")
+    }
+
     // MARK: integrity switched off (F72)
 
     func testDisabledTriggersAndNotValidConstraintsAreFoundAndGoneWhenFixed() async throws {
