@@ -37,7 +37,13 @@ class DirectUITestCase: XCTestCase {
 
     /// Replace whatever is in a text field.
     func setText(_ field: XCUIElement, _ text: String) {
-        field.tap()
+        // a tap on a fresh Simulator sometimes does not give the field the keyboard focus: wait for it, and tap once more if it did not come
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0 ..< 3 {
+            field.tap()
+            let wait = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 3)
+            if wait == .completed { break }
+        }
         if let current = field.value as? String, !current.isEmpty, current != field.placeholderValue {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
         }

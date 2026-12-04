@@ -2202,6 +2202,7 @@ final class DirectAccessTests: DirectUITestCase {
         let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
         XCTAssertTrue(texts.contains("Invalid index public.risk_dup_uq"), texts)
         XCTAssertTrue(texts.contains("Sequence public.risk_seq (smallint) is 97 % used"), texts)
+        for _ in 0 ..< 10 where !any("riskSequence").exists { app.swipeUp() }   // many findings push the list below the screen, and a List builds rows lazily
         require(any("riskSequence"), 5, "the what-was-checked list is missing")
         XCTAssertTrue(any("riskSequence").label.contains("97 %"), any("riskSequence").label)
         XCTAssertTrue(any("riskInvalid").label.contains("1"), any("riskInvalid").label)
@@ -2225,9 +2226,11 @@ final class DirectAccessTests: DirectUITestCase {
             XCTAssertTrue(any("riskDeadBehind").label.contains("1"), any("riskDeadBehind").label)
             shot("risks-4-more-checks")
             for _ in 0 ..< 12 { app.swipeDown() }
-            for text in ["is UNLOGGED", "added NOT VALID and never validated", "dead rows", "connection limit"] {
-                XCTAssertTrue(all().contains(text) || { for _ in 0 ..< 4 { app.swipeUp() }; return all().contains(text) }(), "no finding with \"\(text)\"")
-                for _ in 0 ..< 12 { app.swipeDown() }
+            for text in ["is UNLOGGED", "added NOT VALID and never validated", "dead rows", "connection limit", "is switched off"] {
+                var ok = all().contains(text), swipes = 0
+                while !ok && swipes < 12 { app.swipeUp(); swipes += 1; ok = all().contains(text) }   // the findings are built lazily as they scroll into view
+                XCTAssertTrue(ok, "no finding with \"\(text)\"")
+                for _ in 0 ..< 16 { app.swipeDown() }
             }
             shot("risks-5-findings")
         }
