@@ -12369,6 +12369,38 @@
         }
       }
     },
+    "Tables without a primary key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birinci açarı olmayan cədvəllər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birincil anahtarı olmayan tablolar"
+          }
+        }
+      }
+    },
+    "Primary key": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birinci açar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birincil anahtar"
+          }
+        }
+      }
+    },
     "Planner statistics": {
       "localizations": {
         "az": {

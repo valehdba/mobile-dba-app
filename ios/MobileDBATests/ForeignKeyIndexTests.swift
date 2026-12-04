@@ -86,4 +86,17 @@ final class ForeignKeyIndexTests: XCTestCase {
         XCTAssertEqual(d.statement, "CREATE INDEX CONCURRENTLY ON public.fk_d (a, b);", "the columns in the key's order")
         XCTAssertEqual(r.foreignKeys.first { $0.table == "fk_c" }?.columnNames, ["a", "b"])
     }
+
+    // F73: tables without a primary key
+    func testKeylessTablesAreFoundOnlyWhenBigEnoughAndSaySoWhenPublished() {
+        func t(_ n: String, rows: Int64 = 5_000, uniq: Bool = false, pub: Bool = false) -> PGKeylessTable { PGKeylessTable(schema: "public", table: n, rows: rows, hasUniqueIndex: uniq, published: pub) }
+        XCTAssertTrue(IndexHints.tablesWithoutPrimaryKey([t("tiny", rows: 999)]).isEmpty)
+        let plain = IndexHints.tablesWithoutPrimaryKey([t("b"), t("a", uniq: true), t("c", pub: true)])
+        XCTAssertEqual(plain.map(\.table), ["public.a", "public.b", "public.c"], "sorted by name")
+        XCTAssertEqual(plain[0].kind, .noPrimaryKey); XCTAssertEqual(plain[0].severity, .warning)
+        XCTAssertTrue(plain[0].detail.contains("USING INDEX") && !plain[0].detail.contains("publication"), plain[0].detail)
+        XCTAssertTrue(plain[1].detail.contains("ADD PRIMARY KEY (...)"), plain[1].detail)
+        XCTAssertTrue(plain[2].detail.contains("part of a publication"), plain[2].detail)
+        XCTAssertEqual(IndexHints.tablesWithoutPrimaryKey((0..<40).map { t("t\($0)") }).count, 30, "capped")
+    }
 }

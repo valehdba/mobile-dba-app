@@ -9,6 +9,7 @@ import PostgresNIO
 //  * UNUSED: never scanned since the statistics were reset, not unique, not behind a constraint, and big enough to matter. Said with HOW LONG the statistics
 //    cover, because "never used in 2 hours" is not "never used".
 //  * READ BY SEQUENTIAL SCANS: a big table that is scanned in full far more often than an index is used on it.
+//  * NO PRIMARY KEY (F73): a table that cannot name one row, and that logical replication refuses to update or delete from.
 //  * FOREIGN KEY WITHOUT AN INDEX (F56): deleting or changing a row of the referenced table makes PostgreSQL look for referencing rows in the other table; without
 //    an index on the foreign key columns that is a scan of the whole table for each such row, and it holds locks while it does.
 // Every finding is a question for a person ("is this index needed?"), not an order: the sentences say what to check. Sizes come from the catalog's page
@@ -53,7 +54,7 @@ struct PGTableScans: Identifiable, Equatable, Sendable {
 }
 
 struct IndexFinding: Identifiable, Equatable {
-    enum Kind: String, Equatable { case duplicate, covered, unused, sequentialScans, foreignKey }
+    enum Kind: String, Equatable { case duplicate, covered, unused, sequentialScans, foreignKey, noPrimaryKey }
     let kind: Kind
     let severity: Severity
     let title: String
@@ -76,12 +77,23 @@ struct PGForeignKey: Identifiable, Equatable, Sendable {
     var tableId: String { "\(schema).\(table)" }
 }
 
+/// F73: an ordinary table with no primary key and no replica identity that logical replication could use.
+struct PGKeylessTable: Identifiable, Equatable, Sendable {
+    let schema: String
+    let table: String
+    let rows: Int64
+    let hasUniqueIndex: Bool         // a valid, whole-table unique index exists (a candidate for the key)
+    let published: Bool              // part of a publication: UPDATE and DELETE on it are refused
+    var id: String { "\(schema).\(table)" }
+}
+
 struct IndexReport: Equatable, Sendable {
     let indexes: [PGIndexInfo]
     let tables: [PGTableScans]
     let statsSince: Date?
     let now: Date
     var foreignKeys: [PGForeignKey] = []
+    var keyless: [PGKeylessTable] = []
 }
 
 enum IndexHints {
@@ -174,10 +186,24 @@ enum IndexHints {
         }.sorted { ($0.table ?? "") < ($1.table ?? "") }.prefix(30).map { $0 }
     }
 
+    static let minKeylessRows: Int64 = 1_000
+
+    /// A table with no primary key has no way to name one row: duplicates get in, a row cannot be addressed for a safe fix-up, and when the table is published for
+    /// logical replication every UPDATE and DELETE on it fails. Small tables are not worth a line.
+    static func tablesWithoutPrimaryKey(_ tables: [PGKeylessTable], minRows: Int64 = minKeylessRows) -> [IndexFinding] {
+        tables.filter { $0.rows >= minRows }.map { t in
+            let how = t.hasUniqueIndex ? "It already has a unique index: if its columns are never NULL, make it the primary key (ALTER TABLE ... ADD PRIMARY KEY USING INDEX ...)." : "Pick the columns that identify a row and add a primary key (ALTER TABLE ... ADD PRIMARY KEY (...)), after removing duplicates."
+            let pub = t.published ? " It is part of a publication, so UPDATE and DELETE on it are refused until it has a primary key or a replica identity (ALTER TABLE ... REPLICA IDENTITY USING INDEX ... or FULL)." : ""
+            return IndexFinding(kind: .noPrimaryKey, severity: .warning, title: "\(t.id) has no primary key",
+                                detail: "About \(t.rows.formatted()) rows and no primary key: nothing stops duplicate rows, and a single row cannot be addressed safely." + pub + " " + how,
+                                indexes: [], table: t.id)
+        }.sorted { ($0.table ?? "") < ($1.table ?? "") }.prefix(30).map { $0 }
+    }
+
     static func all(_ r: IndexReport, minUnusedBytes: Int64 = IndexHints.minUnusedBytes) -> [IndexFinding] {
         let days = r.statsSince.map { r.now.timeIntervalSince($0) / 86_400 }
         return duplicates(r.indexes) + covered(r.indexes) + unused(r.indexes, daysOfStatistics: days, minBytes: minUnusedBytes) + sequentialScans(r.tables)
-            + foreignKeysWithoutIndex(r.foreignKeys, indexes: r.indexes)
+            + foreignKeysWithoutIndex(r.foreignKeys, indexes: r.indexes) + tablesWithoutPrimaryKey(r.keyless)
     }
 }
 
@@ -213,6 +239,19 @@ extension PostgresDirect {
      ORDER BY c.reltuples DESC LIMIT 500
     """
 
+    /// Ordinary tables (not partitions: the key is on the parent) without a primary key and without a replica identity of their own.
+    static let keylessSQL = """
+    SELECT n.nspname::text AS schema, c.relname::text AS tbl, GREATEST(c.reltuples, 0)::int8 AS rows,
+           EXISTS (SELECT 1 FROM pg_index u WHERE u.indrelid = c.oid AND u.indisunique AND u.indisvalid AND u.indpred IS NULL) AS uniq,
+           EXISTS (SELECT 1 FROM pg_publication_tables p WHERE p.schemaname = n.nspname AND p.tablename = c.relname) AS published
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relkind = 'r' AND NOT c.relispartition AND c.relreplident NOT IN ('i', 'f')
+       AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+       AND NOT EXISTS (SELECT 1 FROM pg_index k WHERE k.indrelid = c.oid AND k.indisprimary)
+       AND c.reltuples >= 1000
+     ORDER BY c.reltuples DESC LIMIT 200
+    """
+
     static func indexReport(_ db: DirectDatabase, password: String) async throws -> IndexReport {
         try await withConnection(db, password: password) { conn in
             func words(_ s: String?) -> [String] { (s ?? "").split(separator: " ").map(String.init) }
@@ -238,7 +277,12 @@ extension PostgresDirect {
                                     columnNames: ((try? r["colnames"].decode(String.self)) ?? "").components(separatedBy: ", ").filter { !$0.isEmpty },
                                     referenced: refd, rows: (try? r["rows"].decode(Int64.self)) ?? 0)
             }
-            return IndexReport(indexes: indexes, tables: tables, statsSince: since, now: Date(), foreignKeys: fks)
+            let keyless: [PGKeylessTable] = ((try? await rows(conn, keylessSQL)) ?? []).compactMap { r in
+                guard let s = try? r["schema"].decode(String.self), let t = try? r["tbl"].decode(String.self) else { return nil }
+                return PGKeylessTable(schema: s, table: t, rows: (try? r["rows"].decode(Int64.self)) ?? 0, hasUniqueIndex: (try? r["uniq"].decode(Bool.self)) ?? false,
+                                      published: (try? r["published"].decode(Bool.self)) ?? false)
+            }
+            return IndexReport(indexes: indexes, tables: tables, statsSince: since, now: Date(), foreignKeys: fks, keyless: keyless)
         }
     }
 }

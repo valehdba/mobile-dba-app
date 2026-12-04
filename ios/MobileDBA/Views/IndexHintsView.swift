@@ -22,6 +22,7 @@ struct IndexHintsView: View {
                 group("Never used", .unused, findings)
                 group("Tables read by sequential scans", .sequentialScans, findings)
                 group("Foreign keys without an index", .foreignKey, findings)
+                group("Tables without a primary key", .noPrimaryKey, findings)
                 Section {} footer: {
                     Text("\(r.indexes.count) indexes on \(Set(r.indexes.map(\.tableId)).count) tables were looked at." + (r.statsSince.map { " Usage counters since \($0.formatted(date: .abbreviated, time: .omitted))." } ?? "")
                          + " Every line is a question to check, not an order: nothing is created or dropped here. Sizes are from the catalog's page counts.")
@@ -94,7 +95,7 @@ struct IndexFindingView: View {
                 } footer: { Text("Keep the definitions before dropping anything, so an index can be built again.") }
             }
         }
-        .navigationTitle(finding.kind == .sequentialScans ? "Sequential scans" : (finding.kind == .foreignKey ? "Foreign key" : "Index"))
+        .navigationTitle(finding.kind == .sequentialScans ? "Sequential scans" : (finding.kind == .foreignKey ? "Foreign key" : (finding.kind == .noPrimaryKey ? "Primary key" : "Index")))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
