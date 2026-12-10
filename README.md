@@ -759,6 +759,8 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 
 The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, switched-off triggers, unvalidated constraints, checksum failures, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
 
+- **F84**: Undo usage (Oracle, Tools > Undo usage): the undo (rollback segment) each session's open transaction holds, biggest first, with the session id (`sid,serial#`), user, program, how long it has been open and the SQL_ID, the undo per rollback segment, and a warning for a transaction holding 1 GiB or more or an idle session that kept one open for an hour. Read-only; needs `SELECT_CATALOG_ROLE`
+
 ### Themes (Settings > Appearance)
 
 Choose how the app looks: **Calm** (default: light, soft cards, teal accent), **Console** (dark, dense, monospace), **Signal** (dark, bold tiles, the worst database first) or **Classic** (the standard iOS look, follows the phone's light/dark setting).

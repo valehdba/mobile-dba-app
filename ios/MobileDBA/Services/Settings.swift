@@ -169,6 +169,7 @@ struct MissingBackend: Backend {
     func backupJobs() async throws -> [BackupJob] { throw gone }
     func longOperations() async throws -> [LongOperation] { throw gone }
     func jobProgress() async throws -> [JobProgress] { throw gone }
+    func undoUsage() async throws -> [UndoSession] { throw gone }
     func risks() async throws -> RiskReport { throw gone }
     func settings() async throws -> [PGSetting] { throw gone }
     func seesAllSessions() async -> Bool { true }

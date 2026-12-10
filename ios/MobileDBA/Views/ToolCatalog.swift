@@ -13,7 +13,7 @@ extension DatabaseTool {
         switch self {
         case .health, .report, .resources, .risks, .history, .changes, .progress, .log, .waitEvents, .connections: return .monitor
         case .topSql, .queryChanges, .indexes, .wal, .io, .statistics, .config, .databases: return .performance
-        case .autovacuum, .xmin, .bloat, .partitions, .sequences, .maintenance, .extensions, .tablespaces: return .storage
+        case .autovacuum, .xmin, .bloat, .partitions, .sequences, .maintenance, .extensions, .tablespaces, .undo: return .storage
         case .replication, .logical, .backups: return .replication
         case .security, .access, .users: return .security
         case .query, .bulk: return .run

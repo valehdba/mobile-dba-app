@@ -12784,6 +12784,102 @@
           }
         }
       }
+    },
+    "Undo usage": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo istifadəsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo kullanımı"
+          }
+        }
+      }
+    },
+    "Rollback segments": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollback seqmentləri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollback segmentleri"
+          }
+        }
+      }
+    },
+    "Sessions, most undo first": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyalar, ən çox undo olanlar birinci"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumlar, en çok undo olan önce"
+          }
+        }
+      }
+    },
+    "Cannot read undo usage": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo istifadəsi oxunmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo kullanımı okunamıyor"
+          }
+        }
+      }
+    },
+    "No open transactions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıq tranzaksiya yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık işlem yok"
+          }
+        }
+      }
+    },
+    "A session shows up here while it holds undo.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiya undo saxladığı müddətdə burada görünür."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir oturum undo tuttuğu sürece burada görünür."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

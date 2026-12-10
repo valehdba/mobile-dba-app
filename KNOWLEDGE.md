@@ -89,6 +89,8 @@ These are the changes that repeat for almost every feature. Use them as a checkl
 - [ ] Unit tests for every rule **and every look-alike that must not be flagged**; `*IntegrationTests` against a real server.
 - [ ] Update the UI test (`DirectAccessTests`) if the screen is reachable; screenshots via `scripts/take_screenshots.sh`.
 - [ ] Strings: see C.
+- [ ] A new method on the `Backend` protocol must be added to **both** `DirectBackend` (`Direct/Backend.swift`) and `MissingBackend` (`Services/Settings.swift`), or the app does not compile.
+- [ ] An Oracle-only or PostgreSQL-only tool also needs its case in `DatabaseTool.available(for:)` (`Views/TargetDetailView.swift`), plus title, symbol, identifier and destination there, and a group in `ToolCatalog.swift`.
 - [ ] Mark status `done` only after it ran against a real server; otherwise `partial` and write what was not tested.
 
 ### B. A new Risk / status-dot / alert finding (PostgreSQL), the most frequent change (F63 to F82)
@@ -103,6 +105,7 @@ Files touched in the last commits of this kind: `Direct/PostgresRisks.swift`, `D
 
 ### C. Any user-visible string
 - [ ] Add **en, az and tr** to `Localizable.xcstrings`. A missing az/tr entry has been fixed after the fact more than once (Bulk actions, Import messages).
+- [ ] **Edit `Localizable.xcstrings` as text, never by loading and re-dumping it as JSON**: the file has duplicate keys and a rewrite silently drops them (and reformats ~100 lines).
 - [ ] Display sites must take `LocalizedStringKey`, not `String`, or the translation is silently skipped.
 - [ ] Messages **built in code** (errors, counts, durations) are still English-only (F25 `partial`); do not add more without a plan.
 - [ ] `LocalizationTests` must pass.
@@ -131,6 +134,8 @@ Files touched in the last commits of this kind: `Direct/PostgresRisks.swift`, `D
 brew install xcodegen
 scripts/generate_project.sh && open ios/MobileDBA.xcodeproj          # needs full Xcode 15+
 
+# The Simulator name 'iPhone 17 Pro' may not exist on this machine; use -destination 'id=<UDID>' from `xcrun simctl list devices`.
+# Set DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer first (xcode-select may point to the command line tools).
 # Unit tests (no database needed; integration tests skip themselves)
 xcodebuild test -project ios/MobileDBA.xcodeproj -scheme MobileDBA \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:MobileDBATests
@@ -234,4 +239,5 @@ Test infrastructure worth reusing:
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | Added the Backend/MissingBackend, tool-registration, xcstrings and Simulator-id notes (learned adding F84). |
 | 2026-12-10 | First version, written from the repository history up to commit `82c4a76` (F83). |

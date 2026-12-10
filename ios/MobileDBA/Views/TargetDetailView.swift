@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -18,6 +18,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .security: return "Security check"
         case .partitions: return "Partitions"
         case .sequences: return "Sequences"
+        case .undo: return "Undo usage"
         case .io: return "I/O"
         case .statistics: return "Planner statistics"
         case .indexes: return "Indexes"
@@ -56,6 +57,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .security: return "checkmark.shield"
         case .partitions: return "rectangle.split.3x1"
         case .sequences: return "number"
+        case .undo: return "arrow.uturn.backward.circle"
         case .io: return "internaldrive"
         case .statistics: return "chart.bar.doc.horizontal"
         case .indexes: return "list.bullet.indent"
@@ -94,6 +96,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .security: return "securityButton"
         case .partitions: return "partitionsButton"
         case .sequences: return "sequencesButton"
+        case .undo: return "undoButton"
         case .io: return "ioButton"
         case .statistics: return "statisticsButton"
         case .indexes: return "indexesButton"
@@ -120,7 +123,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     }
     /// Replication is PostgreSQL's, tablespaces are Oracle's; the rest are for both.
     static func available(for kind: DBKind) -> [DatabaseTool] {
-        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .report || kind == .postgres) && ($0 != .resources || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .sequences || kind == .postgres) && ($0 != .io || kind == .postgres) && ($0 != .statistics || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) }
+        allCases.filter { ($0 != .replication || kind == .postgres) && ($0 != .report || kind == .postgres) && ($0 != .resources || kind == .postgres) && ($0 != .risks || kind == .postgres) && ($0 != .config || kind == .postgres) && ($0 != .access || kind == .postgres) && ($0 != .autovacuum || kind == .postgres) && ($0 != .xmin || kind == .postgres) && ($0 != .bloat || kind == .postgres) && ($0 != .logical || kind == .postgres) && ($0 != .databases || kind == .postgres) && ($0 != .security || kind == .postgres) && ($0 != .partitions || kind == .postgres) && ($0 != .sequences || kind == .postgres) && ($0 != .io || kind == .postgres) && ($0 != .statistics || kind == .postgres) && ($0 != .indexes || kind == .postgres) && ($0 != .wal || kind == .postgres) && ($0 != .extensions || kind == .postgres) && ($0 != .queryChanges || kind == .postgres) && ($0 != .backups || kind == .postgres) && ($0 != .maintenance || kind == .postgres) && ($0 != .tablespaces || kind == .oracle) && ($0 != .undo || kind == .oracle) }
     }
 }
 
@@ -185,6 +188,7 @@ struct TargetDetailView: View {
         case .security: SecurityCheckView(target: target)
         case .partitions: PartitionsView(target: target)
         case .sequences: SequencesView(target: target)
+        case .undo: OracleUndoView(target: target)
         case .io: IOStatsView(target: target)
         case .statistics: PlannerStatsView(target: target)
         case .indexes: IndexHintsView(target: target)

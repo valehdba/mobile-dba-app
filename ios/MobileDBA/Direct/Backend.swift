@@ -22,6 +22,8 @@ protocol Backend: Sendable {
     func backupJobs() async throws -> [BackupJob]
     func longOperations() async throws -> [LongOperation]
     func jobProgress() async throws -> [JobProgress]
+    /// F84: undo (rollback segment) held by each session with an open transaction (Oracle only, read-only).
+    func undoUsage() async throws -> [UndoSession]
     /// F34: whether this user can see every session. PostgreSQL shows a plain user only its own (other users' rows are blanked and not listed).
     func seesAllSessions() async -> Bool
     /// F35: the access rules (pg_hba.conf) in order. PostgreSQL only; needs a superuser.
@@ -188,6 +190,11 @@ struct DirectBackend: Backend {
     func longOperations() async throws -> [LongOperation] {
         try oracleOnly("Long operations")
         return try await guarded { try await OracleDirect.longOperations(self.db, password: self.password) }
+    }
+
+    func undoUsage() async throws -> [UndoSession] {
+        try oracleOnly("Undo usage")
+        return try await guarded { try await OracleDirect.undoUsage(self.db, password: self.password) }
     }
 
     /// F20: PostgreSQL's pg_stat_progress_* views, or Oracle's v$session_longops, in one shape.
