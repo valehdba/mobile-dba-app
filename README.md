@@ -308,6 +308,8 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/135-server-load-postgres.png" width="230"><br><sub><b>PostgreSQL: Server load</b><br>sessions on CPU, I/O, WAL and rates, live</sub></td>
 <td align="center"><img src="docs/screenshots/136-waits-by-session-oracle.png" width="230"><br><sub><b>Oracle: Waits by session</b><br>a row-lock wait and who blocks it</sub></td>
 <td align="center"><img src="docs/screenshots/137-waits-by-session-postgres.png" width="230"><br><sub><b>PostgreSQL: Waits by session</b><br>each active session and what it waits on</sub></td>
+<td align="center"><img src="docs/screenshots/138-top-sql-cpu-oracle.png" width="230"><br><sub><b>Oracle: Top SQL by CPU</b><br>CPU per statement, and who is on CPU now</sub></td>
+<td align="center"><img src="docs/screenshots/139-top-sql-cpu-postgres.png" width="230"><br><sub><b>PostgreSQL: Top SQL by CPU</b><br>estimated CPU per statement</sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)
@@ -769,6 +771,8 @@ The checks that matter most (risks, passwords about to expire, prepared transact
 - **F85**: Server load (both engines, Tools > Server load): CPU, I/O, sessions and the work being done, live every 5 seconds while the screen is open, with a small chart per figure and a Needs attention list. Oracle: host CPU, CPU waiting for I/O, database CPU (cores busy), load average, average active sessions, sessions on CPU or waiting (I/O, locks, other), disk reads and writes, requests, read latency, redo, cache hit, transactions, executions, logical reads. PostgreSQL: sessions on CPU or waiting, connections used, disk reads, cache hit, temp files, WAL, I/O wait time (with `track_io_timing`), transactions, rollbacks, rows returned and written. PostgreSQL cannot see the host's CPU, so it counts the sessions that are on CPU; the host's own load is in Tools > Server resources (over SSH). Read-only; Oracle needs `SELECT_CATALOG_ROLE`
 
 - **F86**: Waits by session (both engines, Tools > Waits by session): the Wait events screen adds the active sessions up; this keeps them apart. The database is looked at every 200 ms for 1, 3 or 5 seconds and, for each active session, the wait events are counted (a running session that is not waiting counts as CPU), with its user, application or program, SQL and the session that blocks it. Sessions that spend most of the window on a lock, or nearly all of it on disk reads, are listed under Needs attention. Read-only; the Oracle id is sid,serial# like on the session screens.
+
+- **F87**: Top SQL by CPU (both engines, Tools > Performance > Top SQL by CPU): the statements that used the most CPU, each with its share of all recorded CPU, calls and CPU per call, and a "mostly waiting" mark when little of its time was CPU; one that uses 30% (60%) or more of the CPU is listed under Needs attention. Above it, "On CPU right now": the sessions that were running, not waiting, in most of 5 snapshots, with their SQL. Oracle reads the real CPU time from v$sqlstats (statements of SYS, SYSTEM and the other built-in schemas are left out, as in Top SQL). PostgreSQL has no CPU time in pg_stat_statements, so it is estimated as execution time minus the time reading and writing data files (track_io_timing; when it is off the screen says the figure is the whole execution time). The estimate still contains lock and other waits.
 
 ### Themes (Settings > Appearance)
 

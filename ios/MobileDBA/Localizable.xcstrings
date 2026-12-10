@@ -13424,6 +13424,102 @@
           }
         }
       }
+    },
+    "Top SQL by CPU": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU üzrə ən yaxşı SQL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU'ya göre en çok SQL"
+          }
+        }
+      }
+    },
+    "On CPU right now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırda CPU-da"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda CPU'da"
+          }
+        }
+      }
+    },
+    "Most CPU since the statistics started": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistika başlayandan bəri ən çox CPU"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistikler başladığından beri en çok CPU"
+          }
+        }
+      }
+    },
+    "No statement dominates the CPU": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir sorğu CPU-ya hakim deyil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir sorgu CPU'ya hakim değil"
+          }
+        }
+      }
+    },
+    "Top SQL by CPU unavailable": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU üzrə ən yaxşı SQL əlçatmazdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU'ya göre en çok SQL kullanılamıyor"
+          }
+        }
+      }
+    },
+    "Cannot read statements": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorğuları oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorgular okunamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

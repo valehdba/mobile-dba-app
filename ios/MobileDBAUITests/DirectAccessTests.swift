@@ -3296,4 +3296,37 @@ final class DirectAccessTests: DirectUITestCase {
         tapTool("sessionWaitsButton")
     }
 
+    /// F87 against a real PostgreSQL (HOLD_CPUUI, CPU_PG_PORT; the caller ran CPU-heavy statements and keeps one running): the statements are ranked by CPU and a session on CPU is listed.
+    func testTopSqlByCPUListsTheBusiestStatementsInPostgres() throws {
+        guard env["HOLD_CPUUI"] != nil, let port = env["CPU_PG_PORT"] else { throw XCTSkip("HOLD_CPUUI / CPU_PG_PORT not set") }
+        addAndOpenTool(kind: "PostgreSQL", name: "CPU PG", host: "127.0.0.1", port: port, database: "postgres", user: env["CPU_PG_USER"] ?? "postgres", password: "x", tool: "topCpuButton")
+        require(any("cpuStatement"), 30, "the statements should be listed")
+        require(any("topCpuIssue").exists ? any("topCpuIssue") : any("topCpuAllClear"), 10, "the findings section is missing")
+        Thread.sleep(forTimeInterval: 2)
+        shot("topcpu-1-postgres")
+    }
+
+    /// F87 against a real Oracle (HOLD_CPUUI, DIRECT_ORA_*; the caller ran CPU-heavy statements as an ordinary user and keeps one running).
+    func testTopSqlByCPUListsTheBusiestStatementsInOracle() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["HOLD_CPUUI"] != nil, let port = env["DIRECT_ORA_PORT"] else { throw XCTSkip("DIRECT_ORA_* / HOLD_CPUUI not set") }
+        addAndOpenTool(kind: "Oracle", name: "CPU ORA", host: host, port: port, database: env["DIRECT_ORA_SERVICE"] ?? "FREEPDB1", user: env["DIRECT_ORA_USER"] ?? "SYSTEM", password: env["DIRECT_ORA_PASSWORD"] ?? "", tool: "topCpuButton")
+        require(any("cpuStatement"), 30, "the statements should be listed")
+        Thread.sleep(forTimeInterval: 2)
+        shot("topcpu-1-oracle")
+    }
+
+    private func addAndOpenTool(kind: String, name: String, host: String, port: String, database: String, user: String, password: String, tool: String) {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: kind, name: name, host: host, port: port, database: database, user: user, password: password)
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-\(name)"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts[name].tap()
+        tapTool(tool)
+    }
+
 }

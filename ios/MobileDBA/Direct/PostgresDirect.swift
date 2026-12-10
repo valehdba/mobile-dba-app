@@ -49,7 +49,7 @@ enum PostgresDirect {
         return out
     }
 
-    private static func sqlState(_ error: Error) -> String? { (error as? PSQLError)?.serverInfo?[.sqlState] }
+    static func sqlState(_ error: Error) -> String? { (error as? PSQLError)?.serverInfo?[.sqlState] }
 
     // MARK: sessions
 

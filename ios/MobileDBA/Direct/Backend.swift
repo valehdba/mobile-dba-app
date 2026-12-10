@@ -26,6 +26,8 @@ protocol Backend: Sendable {
     func undoUsage() async throws -> [UndoSession]
     /// F86: wait events counted per session over a short sampling window (both engines, read-only).
     func sessionWaits(samples: Int, intervalMs: Int) async throws -> [SessionWaitProfile]
+    /// F87: statements ranked by CPU time (Oracle: v$sqlstats; PostgreSQL: execution time minus I/O time, an estimate). Read-only.
+    func topCpu(limit: Int) async throws -> TopCpu
     /// F85: one reading of the server's load (CPU, I/O, sessions, work). A rate needs two readings: the screen keeps the previous one.
     func serverLoad() async throws -> LoadReading
     /// F34: whether this user can see every session. PostgreSQL shows a plain user only its own (other users' rows are blanked and not listed).
@@ -205,6 +207,13 @@ struct DirectBackend: Backend {
         try await guarded(seconds: 40) {
             self.db.kind == .postgres ? try await PostgresDirect.sessionWaits(self.db, password: self.password, samples: samples, intervalMs: intervalMs)
                                       : try await OracleDirect.sessionWaits(self.db, password: self.password, samples: samples, intervalMs: intervalMs)
+        }
+    }
+
+    func topCpu(limit: Int) async throws -> TopCpu {
+        try await guarded {
+            self.db.kind == .postgres ? try await PostgresDirect.topCpu(self.db, password: self.password, limit: limit)
+                                      : try await OracleDirect.topCpu(self.db, password: self.password, limit: limit)
         }
     }
 
