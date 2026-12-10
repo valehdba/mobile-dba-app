@@ -194,6 +194,8 @@ Test infrastructure worth reusing:
   *before* the parallel read.
 - Lazy lists: UI tests must **scroll to the element** and for the last row of a group scroll *down*, not up (Reset button). Text fields need **keyboard focus** before typing.
   These cost four consecutive `test:` commits; build scroll-to helpers in `UITestSupport` instead of per-test hacks.
+- **The add-database form is a lazy list**: on a smaller Simulator (iPhone 17, not 17 Pro) the User and Password rows do not exist until scrolled to, so `fillForm` scrolls to them first. A tool opened before is listed twice in the Tools sheet (Recent and its group), so `tapTool` takes the first match. Fix helpers, not single tests.
+- A screenshot shows what the database reports: set `oracledb.defaults.program` (or the equivalent) in lab scripts, or the local file path and host name end up in a committed image.
 - A write-ordering race in file stores (history, change log) caused out-of-order writes: serialize writes; the change-log test hammers it with 200 threads.
 - Wait-event chart labels overlapped bars and byte sizes read "Zero KB": use explicit formatters (`0 B`, MiB) and look at screenshots, not only logic.
 - **Flaky test:** a 3-letter word can appear in random base64 by chance. Never assert "string X is absent" with a short needle; use a long marker.
@@ -239,5 +241,6 @@ Test infrastructure worth reusing:
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | Added the lazy-form / duplicate-tool / screenshot-privacy lessons (learned running the F84 UI test). |
 | 2026-12-10 | Added the Backend/MissingBackend, tool-registration, xcstrings and Simulator-id notes (learned adding F84). |
 | 2026-12-10 | First version, written from the repository history up to commit `82c4a76` (F83). |

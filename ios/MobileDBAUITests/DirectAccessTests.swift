@@ -3176,4 +3176,32 @@ final class DirectAccessTests: DirectUITestCase {
         shot("qc-2-time")
     }
 
+    /// F84 against a real Oracle (HOLD_ORAUNDOUI, DIRECT_ORA_*; HOLD_ORAUNDO_BIG / HOLD_ORAUNDO_SMALL = the SIDs printed by backend/scripts/hold_undo.py, which holds two open
+    /// transactions of different size): Tools > Undo usage lists both under their own session id, the bigger one first, with the rollback segments and nothing to worry about.
+    func testOracleUndoUsageListsTheOpenTransactionsBySessionId() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["HOLD_ORAUNDOUI"] != nil, let port = env["DIRECT_ORA_PORT"], let big = env["HOLD_ORAUNDO_BIG"], let small = env["HOLD_ORAUNDO_SMALL"] else {
+            throw XCTSkip("DIRECT_ORA_* / HOLD_ORAUNDOUI / HOLD_ORAUNDO_BIG / HOLD_ORAUNDO_SMALL not set")
+        }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Undo ORA", host: host, port: port, database: env["DIRECT_ORA_SERVICE"] ?? "FREEPDB1", user: env["DIRECT_ORA_USER"] ?? "SYSTEM", password: env["DIRECT_ORA_PASSWORD"] ?? "")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Undo ORA"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Undo ORA"].tap()
+        tapTool("undoButton")
+
+        require(any("undo-\(big)"), 40, "the big transaction is not listed under its session id")
+        require(any("undo-\(small)"), 10, "the small transaction is not listed under its session id")
+        XCTAssertTrue(any("undo-\(big)").label.contains("SID \(big)"), any("undo-\(big)").label)
+        XCTAssertTrue(any("undo-\(big)").label.contains("inactive"), "an idle session is marked: \(any("undo-\(big)").label)")
+        XCTAssertTrue(any("undo-\(big)").label.contains("blocks"), any("undo-\(big)").label)
+        XCTAssertLessThan(any("undo-\(big)").frame.minY, any("undo-\(small)").frame.minY, "the one holding more undo comes first")
+        require(any("undoAllClear"), 5, "two small transactions need no attention")
+        shot("undo-0-list")
+    }
+
 }

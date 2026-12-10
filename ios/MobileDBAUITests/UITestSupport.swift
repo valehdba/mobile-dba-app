@@ -63,7 +63,12 @@ class DirectUITestCase: XCTestCase {
         setText(app.textFields["dbPortField"], port)
         dismissKeyboard()
         setText(app.textFields["dbDatabaseField"], database)
+        dismissKeyboard()
+        // the form is a lazy list: on a small screen the user and password rows do not exist until scrolled to
+        for _ in 0 ..< 6 where !app.textFields["dbUserField"].exists || !app.textFields["dbUserField"].isHittable { app.swipeUp() }
         setText(app.textFields["dbUserField"], user)
+        dismissKeyboard()
+        for _ in 0 ..< 6 where !app.secureTextFields["dbPasswordField"].exists || !app.secureTextFields["dbPasswordField"].isHittable { app.swipeUp() }
         app.secureTextFields["dbPasswordField"].tap()
         app.secureTextFields["dbPasswordField"].typeText(password)
         dismissKeyboard()
@@ -82,14 +87,16 @@ class DirectUITestCase: XCTestCase {
     func toolButton(_ id: String) -> XCUIElement { app.buttons[id].exists ? app.buttons[id] : app.buttons["toolsMenu"] }
 
     func tapTool(_ id: String) {
-        if !app.buttons[id].exists || !app.buttons[id].isHittable {
+        // a tool opened before is listed twice in the sheet (Recent and its group): use the first match
+        let tool = app.buttons.matching(identifier: id).firstMatch
+        if !tool.exists || !tool.isHittable {
             require(app.buttons["toolsMenu"], 15, "the tools menu is missing")
             app.buttons["toolsMenu"].tap()
         }
         // the tools sheet is a list grouped by purpose: scroll to the tool if it is below the fold
-        for _ in 0 ..< 8 where !app.buttons[id].exists || !app.buttons[id].isHittable { app.swipeUp() }
-        require(app.buttons[id], 10, "tool \(id) is missing")
-        app.buttons[id].tap()
+        for _ in 0 ..< 8 where !tool.exists || !tool.isHittable { app.swipeUp() }
+        require(tool, 10, "tool \(id) is missing")
+        tool.tap()
     }
 
     func openTab(_ name: String) {

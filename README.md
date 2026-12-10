@@ -303,6 +303,7 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/130-server-resources.png" width="230"><br><sub><b>Server resources over SSH</b></sub></td>
 <td align="center"><img src="docs/screenshots/131-planner-statistics.png" width="230"><br><sub><b>Planner statistics</b></sub></td>
 <td align="center"><img src="docs/screenshots/132-connection-string.png" width="230"><br><sub><b>Add a database from a connection string</b></sub></td>
+<td align="center"><img src="docs/screenshots/133-oracle-undo-usage.png" width="230"><br><sub><b>Oracle: Undo usage</b><br>undo held by each session, with its SID</sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)
