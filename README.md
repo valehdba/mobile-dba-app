@@ -304,6 +304,8 @@ What is installed against what the server has files for. After a server upgrade 
 <td align="center"><img src="docs/screenshots/131-planner-statistics.png" width="230"><br><sub><b>Planner statistics</b></sub></td>
 <td align="center"><img src="docs/screenshots/132-connection-string.png" width="230"><br><sub><b>Add a database from a connection string</b></sub></td>
 <td align="center"><img src="docs/screenshots/133-oracle-undo-usage.png" width="230"><br><sub><b>Oracle: Undo usage</b><br>undo held by each session, with its SID</sub></td>
+<td align="center"><img src="docs/screenshots/134-server-load-oracle.png" width="230"><br><sub><b>Oracle: Server load</b><br>host CPU, load, I/O and sessions, live</sub></td>
+<td align="center"><img src="docs/screenshots/135-server-load-postgres.png" width="230"><br><sub><b>PostgreSQL: Server load</b><br>sessions on CPU, I/O, WAL and rates, live</sub></td>
 </tr></table>
 
 ### Fleet (home list > the grid button)
@@ -761,6 +763,8 @@ The tools are grouped on the **Tools** sheet (Monitor, Performance, Storage and 
 The checks that matter most (risks, passwords about to expire, prepared transactions, autovacuum switched off, standby state, WAL archive backlog, switched-off triggers, unvalidated constraints, checksum failures, deadlocks, partitions running out) also feed the **status dot, the widget and the notifications**. The **Database report** runs every check in one go and shares the result as Markdown.
 
 - **F84**: Undo usage (Oracle, Tools > Undo usage): the undo (rollback segment) each session's open transaction holds, biggest first, with the session id (`sid,serial#`), user, program, how long it has been open and the SQL_ID, the undo per rollback segment, and a warning for a transaction holding 1 GiB or more or an idle session that kept one open for an hour. Read-only; needs `SELECT_CATALOG_ROLE`
+
+- **F85**: Server load (both engines, Tools > Server load): CPU, I/O, sessions and the work being done, live every 5 seconds while the screen is open, with a small chart per figure and a Needs attention list. Oracle: host CPU, CPU waiting for I/O, database CPU (cores busy), load average, average active sessions, sessions on CPU or waiting (I/O, locks, other), disk reads and writes, requests, read latency, redo, cache hit, transactions, executions, logical reads. PostgreSQL: sessions on CPU or waiting, connections used, disk reads, cache hit, temp files, WAL, I/O wait time (with `track_io_timing`), transactions, rollbacks, rows returned and written. PostgreSQL cannot see the host's CPU, so it counts the sessions that are on CPU; the host's own load is in Tools > Server resources (over SSH). Read-only; Oracle needs `SELECT_CATALOG_ROLE`
 
 ### Themes (Settings > Appearance)
 

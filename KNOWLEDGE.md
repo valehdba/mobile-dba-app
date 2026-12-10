@@ -187,6 +187,9 @@ Test infrastructure worth reusing:
 - Dictionary scans are slow: the status dot uses the Health rules **without** them.
 - ASM, Data Guard lag and gaps are **unit-tested only** (no live environment); say so.
 
+- **`v$sysmetric` is empty inside a pluggable database** (it holds the container's metrics), so anything built on it shows nothing on `FREEPDB1`. `v$sysstat`, `v$osstat`, `v$sys_time_model` and `v$system_event` work there: take counters and difference them. `CPU used by this session` is only updated when a call ends, so a long statement shows almost no CPU; use `DB CPU` from `v$sys_time_model`.
+- PostgreSQL's stats are cumulative: rates need two readings and a counter can go down (restart, `pg_stat_reset`): give no rate for that step, never a negative one.
+
 ### SwiftUI, XCTest and concurrency
 - **A `Menu` inside a list row did not open reliably under UI tests**; use plain rows (share/copy rows).
 - With only a cover view over the content, the screen behind stays reachable by accessibility: **unmount the content while locked** (app lock).
@@ -196,6 +199,7 @@ Test infrastructure worth reusing:
   These cost four consecutive `test:` commits; build scroll-to helpers in `UITestSupport` instead of per-test hacks.
 - **The add-database form is a lazy list**: on a smaller Simulator (iPhone 17, not 17 Pro) the User and Password rows do not exist until scrolled to, so `fillForm` scrolls to them first. A tool opened before is listed twice in the Tools sheet (Recent and its group), so `tapTool` takes the first match. Fix helpers, not single tests.
 - A screenshot shows what the database reports: set `oracledb.defaults.program` (or the equivalent) in lab scripts, or the local file path and host name end up in a committed image.
+- A live screen needs a **workload that is still running** when the test looks: start it right before the test, make it run for minutes, and do not overload the Mac (two Oracle burners plus pgbench made every UI step slow and the readings time out). Check the screenshot shows load, not an idle server. In lazy lists check rows **in on-screen order** (rows scrolled off the top disappear) and scroll in half-screen steps (`scrollDown(to:)`).
 - A write-ordering race in file stores (history, change log) caused out-of-order writes: serialize writes; the change-log test hammers it with 200 threads.
 - Wait-event chart labels overlapped bars and byte sizes read "Zero KB": use explicit formatters (`0 B`, MiB) and look at screenshots, not only logic.
 - **Flaky test:** a 3-letter word can appear in random base64 by chance. Never assert "string X is absent" with a short needle; use a long marker.
@@ -241,6 +245,7 @@ Test infrastructure worth reusing:
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | Added the pluggable-database metrics, live-workload and scroll lessons (learned adding F85). |
 | 2026-12-10 | Added the lazy-form / duplicate-tool / screenshot-privacy lessons (learned running the F84 UI test). |
 | 2026-12-10 | Added the Backend/MissingBackend, tool-registration, xcstrings and Simulator-id notes (learned adding F84). |
 | 2026-12-10 | First version, written from the repository history up to commit `82c4a76` (F83). |

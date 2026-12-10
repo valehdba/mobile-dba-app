@@ -12880,6 +12880,502 @@
           }
         }
       }
+    },
+    "Server load": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server yükü"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu yükü"
+          }
+        }
+      }
+    },
+    "CPU": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU"
+          }
+        }
+      }
+    },
+    "Work": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş yükü"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş yükü"
+          }
+        }
+      }
+    },
+    "Sessions on CPU": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU-da olan sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU'daki oturumlar"
+          }
+        }
+      }
+    },
+    "Active sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif oturumlar"
+          }
+        }
+      }
+    },
+    "Waiting on I/O": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O gözləyənlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O bekleyenler"
+          }
+        }
+      }
+    },
+    "Waiting on locks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilid gözləyənlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilit bekleyenler"
+          }
+        }
+      }
+    },
+    "Waiting on other": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digər gözləmələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer beklemeler"
+          }
+        }
+      }
+    },
+    "Connections used": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstifadə olunan bağlantılar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılan bağlantılar"
+          }
+        }
+      }
+    },
+    "Disk reads": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskdən oxuma"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskten okuma"
+          }
+        }
+      }
+    },
+    "Temp files written": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılan müvəqqəti fayllar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılan geçici dosyalar"
+          }
+        }
+      }
+    },
+    "I/O wait time": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O gözləmə vaxtı"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O bekleme süresi"
+          }
+        }
+      }
+    },
+    "Rollbacks": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri qaytarmalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri almalar"
+          }
+        }
+      }
+    },
+    "Rows written": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılan sətirlər"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılan satırlar"
+          }
+        }
+      }
+    },
+    "Host CPU": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host CPU"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana makine CPU"
+          }
+        }
+      }
+    },
+    "Database CPU (cores busy)": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilənlər bazasının CPU-su (məşğul nüvələr)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veritabanı CPU (meşgul çekirdek)"
+          }
+        }
+      }
+    },
+    "Load average": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orta yük"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortalama yük"
+          }
+        }
+      }
+    },
+    "Average active sessions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orta aktiv sessiyalar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortalama aktif oturumlar"
+          }
+        }
+      }
+    },
+    "Disk writes": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskə yazma"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diske yazma"
+          }
+        }
+      }
+    },
+    "Read requests": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxuma sorğuları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okuma istekleri"
+          }
+        }
+      }
+    },
+    "Write requests": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazma sorğuları"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazma istekleri"
+          }
+        }
+      }
+    },
+    "Read latency": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxuma gecikməsi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okuma gecikmesi"
+          }
+        }
+      }
+    },
+    "Redo generated": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaradılan redo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üretilen redo"
+          }
+        }
+      }
+    },
+    "Executions": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İcralar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıştırmalar"
+          }
+        }
+      }
+    },
+    "CPU cores": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU nüvələri"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU çekirdekleri"
+          }
+        }
+      }
+    },
+    "Cannot read the load": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük oxunmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yük okunamıyor"
+          }
+        }
+      }
+    },
+    "Measuring: the rates appear after the second reading.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçülür: göstəricilər ikinci oxunuşdan sonra görünür."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçülüyor: oranlar ikinci okumadan sonra görünür."
+          }
+        }
+      }
+    },
+    "This user sees only its own sessions, so the session counts are partial. Grant pg_monitor to see them all.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu istifadəçi yalnız öz sessiyalarını görür, ona görə sessiya saylarının yalnız bir hissəsi göstərilir. Hamısını görmək üçün pg_monitor verin."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kullanıcı yalnızca kendi oturumlarını görür, bu yüzden oturum sayıları kısmidir. Hepsini görmek için pg_monitor verin."
+          }
+        }
+      }
+    },
+    "I/O wait time needs track_io_timing = on.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O gözləmə vaxtı üçün track_io_timing = on lazımdır."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O bekleme süresi için track_io_timing = on gerekir."
+          }
+        }
+      }
+    },
+    "The number of CPUs could not be read (v$osstat), so load per core is not judged.": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU sayı oxuna bilmədi (v$osstat), ona görə nüvə başına yük qiymətləndirilmir."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU sayısı okunamadı (v$osstat), bu yüzden çekirdek başına yük değerlendirilmiyor."
+          }
+        }
+      }
+    },
+    "Oracle reports no host CPU here (a pluggable database may not).": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oracle burada host CPU göstərmir (pluggable database göstərməyə bilər)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oracle burada ana makine CPU'sunu bildirmiyor (pluggable database bildirmeyebilir)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

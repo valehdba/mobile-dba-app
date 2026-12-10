@@ -2,11 +2,12 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, load, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
         case .health: return "Health"
+        case .load: return "Server load"
         case .report: return "Database report"
         case .resources: return "Server resources"
         case .connections: return "Connections"
@@ -46,6 +47,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     var symbol: String {
         switch self {
         case .health: return "heart.text.square"
+        case .load: return "speedometer"
         case .report: return "doc.text.magnifyingglass"
         case .resources: return "gauge.with.dots.needle.67percent"
         case .connections: return "person.3.sequence"
@@ -85,6 +87,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
     var identifier: String {
         switch self {
         case .health: return "healthButton"
+        case .load: return "loadButton"
         case .report: return "reportButton"
         case .resources: return "resourcesButton"
         case .connections: return "connectionsButton"
@@ -179,6 +182,7 @@ struct TargetDetailView: View {
     @ViewBuilder private func destination(_ t: DatabaseTool) -> some View {
         switch t {
         case .health: if target.kind == .postgres { PostgresHealthView(target: target) } else { OracleHealthView(target: target) }
+        case .load: ServerLoadView(target: target)
         case .connections: ConnectionsView(target: target)
         case .autovacuum: AutovacuumView(target: target)
         case .xmin: XminHoldersView(target: target)

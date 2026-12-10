@@ -99,6 +99,13 @@ class DirectUITestCase: XCTestCase {
         tool.tap()
     }
 
+    /// Scroll a lazy list down in half-screen steps until the row exists and can be tapped (a full swipe can jump over a row on a small screen).
+    func scrollDown(to id: String, maxSteps: Int = 16) {
+        for _ in 0 ..< maxSteps where !(any(id).exists && any(id).isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        }
+    }
+
     func openTab(_ name: String) {
         require(app.segmentedControls.buttons[name], 15, "tab \(name) missing")
         app.segmentedControls.buttons[name].tap()

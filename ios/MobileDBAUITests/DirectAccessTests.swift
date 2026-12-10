@@ -3204,4 +3204,64 @@ final class DirectAccessTests: DirectUITestCase {
         shot("undo-0-list")
     }
 
+    /// F85 against a real PostgreSQL under a pgbench workload (HOLD_LOADUI, LOAD_PG_PORT): Tools > Server load shows the sessions at once, the rates after the second reading, and they are not zero.
+    func testServerLoadShowsRatesOfARunningPostgresWorkload() throws {
+        guard env["HOLD_LOADUI"] != nil, let port = env["LOAD_PG_PORT"] else { throw XCTSkip("HOLD_LOADUI / LOAD_PG_PORT not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "PostgreSQL", name: "Load PG", host: "127.0.0.1", port: port, database: "postgres", user: "postgres", password: "x")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Load PG"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Load PG"].tap()
+        tapTool("loadButton")
+        require(any("loadLive"), 30, "the load screen did not open")
+        require(any("load-active"), 30, "the sessions are not shown")
+        let end = Date().addingTimeInterval(40)
+        while any("loadMeasuring").exists, Date() < end { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertFalse(any("loadMeasuring").exists, "the rates should appear after the second reading, by themselves")
+        Thread.sleep(forTimeInterval: 12)                                       // a few more readings for the small charts
+        shot("load-0-postgres")
+        // the list is lazy: go down it in the order of the sections
+        for id in ["load-cpuSessions", "load-cacheHit", "load-walBytes", "load-connUse", "load-tps"] {
+            scrollDown(to: id)
+            require(any(id), 10, "\(id) is missing")
+        }
+        XCTAssertFalse(any("load-tps").label.contains(" 0.0 /s"), "pgbench is running: \(any("load-tps").label)")
+        Thread.sleep(forTimeInterval: 1)
+        shot("load-0b-postgres-work")
+    }
+
+    /// F85 against a real Oracle with a CPU-bound session (HOLD_LOADUI, DIRECT_ORA_*): host CPU, database CPU, load, active sessions and the I/O rates appear after the second reading.
+    func testServerLoadShowsCPUAndIOOfARunningOracle() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["HOLD_LOADUI"] != nil, let port = env["DIRECT_ORA_PORT"] else { throw XCTSkip("DIRECT_ORA_* / HOLD_LOADUI not set") }
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: "Oracle", name: "Load ORA", host: host, port: port, database: env["DIRECT_ORA_SERVICE"] ?? "FREEPDB1", user: env["DIRECT_ORA_USER"] ?? "SYSTEM", password: env["DIRECT_ORA_PASSWORD"] ?? "")
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-Load ORA"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts["Load ORA"].tap()
+        tapTool("loadButton")
+        require(any("loadLive"), 30, "the load screen did not open")
+        let end = Date().addingTimeInterval(40)
+        while any("loadMeasuring").exists, Date() < end { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertFalse(any("loadMeasuring").exists, "the rates should appear after the second reading, by themselves")
+        Thread.sleep(forTimeInterval: 12)
+        shot("load-1-oracle")
+        for id in ["load-hostCPU", "load-dbCPU", "load-osLoad", "load-aas", "load-active", "load-diskReads", "load-redo", "load-tps"] {
+            scrollDown(to: id)
+            require(any(id), 10, "\(id) is missing")
+            if id == "load-hostCPU" { XCTAssertFalse(any(id).label.contains(" 0.0 %"), "a session burns CPU: \(any(id).label)") }
+        }
+        Thread.sleep(forTimeInterval: 1)
+        shot("load-1b-oracle-io")
+    }
+
 }

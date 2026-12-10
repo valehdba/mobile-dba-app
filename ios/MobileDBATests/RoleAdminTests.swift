@@ -248,6 +248,8 @@ final class RoleAdminTests: XCTestCase {
         XCTAssertEqual(plan.toAdd.count, 1)
         XCTAssertFalse(plan.toAdd[0].database.allowAdmin, "an imported database never arrives with write access to users switched on")
         var oracle = db; oracle.kind = .oracle
-        XCTAssertFalse(oracle.asTarget.allowAdmin, "Oracle is never offered")
+        XCTAssertTrue(oracle.asTarget.allowAdmin, "Oracle has been offered since F83 (users and permissions for Oracle)")
+        let oraPlan = try Transfer.plan(TransferPayload(includesSecrets: false, entries: [TransferPayload.Entry(database: oracle)]), existing: [])
+        XCTAssertFalse(oraPlan.toAdd[0].database.allowAdmin, "an imported Oracle database also arrives with the switch off")
     }
 }
