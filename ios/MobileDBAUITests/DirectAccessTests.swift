@@ -3264,4 +3264,36 @@ final class DirectAccessTests: DirectUITestCase {
         shot("load-1b-oracle-io")
     }
 
+    /// F86 against a real PostgreSQL (HOLD_WAITSUI, WAITS_PG_PORT; a holder and a waiter on one row, started by the caller): the waiting session is listed with its lock wait and its blocker.
+    func testWaitsBySessionShowsTheSessionWaitingOnALockInPostgres() throws {
+        guard env["HOLD_WAITSUI"] != nil, let port = env["WAITS_PG_PORT"] else { throw XCTSkip("HOLD_WAITSUI / WAITS_PG_PORT not set") }
+        addAndOpenForWaits(kind: "PostgreSQL", name: "Waits PG", host: "127.0.0.1", port: port, database: "postgres", user: env["WAITS_PG_USER"] ?? "postgres", password: "x")
+        require(any("sessionWaitsIssue"), 30, "the lock wait should be reported")
+        XCTAssertTrue(any("sessionWaitsIssue").label.contains("blocked by"), any("sessionWaitsIssue").label)
+        shot("waits-1-postgres")
+    }
+
+    /// F86 against a real Oracle (HOLD_WAITSUI, DIRECT_ORA_*; a holder and a waiter on one row, started by the caller).
+    func testWaitsBySessionShowsTheSessionWaitingOnARowLockInOracle() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["HOLD_WAITSUI"] != nil, let port = env["DIRECT_ORA_PORT"] else { throw XCTSkip("DIRECT_ORA_* / HOLD_WAITSUI not set") }
+        addAndOpenForWaits(kind: "Oracle", name: "Waits ORA", host: host, port: port, database: env["DIRECT_ORA_SERVICE"] ?? "FREEPDB1", user: env["DIRECT_ORA_USER"] ?? "SYSTEM", password: env["DIRECT_ORA_PASSWORD"] ?? "")
+        require(any("sessionWaitsIssue"), 30, "the row lock wait should be reported")
+        XCTAssertTrue(any("sessionWaitsIssue").label.contains("blocked by"), any("sessionWaitsIssue").label)
+        shot("waits-1-oracle")
+    }
+
+    private func addAndOpenForWaits(kind: String, name: String, host: String, port: String, database: String, user: String, password: String) {
+        app.launch()
+        require(app.buttons["emptyAddButton"], 20, "empty state missing")
+        app.buttons["emptyAddButton"].tap()
+        any("addDatabaseButton").tap()
+        fillForm(kind: kind, name: name, host: host, port: port, database: database, user: user, password: password)
+        for _ in 0 ..< 8 where !app.buttons["dbSaveButton"].isHittable { app.swipeDown() }
+        app.buttons["dbSaveButton"].tap()
+        require(any("dbRow-\(name)"), 10, "not saved")
+        app.buttons["settingsDoneButton"].tap()
+        app.staticTexts[name].tap()
+        tapTool("sessionWaitsButton")
+    }
+
 }

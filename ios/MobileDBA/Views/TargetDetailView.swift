@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, load, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, log, topSql, progress, history, query, bulk
+    case health, load, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, sessionWaits, log, topSql, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -36,6 +36,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .replication: return "Replication"
         case .tablespaces: return "Tablespaces"
         case .waitEvents: return "Wait events"
+        case .sessionWaits: return "Waits by session"
         case .log: return "Log"
         case .topSql: return "Top SQL"
         case .progress: return "Job progress"
@@ -76,6 +77,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .replication: return "arrow.left.arrow.right"
         case .tablespaces: return "chart.pie"
         case .waitEvents: return "chart.bar.xaxis"
+        case .sessionWaits: return "person.2.wave.2"
         case .log: return "doc.text.magnifyingglass"
         case .topSql: return "list.number"
         case .progress: return "gauge.with.dots.needle.50percent"
@@ -116,6 +118,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .replication: return "replicationButton"
         case .tablespaces: return "tablespacesButton"
         case .waitEvents: return "waitEventsButton"
+        case .sessionWaits: return "sessionWaitsButton"
         case .log: return "logButton"
         case .topSql: return "topSqlButton"
         case .progress: return "progressButton"
@@ -211,6 +214,7 @@ struct TargetDetailView: View {
         case .replication: ReplicationView(target: target)
         case .tablespaces: TablespacesView(target: target)
         case .waitEvents: WaitEventsView(target: target)
+        case .sessionWaits: SessionWaitsView(target: target)
         case .log: LogViewerView(target: target)
         case .topSql: TopSqlView(target: target)
         case .progress: JobProgressView(target: target)

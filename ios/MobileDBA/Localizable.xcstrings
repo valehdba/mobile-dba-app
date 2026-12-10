@@ -13376,6 +13376,54 @@
           }
         }
       }
+    },
+    "Waits by session": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyalar üzrə gözləmələr"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumlara göre beklemeler"
+          }
+        }
+      }
+    },
+    "Sessions, busiest first": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiyalar, ən məşğulu birinci"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumlar, en meşgul olan önce"
+          }
+        }
+      }
+    },
+    "Cannot read waits": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözləmələri oxumaq olmur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beklemeler okunamıyor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
