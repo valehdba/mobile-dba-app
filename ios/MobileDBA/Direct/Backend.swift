@@ -28,6 +28,8 @@ protocol Backend: Sendable {
     func sessionWaits(samples: Int, intervalMs: Int) async throws -> [SessionWaitProfile]
     /// F87: statements ranked by CPU time (Oracle: v$sqlstats; PostgreSQL: execution time minus I/O time, an estimate). Read-only.
     func topCpu(limit: Int) async throws -> TopCpu
+    /// F88: statements ranked by the data they read and wrote (Oracle: v$sqlstats; PostgreSQL: block counters). Read-only.
+    func topIo(limit: Int) async throws -> TopIo
     /// F85: one reading of the server's load (CPU, I/O, sessions, work). A rate needs two readings: the screen keeps the previous one.
     func serverLoad() async throws -> LoadReading
     /// F34: whether this user can see every session. PostgreSQL shows a plain user only its own (other users' rows are blanked and not listed).
@@ -214,6 +216,13 @@ struct DirectBackend: Backend {
         try await guarded {
             self.db.kind == .postgres ? try await PostgresDirect.topCpu(self.db, password: self.password, limit: limit)
                                       : try await OracleDirect.topCpu(self.db, password: self.password, limit: limit)
+        }
+    }
+
+    func topIo(limit: Int) async throws -> TopIo {
+        try await guarded {
+            self.db.kind == .postgres ? try await PostgresDirect.topIo(self.db, password: self.password, limit: limit)
+                                      : try await OracleDirect.topIo(self.db, password: self.password, limit: limit)
         }
     }
 

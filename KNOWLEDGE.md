@@ -248,6 +248,7 @@ Test infrastructure worth reusing:
 | 2026-12-10 | Added the pluggable-database metrics, live-workload and scroll lessons (learned adding F85). |
 | 2026-12-10 | F86 (waits by session) added; its real test needs a holder and a waiter on one row (`HOLD_WAITS`, `HOLD_WAITSUI`). |
 | 2026-12-10 | F87 (top SQL by CPU) added; a real Oracle test must run its statements as an ordinary user because built-in schemas (SYSTEM) are filtered out of the statement lists. |
+| 2026-12-10 | F88 (top SQL by I/O) added; lesson: Oracle v$sqlstats counts a statement run in a PL/SQL block on the block as well, so rankings and shares must leave blocks out. |
 | 2026-12-10 | Added the lazy-form / duplicate-tool / screenshot-privacy lessons (learned running the F84 UI test). |
 | 2026-12-10 | Added the Backend/MissingBackend, tool-registration, xcstrings and Simulator-id notes (learned adding F84). |
 | 2026-12-10 | First version, written from the repository history up to commit `82c4a76` (F83). |

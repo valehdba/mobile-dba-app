@@ -13520,6 +13520,102 @@
           }
         }
       }
+    },
+    "Top SQL by I/O": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O üzrə ən yaxşı SQL"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "G/Ç'ye göre en çok SQL"
+          }
+        }
+      }
+    },
+    "Waiting on I/O right now": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırda I/O gözləyir"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda G/Ç bekliyor"
+          }
+        }
+      }
+    },
+    "Most I/O since the statistics started": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistika başlayandan bəri ən çox I/O"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistikler başladığından beri en çok G/Ç"
+          }
+        }
+      }
+    },
+    "No statement dominates the I/O": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heç bir sorğu I/O-ya hakim deyil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiçbir sorgu G/Ç'ye hakim değil"
+          }
+        }
+      }
+    },
+    "Top SQL by I/O unavailable": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O üzrə ən yaxşı SQL əlçatmazdır"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "G/Ç'ye göre en çok SQL kullanılamıyor"
+          }
+        }
+      }
+    },
+    "No statements with I/O yet": {
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hələ I/O edən sorğu yoxdur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz G/Ç yapan sorgu yok"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

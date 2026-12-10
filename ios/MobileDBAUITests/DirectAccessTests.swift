@@ -3329,4 +3329,23 @@ final class DirectAccessTests: DirectUITestCase {
         tapTool(tool)
     }
 
+    /// F88 against a real PostgreSQL (HOLD_IOUI, IO_PG_PORT; the caller ran I/O-heavy statements and keeps scanning a big table): the statements are ranked by I/O and a session waiting on the disk is listed.
+    func testTopSqlByIOListsTheBusiestStatementsInPostgres() throws {
+        guard env["HOLD_IOUI"] != nil, let port = env["IO_PG_PORT"] else { throw XCTSkip("HOLD_IOUI / IO_PG_PORT not set") }
+        addAndOpenTool(kind: "PostgreSQL", name: "IO PG", host: "127.0.0.1", port: port, database: "postgres", user: env["IO_PG_USER"] ?? "postgres", password: "x", tool: "topIoButton")
+        require(any("ioStatement"), 30, "the statements should be listed")
+        require(any("topIoIssue").exists ? any("topIoIssue") : any("topIoAllClear"), 10, "the findings section is missing")
+        Thread.sleep(forTimeInterval: 2)
+        shot("topio-1-postgres")
+    }
+
+    /// F88 against a real Oracle (HOLD_IOUI, DIRECT_ORA_*; the caller ran I/O-heavy statements as an ordinary user).
+    func testTopSqlByIOListsTheBusiestStatementsInOracle() throws {
+        guard let host = env["DIRECT_ORA_HOST"], env["HOLD_IOUI"] != nil, let port = env["DIRECT_ORA_PORT"] else { throw XCTSkip("DIRECT_ORA_* / HOLD_IOUI not set") }
+        addAndOpenTool(kind: "Oracle", name: "IO ORA", host: host, port: port, database: env["DIRECT_ORA_SERVICE"] ?? "FREEPDB1", user: env["DIRECT_ORA_USER"] ?? "SYSTEM", password: env["DIRECT_ORA_PASSWORD"] ?? "", tool: "topIoButton")
+        require(any("ioStatement"), 30, "the statements should be listed")
+        Thread.sleep(forTimeInterval: 2)
+        shot("topio-1-oracle")
+    }
+
 }

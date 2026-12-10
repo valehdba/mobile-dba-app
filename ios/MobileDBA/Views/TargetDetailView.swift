@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The screens reached from the database screen's toolbar.
 enum DatabaseTool: String, Identifiable, CaseIterable {
-    case health, load, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, sessionWaits, log, topSql, topCpu, progress, history, query, bulk
+    case health, load, report, resources, connections, risks, autovacuum, xmin, bloat, logical, databases, security, partitions, sequences, undo, io, statistics, indexes, wal, extensions, queryChanges, backups, config, access, maintenance, users, changes, replication, tablespaces, waitEvents, sessionWaits, log, topSql, topCpu, topIo, progress, history, query, bulk
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -38,6 +38,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .waitEvents: return "Wait events"
         case .sessionWaits: return "Waits by session"
         case .topCpu: return "Top SQL by CPU"
+        case .topIo: return "Top SQL by I/O"
         case .log: return "Log"
         case .topSql: return "Top SQL"
         case .progress: return "Job progress"
@@ -80,6 +81,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .waitEvents: return "chart.bar.xaxis"
         case .sessionWaits: return "person.2.wave.2"
         case .topCpu: return "cpu"
+        case .topIo: return "internaldrive"
         case .log: return "doc.text.magnifyingglass"
         case .topSql: return "list.number"
         case .progress: return "gauge.with.dots.needle.50percent"
@@ -122,6 +124,7 @@ enum DatabaseTool: String, Identifiable, CaseIterable {
         case .waitEvents: return "waitEventsButton"
         case .sessionWaits: return "sessionWaitsButton"
         case .topCpu: return "topCpuButton"
+        case .topIo: return "topIoButton"
         case .log: return "logButton"
         case .topSql: return "topSqlButton"
         case .progress: return "progressButton"
@@ -219,6 +222,7 @@ struct TargetDetailView: View {
         case .waitEvents: WaitEventsView(target: target)
         case .sessionWaits: SessionWaitsView(target: target)
         case .topCpu: TopCpuView(target: target)
+        case .topIo: TopIoView(target: target)
         case .log: LogViewerView(target: target)
         case .topSql: TopSqlView(target: target)
         case .progress: JobProgressView(target: target)
